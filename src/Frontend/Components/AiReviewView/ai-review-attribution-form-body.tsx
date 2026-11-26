@@ -26,7 +26,7 @@ import { type ReviewField, ReviewFieldRow } from './review-field-row';
 function getPackageFields(packageInfo: PackageInfo): Array<ReviewField> {
   return PACKAGE_FIELD_KEYS.map((key) => ({
     key,
-    label: key === 'url' ? 'Repository URL' : PACKAGE_FIELD_METADATA[key].label,
+    label: PACKAGE_FIELD_METADATA[key].label,
     value: packageInfo[key] || '',
   }));
 }
@@ -34,8 +34,10 @@ function getPackageFields(packageInfo: PackageInfo): Array<ReviewField> {
 function getLegalFields(packageInfo: PackageInfo): Array<ReviewField> {
   const attributionType: ReviewField = {
     key: 'firstParty',
-    label: 'Attribution type',
-    value: packageInfo.firstParty ? 'First Party' : 'Third Party',
+    label: text.attributionForm.attributionType,
+    value: packageInfo.firstParty
+      ? text.packageLists.firstParty
+      : text.filters.thirdParty,
   };
   return packageInfo.firstParty
     ? [attributionType]
@@ -43,7 +45,7 @@ function getLegalFields(packageInfo: PackageInfo): Array<ReviewField> {
         attributionType,
         {
           key: 'copyright',
-          label: text.diffPopup.copyright,
+          label: text.attributionForm.copyright,
           value: packageInfo.copyright || '—',
         },
         {
@@ -71,11 +73,7 @@ function ReviewSection({
       <MuiTypography component="h2" variant="subtitle2" sx={classes.cardHeader}>
         {title}
       </MuiTypography>
-      <MuiTable
-        aria-label={`${sectionId} fields`}
-        size="small"
-        sx={classes.table}
-      >
+      <MuiTable aria-label={title} size="small" sx={classes.table}>
         <colgroup>
           {columnWidths.map((width) => (
             <col key={width} style={{ width }} />
@@ -85,8 +83,16 @@ function ReviewSection({
         </colgroup>
         <MuiTableHead>
           <MuiTableRow>
-            <MuiTableCell aria-label="Expand" sx={classes.headCell} />
-            {['State', 'Field', 'Value', 'Reason'].map((label) => (
+            <MuiTableCell
+              aria-label={text.aiReviewView.expandDetails}
+              sx={classes.headCell}
+            />
+            {[
+              text.aiReviewView.state,
+              text.aiReviewView.field,
+              text.aiReviewView.value,
+              text.aiReviewView.reason,
+            ].map((label) => (
               <MuiTableCell key={label} scope="col" sx={classes.headCell}>
                 {label}
               </MuiTableCell>
@@ -113,19 +119,19 @@ export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
   return (
     <MuiStack spacing={3}>
       <ReviewSection
-        title="Package"
+        title={text.attributionColumn.packageCoordinates}
         sectionId="package"
         fields={getPackageFields(packageInfo)}
         {...props}
       />
       <ReviewSection
-        title="Legal"
+        title={text.attributionColumn.legalInformation}
         sectionId="legal"
         fields={getLegalFields(packageInfo)}
         {...props}
       />
       <MuiPaper
-        aria-label="Comment"
+        aria-label={text.attributionForm.comment}
         component="section"
         variant="outlined"
         sx={classes.card}
@@ -135,7 +141,7 @@ export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
           variant="subtitle2"
           sx={classes.cardHeader}
         >
-          Comment
+          {text.attributionForm.comment}
         </MuiTypography>
         <MuiBox sx={{ p: 2 }}>
           <MuiBox
@@ -146,7 +152,7 @@ export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
           >
             <AttributionFieldValueEditor
               attribute="comment"
-              title="Comment"
+              title={text.attributionForm.comment}
               multiline
               {...props}
             />

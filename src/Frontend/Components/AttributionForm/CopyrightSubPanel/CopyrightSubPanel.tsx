@@ -70,7 +70,7 @@ const CopyrightInput = memo(
       <TextBox
         readOnly={readOnly}
         sx={attributionColumnClasses.textBox}
-        title={'Copyright'}
+        title={text.attributionForm.copyright}
         text={copyright}
         minRows={3}
         maxRows={5}

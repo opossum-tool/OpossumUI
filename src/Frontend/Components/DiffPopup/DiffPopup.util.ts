@@ -58,13 +58,13 @@ export const COORDINATE_FIELDS: Array<FieldDefinition> = PACKAGE_FIELD_KEYS.map(
 
 export const ATTRIBUTION_TYPE_FIELD: FieldDefinition = {
   key: 'firstParty',
-  label: text.diffPopup.attributionType,
+  label: text.attributionForm.attributionType,
 };
 
 export const LEGAL_FIELDS: Array<FieldDefinition> = [
   {
     key: 'copyright',
-    label: text.diffPopup.copyright,
+    label: text.attributionForm.copyright,
     multiline: true,
     rows: MULTILINE_DEFAULT_ROWS,
   },
@@ -83,7 +83,7 @@ export const LEGAL_FIELDS: Array<FieldDefinition> = [
 export const NOTE_FIELDS: Array<FieldDefinition> = [
   {
     key: 'comment',
-    label: text.diffPopup.comment,
+    label: text.attributionForm.comment,
     multiline: true,
     rows: MULTILINE_DEFAULT_ROWS,
   },

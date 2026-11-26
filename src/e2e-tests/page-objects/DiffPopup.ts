@@ -125,7 +125,7 @@ export class DiffPopup {
     type: AttributionType,
   ): Promise<void> {
     await this.typeField(side)
-      .getByRole('group', { name: text.diffPopup.attributionType })
+      .getByRole('group', { name: text.attributionForm.attributionType })
       .getByRole('button', { name: type, exact: true })
       .click();
   }

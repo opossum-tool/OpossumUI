@@ -159,7 +159,11 @@ describe('AiReviewAttributionFormBody', () => {
       />,
     );
 
-    const table = within(screen.getByRole('table', { name: 'package fields' }));
+    const table = within(
+      screen.getByRole('table', {
+        name: text.attributionColumn.packageCoordinates,
+      }),
+    );
     const rows = table.getAllByRole('row').slice(1);
     expect(
       rows.map((row) => within(row).getAllByRole('cell')[2].textContent),
@@ -168,7 +172,7 @@ describe('AiReviewAttributionFormBody', () => {
       text.attributionColumn.packageNamespace,
       text.attributionColumn.packageVersion,
       text.attributionColumn.packageType,
-      'Repository URL',
+      text.attributionColumn.upstreamAddress,
     ]);
     expect(
       rows.map((row) => within(row).getAllByRole('cell')[3].textContent),
@@ -203,15 +207,19 @@ describe('AiReviewAttributionFormBody', () => {
     );
 
     const legalTable = within(
-      screen.getByRole('table', { name: 'legal fields' }),
+      screen.getByRole('table', {
+        name: text.attributionColumn.legalInformation,
+      }),
     );
-    expect(legalTable.getByText('Attribution type')).toBeVisible();
-    expect(legalTable.getByText(text.diffPopup.copyright)).toBeVisible();
+    expect(
+      legalTable.getByText(text.attributionForm.attributionType),
+    ).toBeVisible();
+    expect(legalTable.getByText(text.attributionForm.copyright)).toBeVisible();
     expect(
       legalTable.getByText(text.attributionColumn.licenseExpression),
     ).toBeVisible();
     const expandButton = screen.getByRole('button', {
-      name: 'Expand Copyright',
+      name: text.aiReviewView.expandField(text.attributionForm.copyright),
     });
     expandButton.focus();
     await userEvent.keyboard('{Enter}');
@@ -221,7 +229,9 @@ describe('AiReviewAttributionFormBody', () => {
       copyright,
     );
     const licenseExpandButton = screen.getByRole('button', {
-      name: `Expand ${text.attributionColumn.licenseExpression}`,
+      name: text.aiReviewView.expandField(
+        text.attributionColumn.licenseExpression,
+      ),
     });
     await userEvent.click(licenseExpandButton);
     expect(licenseExpandButton).toHaveAttribute('aria-expanded', 'true');
@@ -237,14 +247,20 @@ describe('AiReviewAttributionFormBody', () => {
       />,
     );
     expect(
-      screen.queryByText(text.diffPopup.copyright),
+      screen.queryByText(text.attributionForm.copyright),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(text.attributionColumn.licenseExpression),
     ).not.toBeInTheDocument();
-    expect(screen.getByText('Attribution type')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Expand Attribution type' }),
+      screen.getByText(text.attributionForm.attributionType),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(
+          text.attributionForm.attributionType,
+        ),
+      }),
     ).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -263,7 +279,9 @@ describe('AiReviewAttributionFormBody', () => {
     );
 
     const packageNameRow = within(
-      screen.getByRole('table', { name: 'package fields' }),
+      screen.getByRole('table', {
+        name: text.attributionColumn.packageCoordinates,
+      }),
     ).getAllByRole('row')[1];
     await userEvent.click(screen.getByText('before'));
     expect(screen.getByRole('combobox')).toHaveValue('before');

@@ -10,6 +10,7 @@ import MuiTypography from '@mui/material/Typography';
 import { isEqual } from 'lodash-es';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 
+import { text } from '../../../shared/text';
 import type {
   AttributionFormBodyProps,
   PackagePatch,
@@ -72,7 +73,7 @@ export function AttributionFieldValueEditor({
       <MuiButtonBase
         type="button"
         autoFocus={attribute === 'comment' && keyboardActivation}
-        aria-label={`Edit ${title}`}
+        aria-label={text.attributionForm.editField(title)}
         sx={editorClasses.trigger}
         onClick={(event) => {
           event.stopPropagation();
