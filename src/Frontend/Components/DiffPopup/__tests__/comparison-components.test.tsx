@@ -48,7 +48,7 @@ function item(overrides: Partial<ComparisonItem> = {}): ComparisonItem {
 
 const commentField: FieldDefinition = {
   key: 'comment',
-  label: text.diffPopup.comment,
+  label: text.attributionForm.comment,
   multiline: true,
   rows: 5,
 };
@@ -60,7 +60,7 @@ const licenseTextField: FieldDefinition = {
 };
 const typeField: FieldDefinition = {
   key: 'firstParty',
-  label: text.diffPopup.attributionType,
+  label: text.attributionForm.attributionType,
 };
 const defaults = { left: {}, right: {} };
 const confirm: Confirm = (onConfirm) => {
@@ -257,7 +257,7 @@ describe('ComparisonFieldEditor', () => {
       draft: packageInfo({ comment: 'changed' }),
     });
     const undo = screen.getByRole('button', {
-      name: text.diffPopup.undoField(text.diffPopup.comment, 'item'),
+      name: text.diffPopup.undoField(text.attributionForm.comment, 'item'),
     });
     await user.click(undo);
     expect(onUndo).toHaveBeenCalledWith('right', 'comment');
@@ -324,12 +324,12 @@ describe('ComparisonRows', () => {
     );
     await user.click(
       screen.getByRole('button', {
-        name: `${text.diffPopup.copyLeftToRight}: ${text.diffPopup.comment}`,
+        name: `${text.diffPopup.copyLeftToRight}: ${text.attributionForm.comment}`,
       }),
     );
     await user.click(
       screen.getByRole('button', {
-        name: `${text.diffPopup.copyRightToLeft}: ${text.diffPopup.comment}`,
+        name: `${text.diffPopup.copyRightToLeft}: ${text.attributionForm.comment}`,
       }),
     );
     expect(onCopy).toHaveBeenNthCalledWith(1, 'left', 'right', 'comment');

@@ -8,6 +8,7 @@ import * as fs from 'fs';
 import { pick } from 'lodash-es';
 
 import type { Attributions, PackageInfo } from '../../shared/shared-types';
+import { text } from '../../shared/text';
 
 export const CUT_OFF_LENGTH = 30000;
 
@@ -95,7 +96,7 @@ export function getHeadersFromColumns(columns: Array<keyof PackageInfo>): {
     resources: 'Resources',
     source: 'Source',
     suffix: 'Suffix',
-    url: 'Upstream Address',
+    url: text.attributionColumn.upstreamAddress,
     wasPreferred: 'was-preferred',
   };
 

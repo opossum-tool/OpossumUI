@@ -47,7 +47,7 @@ export function AttributionTypeField({
           : undefined
       }
       disabled={disabled}
-      aria-label={text.diffPopup.attributionType}
+      aria-label={text.attributionForm.attributionType}
     >
       <MuiToggleButton value={false} disableRipple>
         {AttributionType.ThirdParty}

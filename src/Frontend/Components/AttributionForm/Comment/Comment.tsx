@@ -7,6 +7,7 @@ import useEventCallback from '@mui/utils/useEventCallback';
 import { memo } from 'react';
 
 import type { PackageInfo } from '../../../../shared/shared-types';
+import { text } from '../../../../shared/text';
 import type { Confirm } from '../../ConfirmationDialog/ConfirmationDialog';
 import { TextBox } from '../../TextBox/TextBox';
 import type { PackagePatch } from '../attribution-form.types';
@@ -51,7 +52,7 @@ const CommentInput = memo(
   }) => (
     <TextBox
       readOnly={readOnly}
-      title={'Comment'}
+      title={text.attributionForm.comment}
       text={comment}
       minRows={3}
       maxRows={5}

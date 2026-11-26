@@ -29,8 +29,8 @@ const FIELD_LABELS: Record<AttributionColumnField, string> = {
   version: text.attributionColumn.packageVersion,
   purl: text.attributionColumn.purl,
   url: text.attributionColumn.upstreamAddress,
-  comment: text.diffPopup.comment,
-  copyright: text.diffPopup.copyright,
+  comment: text.attributionForm.comment,
+  copyright: text.attributionForm.copyright,
   licenseExpression: text.attributionColumn.licenseExpression,
 };
 
@@ -154,7 +154,7 @@ async function expectAttributionFormConfidenceIs(
 
 function getAttributionTypeGroup(): HTMLElement {
   return within(getAttributionColumn()).getByRole('group', {
-    name: text.diffPopup.attributionType,
+    name: text.attributionForm.attributionType,
   });
 }
 

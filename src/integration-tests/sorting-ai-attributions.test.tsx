@@ -104,7 +104,7 @@ test('sorts AI attributions by each available mode', async () => {
 test('keeps AI sorting independent of Audit and retains filters, selection, and drafts', async () => {
   const { store } = await renderSortingView();
   const packageTable = await screen.findByRole('table', {
-    name: 'package fields',
+    name: text.attributionColumn.packageCoordinates,
   });
   await waitFor(() =>
     expect(within(packageTable).getByText('Alpha')).toBeVisible(),

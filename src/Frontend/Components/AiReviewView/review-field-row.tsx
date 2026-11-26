@@ -11,6 +11,7 @@ import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
 import { Fragment, useState } from 'react';
 
+import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import { AttributionTypeField } from '../AttributionForm/attribution-type-field';
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
@@ -72,7 +73,11 @@ export function ReviewFieldRow({
       >
         <MuiTableCell sx={classes.chevronCell}>
           <MuiIconButton
-            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${field.label}`}
+            aria-label={
+              expanded
+                ? text.aiReviewView.collapseField(field.label)
+                : text.aiReviewView.expandField(field.label)
+            }
             aria-expanded={expanded}
             aria-controls={detailsId}
             size="small"
@@ -105,7 +110,9 @@ export function ReviewFieldRow({
         <MuiTableRow id={detailsId}>
           <MuiTableCell colSpan={5}>
             <MuiBox sx={classes.detailGrid}>
-              <MuiTypography sx={classes.detailLabel}>Full Value</MuiTypography>
+              <MuiTypography sx={classes.detailLabel}>
+                {text.aiReviewView.value}
+              </MuiTypography>
               <MuiBox
                 sx={[
                   classes.detailValue,
@@ -114,16 +121,20 @@ export function ReviewFieldRow({
               >
                 {renderValue(true)}
               </MuiBox>
-              {['Reason', 'Details'].map((label) => (
-                <Fragment key={label}>
-                  <MuiTypography sx={classes.detailLabel}>
-                    {label}
-                  </MuiTypography>
-                  <MuiTypography sx={[classes.detailValue, classes.emptyValue]}>
-                    —
-                  </MuiTypography>
-                </Fragment>
-              ))}
+              {[text.aiReviewView.reason, text.aiReviewView.details].map(
+                (label) => (
+                  <Fragment key={label}>
+                    <MuiTypography sx={classes.detailLabel}>
+                      {label}
+                    </MuiTypography>
+                    <MuiTypography
+                      sx={[classes.detailValue, classes.emptyValue]}
+                    >
+                      —
+                    </MuiTypography>
+                  </Fragment>
+                ),
+              )}
             </MuiBox>
           </MuiTableCell>
         </MuiTableRow>

@@ -63,7 +63,9 @@ async function expectAiReviewDetailsMatchesPackageInfo(
     | 'comment'
   >,
 ): Promise<void> {
-  await screen.findByRole('table', { name: 'package fields' });
+  await screen.findByRole('table', {
+    name: text.attributionColumn.packageCoordinates,
+  });
   const column = screen.getByLabelText('attribution column');
   const expected = [
     [text.attributionColumn.packageName, packageInfo.packageName || '—'],
@@ -77,7 +79,9 @@ async function expectAiReviewDetailsMatchesPackageInfo(
   ];
   await waitFor(() => {
     const packageRows = within(
-      within(column).getByRole('table', { name: 'package fields' }),
+      within(column).getByRole('table', {
+        name: text.attributionColumn.packageCoordinates,
+      }),
     )
       .getAllByRole('row')
       .slice(1);
@@ -116,7 +120,9 @@ async function expectAttributionFormMatchesPackageInfo(
 ): Promise<void> {
   if (
     packageInfo.packageName?.includes('AI') ||
-    screen.queryByRole('table', { name: 'package fields' })
+    screen.queryByRole('table', {
+      name: text.attributionColumn.packageCoordinates,
+    })
   ) {
     await expectAiReviewDetailsMatchesPackageInfo(packageInfo);
   } else {

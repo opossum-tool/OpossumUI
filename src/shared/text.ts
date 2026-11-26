@@ -196,6 +196,14 @@ export const text = {
     moreActions: 'More actions',
   },
   aiReviewView: {
+    expandField: (field: string) => `Expand ${field}`,
+    collapseField: (field: string) => `Collapse ${field}`,
+    state: 'State',
+    field: 'Field',
+    value: 'Value',
+    reason: 'Reason',
+    details: 'Details',
+    expandDetails: 'Expand field details',
     statusFilters: 'AI review status filters',
     filters: {
       all: 'All',
@@ -206,6 +214,12 @@ export const text = {
     },
     noMatchingAttributions: 'No matching attributions',
     noAttributionsToReview: 'No attributions to review',
+  },
+  attributionForm: {
+    attributionType: 'Attribution type',
+    comment: 'Comment',
+    copyright: 'Copyright',
+    editField: (field: string) => `Edit ${field}`,
   },
   buttons: {
     cancel: 'Cancel',
@@ -525,10 +539,7 @@ export const text = {
   diffPopup: {
     ariaLabel: 'diff popup',
     attribution: 'Attribution',
-    attributionType: 'Attribution type',
     comparisonSides: 'Comparison sides',
-    comment: 'Comment',
-    copyright: 'Copyright',
     derivedPurl: 'Derived PURL',
     emptyPurl: '—',
     incomplete: 'Incomplete',

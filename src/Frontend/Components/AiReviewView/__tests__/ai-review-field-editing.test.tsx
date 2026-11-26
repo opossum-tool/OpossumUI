@@ -93,7 +93,11 @@ describe('AI Review field editing', () => {
       screen.queryByTestId('attribution-field-editor-backdrop'),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Expand Attribution type' }),
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(
+          text.attributionForm.attributionType,
+        ),
+      }),
     ).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(screen.getByRole('button', { name: 'Third Party' }));
     expect(onUpdate).toHaveBeenLastCalledWith({ firstParty: false });
@@ -107,10 +111,14 @@ describe('AI Review field editing', () => {
       }),
     ).toHaveTextContent('MIT');
     await userEvent.click(
-      screen.getByRole('button', { name: 'Expand Attribution type' }),
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(
+          text.attributionForm.attributionType,
+        ),
+      }),
     );
     const details = within(
-      screen.getByRole('row', { name: /Full Value Attribution type/ }),
+      screen.getByRole('row', { name: /Value Attribution type/ }),
     );
     expect(
       details.getByRole('button', { name: 'Third Party' }),
@@ -137,7 +145,11 @@ describe('AI Review field editing', () => {
     ).not.toBeInTheDocument();
     await userEvent.clear(input);
     await userEvent.type(input, 'Inline review');
-    await userEvent.click(screen.getByRole('heading', { name: 'Package' }));
+    await userEvent.click(
+      screen.getByRole('heading', {
+        name: text.attributionColumn.packageCoordinates,
+      }),
+    );
     expect(onEdit).toHaveBeenCalledOnce();
     expect(onUpdate).toHaveBeenCalledWith({ comment: 'Inline review' });
     expect(comment.queryByRole('textbox')).not.toBeInTheDocument();
