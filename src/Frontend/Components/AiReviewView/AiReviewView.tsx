@@ -25,12 +25,12 @@ import {
 import { backend } from '../../util/backendClient';
 import { useAttributionPages } from '../../util/use-attribution-pages';
 import { useDebouncedInput } from '../../util/use-debounced-input';
-import { AttributionDetails } from '../AttributionDetails/AttributionDetails';
 import { AttributionsList } from '../AttributionPanels/AttributionsPanel/AttributionsList/AttributionsList';
 import { SearchablePanel } from '../ResizePanels/searchable-panel';
 import { useLinkedResourcesPanel } from '../ResourceBrowser/use-linked-resources-panel';
 import { SortButton } from '../SortButton/SortButton';
 import { WorkspaceLayout } from '../workspace-layout/workspace-layout';
+import { AiReviewAttributionDetails } from './ai-review-attribution-details';
 import {
   aiReviewSortButtonStyle,
   AttributionsColumn,
@@ -245,7 +245,7 @@ export const AiReviewView: React.FC = () => {
               : text.aiReviewView.noAttributionsToReview}
           </EmptyState>
         ) : (
-          selectedAttributionId && <AttributionDetails />
+          selectedAttributionId && <AiReviewAttributionDetails />
         )
       }
       resources={
