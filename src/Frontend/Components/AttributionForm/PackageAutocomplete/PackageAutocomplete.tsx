@@ -87,7 +87,6 @@ interface Props {
   color?: TextFieldProps['color'];
   focused?: boolean;
   openOnFocus?: boolean;
-  onCommit?: (patch: PackagePatch) => void;
   inputRef?: React.Ref<HTMLInputElement>;
   autoFocus?: boolean;
   hideTitle?: boolean;
@@ -119,7 +118,6 @@ export function PackageAutocomplete({
   color,
   focused,
   openOnFocus,
-  onCommit,
   inputRef,
   autoFocus,
   hideTitle = false,
@@ -183,7 +181,7 @@ export function PackageAutocomplete({
       readOnly ||
       disabled ||
       typeof value === 'string' ||
-      (value[attribute] === packageInfo[attribute] && !onCommit)
+      value[attribute] === packageInfo[attribute]
     ) {
       return;
     }
@@ -193,7 +191,6 @@ export function PackageAutocomplete({
         ...(attribute === 'licenseName' ? { licenseText: '' } : null),
       };
       onUpdate(patch);
-      onCommit?.(patch);
     };
     if (onEdit) {
       await onEdit(update);
@@ -221,7 +218,6 @@ export function PackageAutocomplete({
         if (isMountedRef.current && packageInfoRef.current.id === originId) {
           const patch = toPackagePatch(enriched);
           onUpdate(patch);
-          onCommit?.(patch);
         }
         closePopper();
       };
@@ -304,7 +300,6 @@ const PackageAutocompleteInput = memo(
     | 'defaults'
     | 'showHighlight'
     | 'onUpdate'
-    | 'onCommit'
     | 'onEdit'
     | 'color'
     | 'focused'

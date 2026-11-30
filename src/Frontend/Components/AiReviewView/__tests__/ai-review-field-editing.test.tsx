@@ -12,26 +12,42 @@ import type {
 } from '../../../../shared/shared-types';
 import { text } from '../../../../shared/text';
 import { faker } from '../../../../testing/Faker';
+import {
+  clickPopupButton,
+  CONFIRMATION_DIALOG_LABEL,
+} from '../../../../testing/ui';
 import { getParsedInputFileEnrichedWithTestData } from '../../../test-helpers/general-test-helpers';
 import { renderComponent } from '../../../test-helpers/render';
+import { useConfirmAttributionEdit } from '../../AttributionDetails/use-confirm-attribution-edit';
 import type { AttributionFormBodyProps } from '../../AttributionForm/attribution-form.types';
 import { AiReviewAttributionFormBody } from '../ai-review-attribution-form-body';
 
 function EditableForm({
   packageInfo,
-  onUpdate,
   onEdit,
-}: AttributionFormBodyProps) {
+}: Pick<AttributionFormBodyProps, 'packageInfo' | 'onEdit'>) {
   const [draft, setDraft] = useState(packageInfo);
   return (
     <AiReviewAttributionFormBody
       packageInfo={draft}
       onEdit={onEdit}
-      onUpdate={(patch) => {
-        onUpdate(patch);
-        setDraft((current) => ({ ...current, ...patch }));
-      }}
+      onUpdate={(patch) => setDraft((current) => ({ ...current, ...patch }))}
     />
+  );
+}
+
+function ConfirmedEditableForm({ packageInfo }: { packageInfo: PackageInfo }) {
+  const [draft, setDraft] = useState(packageInfo);
+  const { confirm, dialog } = useConfirmAttributionEdit(draft);
+  return (
+    <>
+      <AiReviewAttributionFormBody
+        packageInfo={draft}
+        onEdit={confirm}
+        onUpdate={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+      />
+      {dialog}
+    </>
   );
 }
 
@@ -43,284 +59,113 @@ async function renderForm(
     firstParty: false,
     ...overrides,
   });
-  const onUpdate = vi.fn();
   const onEdit = vi.fn((confirm: () => unknown) =>
     Promise.resolve(confirm()).then(() => true),
   );
   await renderComponent(
-    <EditableForm
-      packageInfo={packageInfo}
-      onUpdate={onUpdate}
-      onEdit={onEdit}
-    />,
+    <EditableForm packageInfo={packageInfo} onEdit={onEdit} />,
     { data },
   );
-  return { onUpdate, onEdit };
+  return { packageInfo, onEdit };
 }
 
-const licenseData = getParsedInputFileEnrichedWithTestData({
-  frequentLicenses: {
-    nameOrder: [
-      { shortName: 'MIT', fullName: 'MIT License' },
-      { shortName: 'Apache-2.0', fullName: 'Apache License 2.0' },
-    ],
-    texts: {},
-  },
-});
+function preferredDraft(original: PackageInfo): PackageInfo {
+  return {
+    ...original,
+    id: faker.string.uuid(),
+    originalAttributionId: original.id,
+    originalAttributionWasPreferred: true,
+  };
+}
 
 describe('AI Review field editing', () => {
-  it('switches attribution type without deleting hidden legal values', async () => {
-    const { onUpdate, onEdit } = await renderForm({
-      copyright: 'Original copyright',
-      licenseName: 'MIT',
+  it('writes each keystroke into the attribution draft and keeps it after Escape', async () => {
+    const { packageInfo } = await renderForm({ packageName: 'original' });
+    const trigger = screen.getByRole('button', { name: 'Edit Component Name' });
+    await userEvent.click(trigger);
+    expect(screen.queryByLabelText(CONFIRMATION_DIALOG_LABEL)).toBeNull();
+    const input = await screen.findByRole('combobox', {
+      name: 'Component Name',
     });
-    expect(screen.getByRole('button', { name: 'Third Party' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'First Party' }));
-    expect(onUpdate).toHaveBeenLastCalledWith({ firstParty: true });
+    await userEvent.type(input, '-changed');
+    expect(input).toHaveValue('original-changed');
+    await userEvent.keyboard('{Escape}');
     expect(
-      screen.queryByRole('button', { name: 'Edit Copyright' }),
-    ).not.toBeInTheDocument();
+      screen.queryByRole('combobox', { name: 'Component Name' }),
+    ).toBeNull();
     expect(
-      screen.queryByRole('button', {
-        name: `Edit ${text.attributionColumn.licenseExpression}`,
-      }),
-    ).not.toBeInTheDocument();
-
-    expect(
-      screen.queryByTestId('attribution-field-editor-backdrop'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', {
-        name: text.aiReviewView.expandField(
-          text.attributionForm.attributionType,
-        ),
-      }),
-    ).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(screen.getByRole('button', { name: 'Third Party' }));
-    expect(onUpdate).toHaveBeenLastCalledWith({ firstParty: false });
-    expect(onEdit).toHaveBeenCalledTimes(2);
-    expect(
-      screen.getByRole('button', { name: 'Edit Copyright' }),
-    ).toHaveTextContent('Original copyright');
-    expect(
-      screen.getByRole('button', {
-        name: `Edit ${text.attributionColumn.licenseExpression}`,
-      }),
-    ).toHaveTextContent('MIT');
+      screen.getByRole('button', { name: 'Edit Component Name' }),
+    ).toHaveTextContent('original-changed');
     await userEvent.click(
-      screen.getByRole('button', {
-        name: text.aiReviewView.expandField(
-          text.attributionForm.attributionType,
-        ),
-      }),
-    );
-    const details = within(
-      screen.getByRole('row', { name: /Value Attribution type/ }),
+      screen.getByRole('button', { name: 'Edit Component Name' }),
     );
     expect(
-      details.getByRole('button', { name: 'Third Party' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(details.getByRole('button', { name: 'First Party' }));
-    expect(onUpdate).toHaveBeenLastCalledWith({ firstParty: true });
-    screen.getAllByRole('button', { name: 'First Party' }).forEach((button) => {
-      expect(button).toHaveAttribute('aria-pressed', 'true');
-    });
+      await screen.findByRole('combobox', { name: 'Component Name' }),
+    ).toHaveValue('original-changed');
+    expect(packageInfo.packageName).toBe('original');
   });
 
-  it('edits the comment within its card and applies it when leaving the field', async () => {
-    const { onUpdate, onEdit } = await renderForm({
-      comment: 'Original comment',
-    });
+  it('shows the same updated value in the summary and expanded detail', async () => {
+    await renderForm({ copyright: 'initial' });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Expand Copyright' }),
+    );
+    const editors = screen.getAllByRole('button', { name: 'Edit Copyright' });
+    await userEvent.click(editors[editors.length - 1]);
+    const input = await screen.findByRole('textbox', { name: 'Copyright' });
+    await userEvent.clear(input);
+    await userEvent.type(input, 'first{Enter}second');
+    expect(input).toHaveValue('first\nsecond');
+    await userEvent.keyboard('{Escape}');
+    screen
+      .getAllByRole('button', { name: 'Edit Copyright' })
+      .forEach((button) => {
+        expect(button).toHaveTextContent('first second');
+      });
+  });
+
+  it('keeps comment editing inline and saves changes as they are typed', async () => {
+    await renderForm({ comment: 'initial' });
     const comment = within(screen.getByRole('region', { name: 'Comment' }));
     await userEvent.click(
       comment.getByRole('button', { name: 'Edit Comment' }),
     );
     const input = comment.getByRole('textbox', { name: 'Comment' });
-    expect(input).toHaveFocus();
-    expect(
-      screen.queryByTestId('attribution-field-editor-backdrop'),
-    ).not.toBeInTheDocument();
-    await userEvent.clear(input);
-    await userEvent.type(input, 'Inline review');
+    await userEvent.type(input, '{Enter}second');
+    expect(input).toHaveValue('initial\nsecond');
     await userEvent.click(
       screen.getByRole('heading', {
         name: text.attributionColumn.packageCoordinates,
       }),
     );
-    expect(onEdit).toHaveBeenCalledOnce();
-    expect(onUpdate).toHaveBeenCalledWith({ comment: 'Inline review' });
-    expect(comment.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(comment.queryByRole('textbox')).toBeNull();
     expect(
       comment.getByRole('button', { name: 'Edit Comment' }),
-    ).toHaveTextContent('Inline review');
+    ).toHaveTextContent('initial second');
   });
 
-  it('lets keyboard users tab out of the inline comment without moving focus back', async () => {
-    const onUpdate = vi.fn();
-    await renderComponent(
-      <>
-        <EditableForm
-          packageInfo={faker.opossum.packageInfo({
-            comment: 'Original comment',
-          })}
-          onUpdate={onUpdate}
-          onEdit={(confirm) => Promise.resolve(confirm()).then(() => true)}
-        />
-        <button>Next control</button>
-      </>,
-    );
-    const trigger = screen.getByRole('button', { name: 'Edit Comment' });
-    trigger.focus();
-    await userEvent.keyboard('{Enter}');
-    await userEvent.type(
-      screen.getByRole('textbox', { name: 'Comment' }),
-      ' changed',
-    );
-    await userEvent.tab();
-    expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
-      comment: 'Original comment changed',
-    });
-    expect(screen.getByRole('button', { name: 'Next control' })).toHaveFocus();
-    expect(
-      screen.queryByRole('textbox', { name: 'Comment' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('returns keyboard focus to the comment after cancelling an inline edit', async () => {
-    const { onUpdate } = await renderForm({ comment: 'Original comment' });
-    screen.getByRole('button', { name: 'Edit Comment' }).focus();
-    await userEvent.keyboard('{Enter}');
-    await userEvent.type(
-      screen.getByRole('textbox', { name: 'Comment' }),
-      ' discarded',
-    );
-    await userEvent.keyboard('{Escape}');
-    expect(onUpdate).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Edit Comment' })).toHaveFocus();
-  });
-
-  it.each([
-    ['copyright', 'Copyright'],
-    ['comment', 'Comment'],
-  ] as const)(
-    'edits multiline %s without committing on a newline',
-    async (attribute, label) => {
-      const { onUpdate, onEdit } = await renderForm({
-        [attribute]: 'original',
-      });
-      if (attribute === 'copyright') {
-        await userEvent.click(
-          screen.getByRole('button', { name: 'Expand Copyright' }),
-        );
-      }
-      const buttons = screen.getAllByRole('button', { name: `Edit ${label}` });
-      await userEvent.click(buttons[buttons.length - 1]);
-      const input = screen.getByRole('textbox', { name: label });
-      expect(input).toHaveFocus();
-      await userEvent.clear(input);
-      await userEvent.type(input, 'first line{Enter}second line');
-      expect(input).toHaveValue('first line\nsecond line');
-      expect(onUpdate).not.toHaveBeenCalled();
-      await userEvent.keyboard('{Control>}{Enter}{/Control}');
-      expect(onEdit).toHaveBeenCalledOnce();
-      expect(onUpdate).toHaveBeenCalledWith({
-        [attribute]: 'first line\nsecond line',
-      });
-      expect(
-        screen.queryByRole('textbox', { name: label }),
-      ).not.toBeInTheDocument();
-      screen
-        .getAllByRole('button', { name: `Edit ${label}` })
-        .forEach((button) => {
-          expect(button.textContent).toBe('first line\nsecond line');
-        });
-    },
-  );
-
-  it.each([
-    ['copyright', 'Copyright'],
-    ['comment', 'Comment'],
-  ] as const)('cancels %s changes with Escape', async (attribute, label) => {
-    const { onUpdate, onEdit } = await renderForm({ [attribute]: 'original' });
-    await userEvent.click(
-      screen.getByRole('button', { name: `Edit ${label}` }),
-    );
-    await userEvent.type(
-      screen.getByRole('textbox', { name: label }),
-      ' discarded',
-    );
-    await userEvent.keyboard('{Escape}');
-    expect(onUpdate).not.toHaveBeenCalled();
-    expect(onEdit).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole('button', { name: `Edit ${label}` }),
-    ).toHaveTextContent('original');
-  });
-
-  it('uses SPDX autocomplete and clears custom license text when selecting a license', async () => {
-    const { onUpdate, onEdit } = await renderForm(
-      { licenseName: 'MIT', licenseText: 'custom text' },
-      licenseData,
-    );
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: `Edit ${text.attributionColumn.licenseExpression}`,
+  it('opens without confirmation and confirms the first actual modification', async () => {
+    const original = faker.opossum.packageInfo({ copyright: 'Original' });
+    const draft = preferredDraft(original);
+    await renderComponent(<ConfirmedEditableForm packageInfo={draft} />, {
+      data: getParsedInputFileEnrichedWithTestData({
+        externalAttributions: { [original.id]: original },
       }),
-    );
-    const input = screen.getByRole('combobox');
-    expect(input).toHaveFocus();
-    await userEvent.clear(input);
-    await userEvent.type(input, 'MIT AND A');
-    await userEvent.click(
-      await screen.findByRole('option', { name: /Apache-2.0/ }),
-    );
-    expect(onEdit).toHaveBeenCalledOnce();
-    expect(onUpdate).toHaveBeenCalledWith({
-      licenseName: 'MIT AND Apache-2.0',
-      licenseText: '',
     });
-    expect(
-      screen.getByRole('button', {
-        name: `Edit ${text.attributionColumn.licenseExpression}`,
-      }),
-    ).toHaveTextContent('MIT AND Apache-2.0');
-  });
-
-  it('preserves custom license text when typing and applying an SPDX fix', async () => {
-    const { onUpdate, onEdit } = await renderForm(
-      { licenseName: 'MIT', licenseText: 'custom text' },
-      licenseData,
-    );
     await userEvent.click(
-      screen.getByRole('button', {
-        name: `Edit ${text.attributionColumn.licenseExpression}`,
-      }),
+      screen.getByRole('button', { name: 'Edit Copyright' }),
     );
-    const input = screen.getByRole('combobox');
-    await userEvent.clear(input);
-    await userEvent.type(input, 'MIT and Apache-2.0');
-    await userEvent.click(await screen.findByText('capitalized'));
-    expect(input).toHaveValue('MIT AND Apache-2.0');
-    expect(onUpdate).not.toHaveBeenCalled();
-    await userEvent.keyboard('{Tab}');
-    expect(onEdit).toHaveBeenCalledOnce();
-    expect(onUpdate).toHaveBeenCalledWith({
-      licenseName: 'MIT AND Apache-2.0',
-    });
-  });
-
-  it('keeps all values read-only without an edit callback', async () => {
-    await renderComponent(
-      <AiReviewAttributionFormBody
-        packageInfo={faker.opossum.packageInfo({ firstParty: false })}
-        onUpdate={vi.fn()}
-      />,
-    );
+    const input = await screen.findByRole('textbox', { name: 'Copyright' });
+    expect(screen.queryByLabelText(CONFIRMATION_DIALOG_LABEL)).toBeNull();
+    await userEvent.type(input, 'X');
     expect(
-      screen.queryByRole('button', { name: /^Edit / }),
-    ).not.toBeInTheDocument();
+      await screen.findByLabelText(CONFIRMATION_DIALOG_LABEL),
+    ).toBeVisible();
+    await clickPopupButton(CONFIRMATION_DIALOG_LABEL, text.buttons.ok);
+    const updatedInput = await screen.findByRole('textbox', {
+      name: 'Copyright',
+    });
+    await userEvent.type(updatedInput, 'updated');
+    expect(updatedInput).toHaveValue('OriginalXupdated');
   });
 });

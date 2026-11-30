@@ -4,8 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import MuiTextField from '@mui/material/TextField';
 
-import type { PackageInfo } from '../../../shared/shared-types';
-import type { PackagePatch } from '../AttributionForm/attribution-form.types';
+import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import { LicenseSubPanelAutocomplete } from '../AttributionForm/LicenseSubPanel/LicenseSubPanelAutocomplete';
 import {
   isPackageFieldKey,
@@ -17,27 +16,30 @@ import { usePackageFieldDefaults } from '../AttributionForm/PackageSubPanel/Pack
 export type ReviewFieldAttribute =
   PackageFieldAttribute | 'copyright' | 'licenseName' | 'comment';
 
-interface Props {
+interface Props extends AttributionFormBodyProps {
   attribute: ReviewFieldAttribute;
   title: string;
-  packageInfo: PackageInfo;
   id: string;
   inputRef: (element: HTMLElement | null) => void;
-  onUpdate: (patch: PackagePatch) => void;
-  onCommit: (patch: PackagePatch) => void;
 }
 
 export function ReviewFieldInput({ attribute, ...props }: Props) {
-  const { id, inputRef, title, packageInfo, onUpdate, onCommit } = props;
+  const { id, inputRef, title, packageInfo, onEdit, onUpdate } = props;
   const focusProps = { id, inputRef, autoFocus: true };
+  const updateLicense = (patch: Parameters<typeof onUpdate>[0]) => {
+    if (onEdit) {
+      void onEdit(() => onUpdate(patch));
+    } else {
+      onUpdate(patch);
+    }
+  };
   if (attribute === 'licenseName') {
     return (
       <LicenseSubPanelAutocomplete
         {...focusProps}
         licenseName={packageInfo.licenseName}
         licenseText={packageInfo.licenseText}
-        onUpdate={onUpdate}
-        onCommit={onCommit}
+        onUpdate={updateLicense}
         hideTitle
         inlineSuggestions
         sx={{ flexBasis: 'auto' }}
@@ -54,7 +56,14 @@ export function ReviewFieldInput({ attribute, ...props }: Props) {
       multiline
       minRows={3}
       value={packageInfo[attribute] || ''}
-      onChange={(event) => onUpdate({ [attribute]: event.target.value })}
+      onChange={(event) => {
+        const patch = { [attribute]: event.target.value };
+        if (onEdit) {
+          void onEdit(() => onUpdate(patch));
+        } else {
+          onUpdate(patch);
+        }
+      }}
       slotProps={{ htmlInput: { 'aria-label': title } }}
     />
   );
@@ -69,6 +78,7 @@ function PackageFieldInput({
     <PackageAutocomplete
       {...props}
       attribute={attribute}
+      onEdit={props.onEdit}
       defaults={defaults[attribute]}
       showHighlight={false}
       autoFocus

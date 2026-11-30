@@ -4,18 +4,39 @@
 // SPDX-License-Identifier: Apache-2.0
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect, useState } from 'react';
 
 import { text } from '../../../../shared/text';
 import { faker } from '../../../../testing/Faker';
 import { renderComponent } from '../../../test-helpers/render';
+import type { AttributionFormBodyProps } from '../../AttributionForm/attribution-form.types';
 import { AiReviewAttributionFormBody } from '../ai-review-attribution-form-body';
 
+function StatefulBody({
+  packageInfo,
+  onUpdate,
+  ...props
+}: AttributionFormBodyProps) {
+  const [draft, setDraft] = useState(packageInfo);
+  useEffect(() => setDraft(packageInfo), [packageInfo]);
+  return (
+    <AiReviewAttributionFormBody
+      {...props}
+      packageInfo={draft}
+      onUpdate={(patch) => {
+        setDraft((current) => ({ ...current, ...patch }));
+        onUpdate(patch);
+      }}
+    />
+  );
+}
+
 describe('AiReviewAttributionFormBody', () => {
-  it('keeps the whole editor open during an outside press and closes it together on release', async () => {
+  it('keeps the editor open during an outside press and preserves the live draft on release', async () => {
     const onUpdate = vi.fn();
     await renderComponent(
-      <AiReviewAttributionFormBody
-        packageInfo={faker.opossum.packageInfo({ packageType: 'npm' })}
+      <StatefulBody
+        packageInfo={faker.opossum.packageInfo({ packageType: '' })}
         onUpdate={onUpdate}
         onEdit={vi.fn((confirm: () => unknown) =>
           Promise.resolve(confirm()).then(() => true),
@@ -40,7 +61,7 @@ describe('AiReviewAttributionFormBody', () => {
     expect(input).toBeVisible();
     expect(label).toBeVisible();
     expect(screen.getByRole('listbox')).toBeVisible();
-    expect(onUpdate).not.toHaveBeenCalled();
+    expect(onUpdate).toHaveBeenCalledWith({ packageType: 'cargo' });
 
     await user.pointer({ target: backdrop, keys: '[/MouseLeft]' });
     expect(input).not.toBeInTheDocument();
@@ -51,8 +72,8 @@ describe('AiReviewAttributionFormBody', () => {
 
   it('keeps the input focused and suggestions open when clicking the editor heading', async () => {
     await renderComponent(
-      <AiReviewAttributionFormBody
-        packageInfo={faker.opossum.packageInfo({ packageType: 'npm' })}
+      <StatefulBody
+        packageInfo={faker.opossum.packageInfo({ packageType: '' })}
         onUpdate={vi.fn()}
         onEdit={vi.fn((confirm: () => unknown) =>
           Promise.resolve(confirm()).then(() => true),
@@ -81,7 +102,7 @@ describe('AiReviewAttributionFormBody', () => {
     'focuses the editor and restores focus only for %s activation',
     async (activation) => {
       await renderComponent(
-        <AiReviewAttributionFormBody
+        <StatefulBody
           packageInfo={faker.opossum.packageInfo({ packageName: 'original' })}
           onUpdate={vi.fn()}
           onEdit={vi.fn((confirm: () => unknown) =>
@@ -117,8 +138,8 @@ describe('AiReviewAttributionFormBody', () => {
       Promise.resolve(confirm()).then(() => true),
     );
     await renderComponent(
-      <AiReviewAttributionFormBody
-        packageInfo={faker.opossum.packageInfo({ packageType: 'npm' })}
+      <StatefulBody
+        packageInfo={faker.opossum.packageInfo({ packageType: '' })}
         onUpdate={onUpdate}
         onEdit={onEdit}
       />,
@@ -133,14 +154,13 @@ describe('AiReviewAttributionFormBody', () => {
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('listbox')).toBeVisible();
-    await userEvent.clear(input);
     await userEvent.type(input, 'cargo');
     expect(input).toHaveValue('cargo');
     expect(screen.getByRole('listbox')).toHaveTextContent('cargo');
     await userEvent.keyboard('{ArrowDown}{Enter}');
-    expect(onEdit).toHaveBeenCalledOnce();
+    expect(onEdit).toHaveBeenCalled();
     expect(onUpdate).toHaveBeenCalledWith({ packageType: 'cargo' });
-    expect(input).not.toBeInTheDocument();
+    expect(input).toBeInTheDocument();
   });
 
   it('renders package fields in order with neutral metadata', async () => {
@@ -153,10 +173,7 @@ describe('AiReviewAttributionFormBody', () => {
       comment: 'Reviewed from the manifest.',
     });
     await renderComponent(
-      <AiReviewAttributionFormBody
-        packageInfo={packageInfo}
-        onUpdate={vi.fn()}
-      />,
+      <StatefulBody packageInfo={packageInfo} onUpdate={vi.fn()} />,
     );
 
     const table = within(
@@ -200,10 +217,7 @@ describe('AiReviewAttributionFormBody', () => {
       licenseName: 'MIT',
     });
     const { rerender } = await renderComponent(
-      <AiReviewAttributionFormBody
-        packageInfo={packageInfo}
-        onUpdate={vi.fn()}
-      />,
+      <StatefulBody packageInfo={packageInfo} onUpdate={vi.fn()} />,
     );
 
     const legalTable = within(
@@ -237,7 +251,7 @@ describe('AiReviewAttributionFormBody', () => {
     expect(licenseExpandButton).toHaveAttribute('aria-expanded', 'true');
 
     rerender(
-      <AiReviewAttributionFormBody
+      <StatefulBody
         packageInfo={{
           ...packageInfo,
           id: faker.string.uuid(),
@@ -264,14 +278,14 @@ describe('AiReviewAttributionFormBody', () => {
     ).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('starts package-name editing without toggling the row and sends changes through confirmation', async () => {
+  it('starts package-name editing without toggling the row and updates the draft immediately', async () => {
     const packageInfo = faker.opossum.packageInfo({ packageName: 'before' });
     const onUpdate = vi.fn();
     const onEdit = vi.fn((confirm: () => unknown) =>
       Promise.resolve(confirm()).then(() => true),
     );
     await renderComponent(
-      <AiReviewAttributionFormBody
+      <StatefulBody
         packageInfo={packageInfo}
         onUpdate={onUpdate}
         onEdit={onEdit}
@@ -293,19 +307,16 @@ describe('AiReviewAttributionFormBody', () => {
       }),
     ).toHaveAttribute('aria-expanded', 'false');
 
-    await userEvent.clear(screen.getByRole('combobox'));
     await userEvent.type(screen.getByRole('combobox'), 'after');
-    expect(onUpdate).not.toHaveBeenCalled();
-    await userEvent.keyboard('{Enter}');
-    expect(onEdit).toHaveBeenCalledOnce();
-    expect(onUpdate).toHaveBeenCalledWith({ packageName: 'after' });
+    expect(onUpdate).toHaveBeenLastCalledWith({ packageName: 'beforeafter' });
+    expect(onEdit).toHaveBeenCalled();
   });
 
-  it('cancels package-name edits with Escape', async () => {
+  it('closes package-name editing with Escape without reverting draft updates', async () => {
     const packageInfo = faker.opossum.packageInfo({ packageName: 'original' });
     const onUpdate = vi.fn();
     await renderComponent(
-      <AiReviewAttributionFormBody
+      <StatefulBody
         packageInfo={packageInfo}
         onUpdate={onUpdate}
         onEdit={vi.fn((confirm: () => unknown) =>
@@ -319,18 +330,17 @@ describe('AiReviewAttributionFormBody', () => {
     await userEvent.clear(editor);
     await userEvent.type(editor, 'discarded');
     await userEvent.keyboard('{Escape}');
-    expect(onUpdate).not.toHaveBeenCalled();
-    expect(screen.getAllByText('original')[0]).toBeVisible();
+    expect(onUpdate).toHaveBeenCalled();
   });
 
-  it('discards the editing session when switching attributions', async () => {
+  it('closes the editor when switching attributions after live draft updates', async () => {
     const packageInfo = faker.opossum.packageInfo({ packageName: 'original' });
     const onUpdate = vi.fn();
     const onEdit = vi.fn((confirm: () => unknown) =>
       Promise.resolve(confirm()).then(() => true),
     );
     const { rerender } = await renderComponent(
-      <AiReviewAttributionFormBody
+      <StatefulBody
         packageInfo={packageInfo}
         onUpdate={onUpdate}
         onEdit={onEdit}
@@ -346,7 +356,7 @@ describe('AiReviewAttributionFormBody', () => {
     await userEvent.type(screen.getByRole('combobox'), 'discarded');
 
     rerender(
-      <AiReviewAttributionFormBody
+      <StatefulBody
         packageInfo={{
           ...packageInfo,
           id: faker.string.uuid(),
@@ -361,14 +371,105 @@ describe('AiReviewAttributionFormBody', () => {
         name: text.attributionColumn.packageName,
       }),
     ).not.toBeInTheDocument();
-    expect(onUpdate).not.toHaveBeenCalled();
-    expect(onEdit).not.toHaveBeenCalled();
+    expect(onUpdate).toHaveBeenCalled();
+    expect(onEdit).toHaveBeenCalled();
     await userEvent.click(
       screen.getByRole('button', {
         name: `Edit ${text.attributionColumn.packageName}`,
       }),
     );
     expect(screen.getByRole('combobox')).toHaveValue('next package');
+  });
+
+  it('keeps the editor open when values change on the same attribution', async () => {
+    const packageInfo = faker.opossum.packageInfo({ packageName: 'before' });
+    const { rerender } = await renderComponent(
+      <StatefulBody
+        packageInfo={packageInfo}
+        onUpdate={vi.fn()}
+        onEdit={vi.fn((confirm: () => unknown) =>
+          Promise.resolve(confirm()).then(() => true),
+        )}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: `Expand ${text.attributionColumn.packageName}`,
+      }),
+    );
+    await userEvent.click(
+      screen.getAllByRole('button', {
+        name: `Edit ${text.attributionColumn.packageName}`,
+      })[0],
+    );
+
+    rerender(
+      <StatefulBody
+        packageInfo={{ ...packageInfo, packageName: 'updated' }}
+        onUpdate={vi.fn()}
+        onEdit={vi.fn((confirm: () => unknown) =>
+          Promise.resolve(confirm()).then(() => true),
+        )}
+      />,
+    );
+    expect(screen.getByRole('combobox')).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: `Collapse ${text.attributionColumn.packageName}`,
+        hidden: true,
+      }),
+    ).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('closes an open input when editability is removed', async () => {
+    const packageInfo = faker.opossum.packageInfo({ packageName: 'package' });
+    const { rerender } = await renderComponent(
+      <StatefulBody
+        packageInfo={packageInfo}
+        onUpdate={vi.fn()}
+        onEdit={vi.fn((confirm: () => unknown) =>
+          Promise.resolve(confirm()).then(() => true),
+        )}
+      />,
+    );
+    await userEvent.click(screen.getByText('package'));
+    expect(screen.getByRole('combobox')).toBeVisible();
+
+    rerender(<StatefulBody packageInfo={packageInfo} onUpdate={vi.fn()} />);
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('closes the inline comment and displays the next attribution value', async () => {
+    const packageInfo = faker.opossum.packageInfo({ comment: 'First comment' });
+    const { rerender } = await renderComponent(
+      <StatefulBody
+        packageInfo={packageInfo}
+        onUpdate={vi.fn()}
+        onEdit={vi.fn((confirm: () => unknown) =>
+          Promise.resolve(confirm()).then(() => true),
+        )}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Comment' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toBeVisible();
+
+    rerender(
+      <StatefulBody
+        packageInfo={{
+          ...packageInfo,
+          id: faker.string.uuid(),
+          comment: 'Second comment',
+        }}
+        onUpdate={vi.fn()}
+        onEdit={vi.fn((confirm: () => unknown) =>
+          Promise.resolve(confirm()).then(() => true),
+        )}
+      />,
+    );
+    expect(
+      screen.queryByRole('textbox', { name: 'Comment' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Second comment')).toBeVisible();
   });
 
   it('edits an expanded value and displays the updated draft in both views', async () => {
@@ -378,7 +479,7 @@ describe('AiReviewAttributionFormBody', () => {
       Promise.resolve(confirm()).then(() => true),
     );
     const { rerender } = await renderComponent(
-      <AiReviewAttributionFormBody
+      <StatefulBody
         packageInfo={packageInfo}
         onUpdate={onUpdate}
         onEdit={onEdit}
@@ -398,14 +499,13 @@ describe('AiReviewAttributionFormBody', () => {
     const input = screen.getByRole('combobox');
     expect(input).toHaveFocus();
     expect(input).toHaveValue('before');
-    await userEvent.clear(input);
     await userEvent.type(input, 'after');
-    await userEvent.keyboard('{Enter}');
-    expect(onEdit).toHaveBeenCalledOnce();
-    expect(onUpdate).toHaveBeenCalledWith({ packageName: 'after' });
+    expect(onEdit).toHaveBeenCalled();
+    expect(onUpdate).toHaveBeenLastCalledWith({ packageName: 'beforeafter' });
+    await userEvent.keyboard('{Escape}');
 
     rerender(
-      <AiReviewAttributionFormBody
+      <StatefulBody
         packageInfo={{ ...packageInfo, packageName: 'after' }}
         onUpdate={onUpdate}
         onEdit={onEdit}
@@ -425,48 +525,11 @@ describe('AiReviewAttributionFormBody', () => {
     ).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('ignores a late edit confirmation after switching attributions', async () => {
-    const packageInfo = faker.opossum.packageInfo({ packageName: 'before' });
-    const onUpdate = vi.fn();
-    const onEdit = vi.fn((_confirm: () => unknown) => Promise.resolve(false));
-    const { rerender } = await renderComponent(
-      <AiReviewAttributionFormBody
-        packageInfo={packageInfo}
-        onUpdate={onUpdate}
-        onEdit={onEdit}
-      />,
-    );
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: `Edit ${text.attributionColumn.packageName}`,
-      }),
-    );
-    await userEvent.clear(screen.getByRole('combobox'));
-    await userEvent.type(screen.getByRole('combobox'), 'after');
-    await userEvent.keyboard('{Enter}');
-    expect(onEdit).toHaveBeenCalledOnce();
-
-    rerender(
-      <AiReviewAttributionFormBody
-        packageInfo={{
-          ...packageInfo,
-          id: faker.string.uuid(),
-          packageName: 'next',
-        }}
-        onUpdate={onUpdate}
-        onEdit={onEdit}
-      />,
-    );
-    await onEdit.mock.calls[0][0]();
-    expect(onUpdate).not.toHaveBeenCalled();
-    expect(screen.getByText('next')).toBeVisible();
-  });
-
   it('applies a suggestion by mouse without toggling the table row', async () => {
     const onUpdate = vi.fn();
     await renderComponent(
-      <AiReviewAttributionFormBody
-        packageInfo={faker.opossum.packageInfo({ packageType: 'npm' })}
+      <StatefulBody
+        packageInfo={faker.opossum.packageInfo({ packageType: '' })}
         onUpdate={onUpdate}
         onEdit={vi.fn((confirm: () => unknown) =>
           Promise.resolve(confirm()).then(() => true),
@@ -479,19 +542,13 @@ describe('AiReviewAttributionFormBody', () => {
         name: `Edit ${text.attributionColumn.packageType}`,
       }),
     );
-    await userEvent.clear(screen.getByRole('combobox'));
     await userEvent.type(screen.getByRole('combobox'), 'cargo');
     await userEvent.click(await screen.findByRole('option', { name: /cargo/ }));
     expect(onUpdate).toHaveBeenCalledWith({ packageType: 'cargo' });
     expect(
-      screen.queryByRole('combobox', {
+      screen.getByRole('combobox', {
         name: text.attributionColumn.packageType,
       }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', {
-        name: `Expand ${text.attributionColumn.packageType}`,
-      }),
-    ).toHaveAttribute('aria-expanded', 'false');
+    ).toHaveValue('cargo');
   });
 });

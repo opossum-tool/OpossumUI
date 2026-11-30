@@ -24,7 +24,6 @@ interface LicenseAutocompleteProps {
   autoFocus?: boolean;
   hideTitle?: boolean;
   inlineSuggestions?: boolean;
-  onCommit?: (patch: LicensePatch) => void;
   licenseName: PackageInfo['licenseName'];
   licenseText: PackageInfo['licenseText'];
   onUpdate: (patch: LicensePatch) => void;
@@ -44,7 +43,6 @@ export function LicenseSubPanelAutocomplete({
   autoFocus,
   hideTitle = false,
   inlineSuggestions = false,
-  onCommit,
   licenseName,
   licenseText,
   onUpdate,
@@ -241,7 +239,6 @@ export function LicenseSubPanelAutocomplete({
             licenseText: '',
           };
           onUpdate(patch);
-          onCommit?.(patch);
         }}
         onInputChange={(event, value, reason) =>
           event &&

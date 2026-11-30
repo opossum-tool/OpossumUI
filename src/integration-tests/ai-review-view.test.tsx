@@ -107,7 +107,7 @@ async function editAiReviewComment(comment: string): Promise<void> {
   const input = screen.getByRole('textbox', { name: 'Comment' });
   await userEvent.clear(input);
   await userEvent.type(input, comment);
-  await userEvent.keyboard('{Control>}{Enter}{/Control}');
+  await userEvent.keyboard('{Escape}');
   await waitFor(() =>
     expect(
       screen.queryByRole('textbox', { name: 'Comment' }),
@@ -479,7 +479,7 @@ describe('AI Review view', () => {
       copyrightInput,
       'Reviewed copyright{Enter}Second line',
     );
-    await userEvent.keyboard('{Control>}{Enter}{/Control}');
+    await userEvent.keyboard('{Escape}');
 
     await userEvent.click(
       screen.getByRole('button', {
@@ -494,6 +494,7 @@ describe('AI Review view', () => {
     await userEvent.click(
       await screen.findByRole('option', { name: /Apache-2.0/ }),
     );
+    await userEvent.keyboard('{Escape}');
     await saveChangesInAttributionColumn();
     expect(getIsPackageInfoDirty(store.getState())).toBe(false);
 
@@ -556,6 +557,13 @@ describe('AI Review view', () => {
 
     await clickPackageCard(ATTRIBUTIONS_PANEL, secondAiPackage);
     await expectAttributionFormMatchesPackageInfo(secondAiPackage);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Comment' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toBeVisible();
+    await clickPackageCard(ATTRIBUTIONS_PANEL, aiPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
+    expect(
+      screen.queryByRole('textbox', { name: 'Comment' }),
+    ).not.toBeInTheDocument();
     await fillPanelSearch('ai-review-attributions-header', 'AI package');
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
