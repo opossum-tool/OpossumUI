@@ -15,6 +15,7 @@ import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import { AttributionTypeField } from '../AttributionForm/attribution-type-field';
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
+import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
 import type { ReviewFieldAttribute } from './review-field-input';
 
@@ -98,9 +99,7 @@ export function ReviewFieldRow({
           </MuiIconButton>
         </MuiTableCell>
         <MuiTableCell>
-          <MuiBox component="span" sx={classes.emptyValue}>
-            —
-          </MuiBox>
+          <AiReviewStateChip />
         </MuiTableCell>
         <MuiTableCell sx={classes.fieldCell}>{field.label}</MuiTableCell>
         <MuiTableCell>{renderValue()}</MuiTableCell>
