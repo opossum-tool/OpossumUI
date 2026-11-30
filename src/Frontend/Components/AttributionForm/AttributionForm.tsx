@@ -7,7 +7,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import type { PackageInfo } from '../../../shared/shared-types';
-import { PICKER_MODE_DISABLED_OPACITY } from '../../shared-styles';
+import { PICKER_MODE_DISABLED_OPACITY, Sizing } from '../../shared-styles';
 import type { Confirm } from '../ConfirmationDialog/ConfirmationDialog';
 import type { PackagePatch } from './attribution-form.types';
 import { AuditingOptions } from './AuditingOptions/AuditingOptions';
@@ -20,8 +20,10 @@ const classes = {
     minHeight: 0,
     gap: 3,
     p: 5,
+    px: Sizing.SmallGap,
     pb: 0,
     overflow: 'hidden auto',
+    scrollbarGutter: 'stable both-edges',
     transition: 'opacity 150ms ease',
   },
 };
