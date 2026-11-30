@@ -5,6 +5,7 @@
 export * from './panel-tabs';
 export * from './package-cards';
 export * from './ai-status';
+export * from './ai-review';
 export * from './top-bar';
 export * from './path-bar';
 export * from './trees';
