@@ -8,6 +8,7 @@ import MuiStack from '@mui/material/Stack';
 import MuiTable from '@mui/material/Table';
 import MuiTableBody from '@mui/material/TableBody';
 import MuiTableCell from '@mui/material/TableCell';
+import MuiTableContainer from '@mui/material/TableContainer';
 import MuiTableHead from '@mui/material/TableHead';
 import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
@@ -56,50 +57,43 @@ function ReviewSection({
   sectionId: string;
   fields: Array<ReviewField>;
 }) {
-  const columnWidths = ['5%', '15%', '25%'];
-
   return (
     <MuiPaper component="section" variant="outlined" sx={classes.card}>
       <MuiTypography component="h2" variant="subtitle2" sx={classes.cardHeader}>
         {title}
       </MuiTypography>
-      <MuiTable aria-label={title} size="small" sx={classes.table}>
-        <colgroup>
-          {columnWidths.map((width) => (
-            <col key={width} style={{ width }} />
-          ))}
-          <col />
-          <col />
-        </colgroup>
-        <MuiTableHead>
-          <MuiTableRow>
-            <MuiTableCell
-              aria-label={text.aiReviewView.expandDetails}
-              sx={classes.headCell}
-            />
-            {[
-              text.aiReviewView.state,
-              text.aiReviewView.field,
-              text.aiReviewView.value,
-              text.aiReviewView.reason,
-            ].map((label) => (
-              <MuiTableCell key={label} scope="col" sx={classes.headCell}>
-                {label}
-              </MuiTableCell>
+      <MuiTableContainer>
+        <MuiTable aria-label={title} size="small" sx={classes.table}>
+          <MuiTableHead>
+            <MuiTableRow>
+              <MuiTableCell
+                aria-label={text.aiReviewView.expandDetails}
+                sx={[classes.headCell, classes.chevronCell]}
+              />
+              {[
+                text.aiReviewView.state,
+                text.aiReviewView.field,
+                text.aiReviewView.value,
+                text.aiReviewView.reason,
+              ].map((label) => (
+                <MuiTableCell key={label} scope="col" sx={classes.headCell}>
+                  {label}
+                </MuiTableCell>
+              ))}
+            </MuiTableRow>
+          </MuiTableHead>
+          <MuiTableBody>
+            {fields.map((field) => (
+              <ReviewFieldRow
+                key={field.key}
+                field={field}
+                sectionId={sectionId}
+                {...formProps}
+              />
             ))}
-          </MuiTableRow>
-        </MuiTableHead>
-        <MuiTableBody>
-          {fields.map((field) => (
-            <ReviewFieldRow
-              key={field.key}
-              field={field}
-              sectionId={sectionId}
-              {...formProps}
-            />
-          ))}
-        </MuiTableBody>
-      </MuiTable>
+          </MuiTableBody>
+        </MuiTable>
+      </MuiTableContainer>
     </MuiPaper>
   );
 }

@@ -8,10 +8,30 @@ export const aiReviewBodyClasses = {
   card: { flexShrink: 0, minWidth: 0, overflow: 'hidden' },
   cardHeader: { p: 2, borderBottom: 1, borderColor: 'divider' },
   table: {
-    tableLayout: 'fixed',
+    display: 'grid',
+    gridTemplateColumns: [
+      'max-content', // Expand button: fit the control.
+      '9rem', // State: fixed allocation for the status chip.
+      'min(25%, 14rem)', // Field: proportional, capped for the static labels.
+      'minmax(0, 1fr)', // Value: half the remaining space, allowing truncation.
+      'minmax(0, 1fr)', // Reason: the other half.
+    ].join(' '),
+    minWidth: '48rem',
+    '& thead, & tbody': { display: 'contents' },
+    '& tr': {
+      display: 'grid',
+      gridTemplateColumns: 'subgrid',
+      gridColumn: '1 / -1',
+    },
+    '& th, & td': { minWidth: 0, alignContent: 'center' },
+    '& td[colspan]': { gridColumn: '1 / -1' },
     '& tbody tr:last-child > td': { borderBottom: 0 },
   },
-  headCell: { typography: 'caption', color: 'text.secondary' },
+  headCell: {
+    typography: 'caption',
+    color: 'text.secondary',
+    whiteSpace: 'nowrap',
+  },
   chevronCell: { p: 0 },
   fieldCell: { fontWeight: 'bold', overflowWrap: 'anywhere' },
   summaryValue: {
