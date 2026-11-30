@@ -19,6 +19,7 @@ import {
   PACKAGE_FIELD_METADATA,
 } from '../AttributionForm/PackageAutocomplete/PackageAutocomplete';
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
+import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
 import { type ReviewField, ReviewFieldRow } from './review-field-row';
 
@@ -125,13 +126,16 @@ export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
         variant="outlined"
         sx={classes.card}
       >
-        <MuiTypography
-          component="h2"
-          variant="subtitle2"
-          sx={classes.cardHeader}
+        <MuiStack
+          direction="row"
+          spacing={2}
+          sx={[classes.cardHeader, { alignItems: 'center' }]}
         >
-          {text.attributionForm.comment}
-        </MuiTypography>
+          <MuiTypography component="h2" variant="subtitle2">
+            {text.attributionForm.comment}
+          </MuiTypography>
+          <AiReviewStateChip />
+        </MuiStack>
         <MuiBox sx={{ p: 2 }}>
           <MuiBox
             sx={[

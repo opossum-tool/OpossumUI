@@ -123,11 +123,35 @@ describe('AI review form rendering', () => {
     ]);
     expect(
       rows.map((row) => within(row).getAllByRole('cell')[1].textContent),
-    ).toEqual(['—', '—', '—', '—', '—']);
+    ).toEqual(
+      Array.from({ length: 5 }, () => text.auditingOptions.aiGenerated),
+    );
     expect(screen.getByText('Reviewed from the manifest.')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /^Edit / }),
     ).not.toBeInTheDocument();
+  });
+
+  it('renders the AI generated state pill when a field has no value', async () => {
+    await renderBody(faker.opossum.packageInfo({ packageName: '' }), {
+      editable: false,
+    });
+    const packageNameRow = within(
+      screen.getByRole('table', {
+        name: text.attributionColumn.packageCoordinates,
+      }),
+    )
+      .getAllByRole('row')
+      .slice(1)
+      .find(
+        (row) =>
+          within(row).getAllByRole('cell')[2].textContent ===
+          text.attributionColumn.packageName,
+      );
+    expect(packageNameRow).toBeDefined();
+    expect(within(packageNameRow!).getAllByRole('cell')[1]).toHaveTextContent(
+      text.auditingOptions.aiGenerated,
+    );
   });
 
   it('expands by keyboard and mouse and preserves multiline display values', async () => {
