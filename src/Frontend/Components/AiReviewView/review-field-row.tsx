@@ -21,7 +21,6 @@ import type { ReviewFieldAttribute } from './review-field-input';
 export interface ReviewField {
   key: Exclude<ReviewFieldAttribute, 'comment'> | 'firstParty';
   label: string;
-  value: string;
 }
 
 export function ReviewFieldRow({
@@ -31,12 +30,16 @@ export function ReviewFieldRow({
 }: AttributionFormBodyProps & { field: ReviewField; sectionId: string }) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = `${sectionId}-${field.key}-details`;
+  const isEmpty =
+    field.key !== 'firstParty' && !formProps.packageInfo[field.key];
   const toggle = () => setExpanded((current) => !current);
 
   function renderValue(multiline = false) {
     if (field.key === 'firstParty') {
       if (!formProps.onEdit) {
-        return field.value;
+        return formProps.packageInfo.firstParty
+          ? text.packageLists.firstParty
+          : text.filters.thirdParty;
       }
       return (
         <MuiBox
@@ -46,6 +49,7 @@ export function ReviewFieldRow({
           <AttributionTypeField
             compact
             value={formProps.packageInfo.firstParty}
+            disabled={!formProps.onEdit}
             onChange={(firstParty) => {
               void formProps.onEdit?.(() => formProps.onUpdate({ firstParty }));
             }}
@@ -114,10 +118,7 @@ export function ReviewFieldRow({
                 {text.aiReviewView.value}
               </MuiTypography>
               <MuiBox
-                sx={[
-                  classes.detailValue,
-                  !field.value ? classes.emptyValue : {},
-                ]}
+                sx={[classes.detailValue, isEmpty ? classes.emptyValue : {}]}
               >
                 {renderValue(true)}
               </MuiBox>

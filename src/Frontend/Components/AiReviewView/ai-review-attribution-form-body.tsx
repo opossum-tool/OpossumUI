@@ -12,7 +12,6 @@ import MuiTableHead from '@mui/material/TableHead';
 import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
 
-import type { PackageInfo } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import {
@@ -23,35 +22,25 @@ import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-bod
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
 import { type ReviewField, ReviewFieldRow } from './review-field-row';
 
-function getPackageFields(packageInfo: PackageInfo): Array<ReviewField> {
+function getPackageFields(): Array<ReviewField> {
   return PACKAGE_FIELD_KEYS.map((key) => ({
     key,
     label: PACKAGE_FIELD_METADATA[key].label,
-    value: packageInfo[key] || '',
   }));
 }
 
-function getLegalFields(packageInfo: PackageInfo): Array<ReviewField> {
-  const attributionType: ReviewField = {
-    key: 'firstParty',
-    label: text.attributionForm.attributionType,
-    value: packageInfo.firstParty
-      ? text.packageLists.firstParty
-      : text.filters.thirdParty,
-  };
-  return packageInfo.firstParty
-    ? [attributionType]
+function getLegalFields(firstParty: boolean | undefined): Array<ReviewField> {
+  return firstParty
+    ? [{ key: 'firstParty', label: text.attributionForm.attributionType }]
     : [
-        attributionType,
+        { key: 'firstParty', label: text.attributionForm.attributionType },
         {
           key: 'copyright',
           label: text.attributionForm.copyright,
-          value: packageInfo.copyright || '—',
         },
         {
           key: 'licenseName',
           label: text.attributionColumn.licenseExpression,
-          value: packageInfo.licenseName || '—',
         },
       ];
 }
@@ -121,13 +110,13 @@ export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
       <ReviewSection
         title={text.attributionColumn.packageCoordinates}
         sectionId="package"
-        fields={getPackageFields(packageInfo)}
+        fields={getPackageFields()}
         {...props}
       />
       <ReviewSection
         title={text.attributionColumn.legalInformation}
         sectionId="legal"
-        fields={getLegalFields(packageInfo)}
+        fields={getLegalFields(packageInfo.firstParty)}
         {...props}
       />
       <MuiPaper
