@@ -45,7 +45,7 @@ export const aiReviewBodyClasses = {
     display: 'grid',
     gridTemplateColumns: 'max-content minmax(0, 1fr)',
     gap: 2,
-    alignItems: 'start',
+    alignItems: 'first baseline',
   },
   detailLabel: { typography: 'overline', color: 'text.secondary' },
   detailValue: {
