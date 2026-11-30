@@ -21,6 +21,7 @@ import type {
 } from '../../ElectronBackend/types/types';
 import type { ElectronAPI, ReadonlyRule } from '../../shared/shared-types';
 import { writeOpossumFile } from '../../shared/write-file';
+import { AiReviewView } from '../page-objects/AiReviewView';
 import { AttributionDetails } from '../page-objects/AttributionDetails';
 import { AttributionsPanel } from '../page-objects/AttributionsPanel';
 import { ConfirmationDialog } from '../page-objects/ConfirmationDialog';
@@ -79,6 +80,7 @@ interface FilePaths {
 type AppWindow = Page & { app: ElectronApplication };
 
 const pageObjectConstructors = {
+  aiReviewView: AiReviewView,
   attributionDetails: AttributionDetails,
   attributionsPanel: AttributionsPanel,
   confirmDeletePopup: ConfirmDeletePopup,

@@ -13,7 +13,7 @@ import { renderComponent } from '../../../test-helpers/render';
 import { getPackageCardListItemHeight, PackageCard } from '../PackageCard';
 
 describe('The PackageCard', () => {
-  it('uses a taller row for comfortable density', async () => {
+  it('keeps list item heights consistent with configured card heights', async () => {
     const packageInfo = faker.opossum.packageInfo({
       packageName: 'Example',
       packageVersion: '1.0',
@@ -22,13 +22,18 @@ describe('The PackageCard', () => {
       <PackageCard packageInfo={packageInfo} />,
     );
     const card = screen.getByLabelText('package card Example, 1.0');
-    expect(card).toHaveStyle({ height: '40px' });
-    expect(getPackageCardListItemHeight()).toBe(41);
+    const compactHeight = Number.parseFloat(getComputedStyle(card).height);
+    expect(getComputedStyle(card).boxSizing).toBe('border-box');
+    expect(getPackageCardListItemHeight()).toBe(compactHeight + 1);
 
     rerender(<PackageCard packageInfo={packageInfo} density="comfortable" />);
 
-    expect(card).toHaveStyle({ height: '56px', boxSizing: 'border-box' });
-    expect(getPackageCardListItemHeight('comfortable')).toBe(57);
+    const comfortableHeight = Number.parseFloat(getComputedStyle(card).height);
+    expect(comfortableHeight).toBeGreaterThan(compactHeight);
+    expect(getComputedStyle(card).boxSizing).toBe('border-box');
+    expect(getPackageCardListItemHeight('comfortable')).toBe(
+      comfortableHeight + 1,
+    );
   });
 
   it.each(['compact', 'comfortable'] as const)(

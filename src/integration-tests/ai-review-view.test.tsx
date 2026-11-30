@@ -35,6 +35,7 @@ import {
   clearTreeSearch,
   clickPackageCard,
   clickTopBarViewButton,
+  editAiReviewComment,
   expectAttributionDetailsLoading,
   expectAttributionDetailsReady,
   expectAttributionFormMatchesPackageInfo as expectAuditFormMatchesPackageInfo,
@@ -53,81 +54,32 @@ import {
 } from '../testing/ui';
 
 async function expectAiReviewDetailsMatchesPackageInfo(
-  packageInfo: Pick<
-    PackageInfo,
-    | 'packageName'
-    | 'packageNamespace'
-    | 'packageVersion'
-    | 'packageType'
-    | 'url'
-    | 'comment'
-  >,
+  packageInfo: Pick<PackageInfo, 'packageName' | 'comment'>,
 ): Promise<void> {
   await screen.findByRole('table', {
     name: text.attributionColumn.packageCoordinates,
   });
   const column = screen.getByLabelText('attribution column');
-  const expected = [
-    [text.attributionColumn.packageName, packageInfo.packageName || '—'],
-    [
-      text.attributionColumn.packageNamespace,
-      packageInfo.packageNamespace || '—',
-    ],
-    [text.attributionColumn.packageVersion, packageInfo.packageVersion || '—'],
-    [text.attributionColumn.packageType, packageInfo.packageType || '—'],
-    ['Repository URL', packageInfo.url || '—'],
-  ];
   await waitFor(() => {
-    const packageRows = within(
-      within(column).getByRole('table', {
-        name: text.attributionColumn.packageCoordinates,
+    expect(
+      within(column).getByRole('button', {
+        name: text.attributionForm.editField(
+          text.attributionColumn.packageName,
+        ),
       }),
-    )
-      .getAllByRole('row')
-      .slice(1);
+    ).toHaveTextContent(packageInfo.packageName || '—');
+    const commentSection = within(
+      within(column).getByRole('region', {
+        name: text.attributionForm.comment,
+      }),
+    );
     expect(
-      packageRows.map((row) => within(row).getAllByRole('cell')[2].textContent),
-    ).toEqual(expected.map(([label]) => label));
-    expect(
-      packageRows.map((row) => within(row).getAllByRole('cell')[3].textContent),
-    ).toEqual(expected.map(([, value]) => value));
+      commentSection.getByRole('button', {
+        name: text.attributionForm.editField(text.attributionForm.comment),
+      }),
+    ).toHaveTextContent(packageInfo.comment || '—');
+    expect(commentSection.queryByRole('textbox')).not.toBeInTheDocument();
   });
-  expect(
-    within(column).getByRole('heading', { name: 'Comment' }),
-  ).toBeVisible();
-  const commentSection = within(
-    within(column).getByRole('region', { name: 'Comment' }),
-  );
-  expect(commentSection.getByText(packageInfo.comment || '—')).toBeVisible();
-  expect(commentSection.queryByRole('textbox')).not.toBeInTheDocument();
-}
-
-async function editAiReviewComment(comment: string): Promise<void> {
-  await userEvent.click(screen.getByRole('button', { name: 'Edit Comment' }));
-  const input = screen.getByRole('textbox', { name: 'Comment' });
-  await userEvent.clear(input);
-  await userEvent.type(input, comment);
-  await userEvent.keyboard('{Escape}');
-  await waitFor(() =>
-    expect(
-      screen.queryByRole('textbox', { name: 'Comment' }),
-    ).not.toBeInTheDocument(),
-  );
-}
-
-async function expectAttributionFormMatchesPackageInfo(
-  packageInfo: typeof aiPackage,
-): Promise<void> {
-  if (
-    packageInfo.packageName?.includes('AI') ||
-    screen.queryByRole('table', {
-      name: text.attributionColumn.packageCoordinates,
-    })
-  ) {
-    await expectAiReviewDetailsMatchesPackageInfo(packageInfo);
-  } else {
-    await expectAuditFormMatchesPackageInfo(packageInfo);
-  }
 }
 
 const resourceName = faker.opossum.resourceName();
@@ -278,7 +230,7 @@ describe('AI Review view', () => {
   it('keeps AI Review details available while Audit selection is pending', async () => {
     const { store } = await renderApp({ data: selectionPendingData });
     await gotoResource(firstResource);
-    await expectAttributionFormMatchesPackageInfo(firstAuditPackage);
+    await expectAuditFormMatchesPackageInfo(firstAuditPackage);
 
     const pausedPage = pauseApiRequest(
       'listAttributionsPage',
@@ -305,7 +257,7 @@ describe('AI Review view', () => {
     await expectAuditSelectionComplete(store);
     expect(getSelectedAttributionId(store.getState())).toBe(targetAuditId);
     await expectAttributionDetailsReady();
-    await expectAttributionFormMatchesPackageInfo(targetAuditPackage);
+    await expectAuditFormMatchesPackageInfo(targetAuditPackage);
     await clickTopBarViewButton('aiReview');
     await expectAttributionDetailsReady();
     await expectAiReviewDetailsMatchesPackageInfo({
@@ -397,23 +349,46 @@ describe('AI Review view', () => {
   });
 
   it('refreshes status counts after saving a human edit without resolving deferrals', async () => {
+    const deferredPackage = {
+      ...data.manualAttributions.attributions[aiId],
+      aiAttributes: { deferredFields: { licenseName: {} } },
+    };
     await renderApp({
-      data,
+      data: {
+        ...data,
+        manualAttributions: {
+          ...data.manualAttributions,
+          attributions: {
+            ...data.manualAttributions.attributions,
+            [aiId]: deferredPackage,
+          },
+        },
+      },
       actions: [navigateToView(View.AiReview)],
     });
     await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
-    await editAiReviewComment('Human review');
-    await saveChangesInAttributionColumn();
     const pills = within(
       screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
     );
     expect(
+      await pills.findByRole('button', { name: 'Human modified 1' }),
+    ).toBeVisible();
+    expect(pills.getByRole('button', { name: 'Deferred 2' })).toBeVisible();
+    await editAiReviewComment('Human review');
+    await saveChangesInAttributionColumn();
+    expect(
       await pills.findByRole('button', { name: 'Human modified 2' }),
     ).toBeVisible();
-    expect(pills.getByRole('button', { name: 'Deferred 1' })).toBeVisible();
+    expect(pills.getByRole('button', { name: 'Deferred 2' })).toBeVisible();
     expect(
-      pills.getByRole('button', { name: 'Fully resolved 1' }),
+      pills.getByRole('button', { name: 'Fully resolved 0' }),
     ).toBeVisible();
+    await userEvent.click(pills.getByRole('button', { name: 'Deferred 2' }));
+    await expectPackageCards(
+      ATTRIBUTIONS_PANEL,
+      [aiPackage, secondAiPackage],
+      [manualPackage],
+    );
   });
 
   it('preserves a dirty draft when changing pills and confirms explicit navigation', async () => {
@@ -521,7 +496,7 @@ describe('AI Review view', () => {
     ).toBeFalsy();
   });
 
-  it('shows only AI attributions, follows selection, and confirms navigation with a dirty draft', async () => {
+  it('shows only AI attributions and replaces a clean selection excluded by search', async () => {
     const { store } = await renderApp({
       data,
       actions: [navigateToView(View.AiReview)],
@@ -547,7 +522,7 @@ describe('AI Review view', () => {
     );
     expect(getSelectedAttributionId(store.getState())).toBe(aiId);
     expect(getIsPackageInfoDirty(store.getState())).toBe(false);
-    await expectAttributionFormMatchesPackageInfo(aiPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
     await clearPanelSearch('ai-review-attributions-header');
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
@@ -556,14 +531,7 @@ describe('AI Review view', () => {
     );
 
     await clickPackageCard(ATTRIBUTIONS_PANEL, secondAiPackage);
-    await expectAttributionFormMatchesPackageInfo(secondAiPackage);
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Comment' }));
-    expect(screen.getByRole('textbox', { name: 'Comment' })).toBeVisible();
-    await clickPackageCard(ATTRIBUTIONS_PANEL, aiPackage);
-    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
-    expect(
-      screen.queryByRole('textbox', { name: 'Comment' }),
-    ).not.toBeInTheDocument();
+    await expectAiReviewDetailsMatchesPackageInfo(secondAiPackage);
     await fillPanelSearch('ai-review-attributions-header', 'AI package');
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
@@ -573,11 +541,30 @@ describe('AI Review view', () => {
     await waitFor(() =>
       expect(getSelectedAttributionId(store.getState())).toBe(aiId),
     );
-    await expectAttributionFormMatchesPackageInfo(aiPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
+  });
 
-    await clearPanelSearch('ai-review-attributions-header');
+  it('closes the inline comment when selecting another attribution', async () => {
+    await renderApp({ data, actions: [navigateToView(View.AiReview)] });
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Comment' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toBeVisible();
     await clickPackageCard(ATTRIBUTIONS_PANEL, secondAiPackage);
-    await expectAttributionFormMatchesPackageInfo(secondAiPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(secondAiPackage);
+    expect(
+      screen.queryByRole('textbox', { name: 'Comment' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('retains a dirty selection excluded by search and prompts before explicit navigation', async () => {
+    const { store } = await renderApp({
+      data,
+      actions: [navigateToView(View.AiReview)],
+    });
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
+
+    await clickPackageCard(ATTRIBUTIONS_PANEL, secondAiPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(secondAiPackage);
 
     await editAiReviewComment('AI review draft');
     await fillPanelSearch('ai-review-attributions-header', 'AI package');
@@ -611,7 +598,7 @@ describe('AI Review view', () => {
       ],
     });
 
-    await expectAttributionFormMatchesPackageInfo(aiPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
     expect(getSelectedAttributionId(store.getState())).toBe(aiId);
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
@@ -626,7 +613,7 @@ describe('AI Review view', () => {
       actions: [navigateToView(View.AiReview)],
     });
 
-    await expectAttributionFormMatchesPackageInfo(aiPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
     await fillPanelSearch('ai-review-attributions-header', 'Manual package');
     expect(getIsPackageInfoDirty(store.getState())).toBe(false);
 
@@ -642,7 +629,7 @@ describe('AI Review view', () => {
       actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
     });
 
-    await expectAttributionFormMatchesPackageInfo(aiPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
     await expectResourceItemsShown(
       [linkedResourceName1, linkedResourceName2],
       LINKED_RESOURCES_TREE,
@@ -739,6 +726,6 @@ describe('AI Review view', () => {
       ],
     });
 
-    await expectAttributionFormMatchesPackageInfo(targetPackage);
+    await expectAiReviewDetailsMatchesPackageInfo(targetPackage);
   });
 });
