@@ -4,9 +4,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { SxProps, Theme } from '@mui/material/styles';
 
+import { OpossumColors } from '../../shared-styles';
+
 export const aiReviewBodyClasses = {
-  card: { flexShrink: 0, minWidth: 0, overflow: 'hidden' },
-  cardHeader: { p: 2, borderBottom: 1, borderColor: 'divider' },
+  card: {
+    flexShrink: 0,
+    minWidth: 0,
+    overflow: 'hidden',
+    borderRadius: '6px',
+    borderColor: OpossumColors.lightBlue,
+  },
+  cardHeader: {
+    p: 2,
+    borderBottom: 1,
+    borderColor: OpossumColors.lightBlue,
+  },
   table: {
     display: 'grid',
     gridTemplateColumns: [
@@ -26,11 +38,28 @@ export const aiReviewBodyClasses = {
     '& th, & td': { minWidth: 0, alignContent: 'center' },
     '& td[colspan]': { gridColumn: '1 / -1' },
     '& tbody tr:last-child > td': { borderBottom: 0 },
+    '& tbody tr.MuiTableRow-hover:hover': {
+      backgroundColor: OpossumColors.almostWhiteBlue,
+    },
+    '& tbody tr.Mui-selected, & tbody tr.Mui-selected:hover': {
+      backgroundColor: OpossumColors.lightestBlue,
+    },
+    '& .MuiToggleButton-root': {
+      color: OpossumColors.darkBlue,
+      borderColor: OpossumColors.lightBlue,
+      backgroundColor: OpossumColors.white,
+      '&:hover': { backgroundColor: OpossumColors.almostWhiteBlue },
+      '&.Mui-selected, &.Mui-selected:hover': {
+        color: OpossumColors.white,
+        backgroundColor: OpossumColors.darkBlue,
+      },
+    },
   },
   headCell: {
     typography: 'caption',
     color: 'text.secondary',
     whiteSpace: 'nowrap',
+    backgroundColor: OpossumColors.almostWhiteBlue,
   },
   chevronCell: { p: 0 },
   fieldCell: { fontWeight: 'bold', overflowWrap: 'anywhere' },

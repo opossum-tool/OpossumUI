@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { SxProps, Theme } from '@mui/material/styles';
 
+import { OpossumColors } from '../../shared-styles';
+
 export const editorClasses = {
   trigger: {
     width: '100%',
@@ -12,7 +14,9 @@ export const editorClasses = {
     borderRadius: 1,
     font: 'inherit',
     textAlign: 'left',
-    '&:hover, &.Mui-focusVisible': { backgroundColor: 'action.hover' },
+    '&:hover, &.Mui-focusVisible': {
+      backgroundColor: OpossumColors.lightBlue,
+    },
     '&:hover > svg, &.Mui-focusVisible > svg': { opacity: 1 },
   },
   value: {
@@ -23,6 +27,6 @@ export const editorClasses = {
     whiteSpace: 'nowrap',
   },
   multiline: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
-  editIcon: { flexShrink: 0, color: 'text.secondary', opacity: 0 },
+  editIcon: { flexShrink: 0, color: OpossumColors.darkBlue, opacity: 0 },
   panel: { width: 'min(60ch, 90vw)', p: 2 },
 } satisfies Record<string, SxProps<Theme>>;
