@@ -91,7 +91,7 @@ function ReviewSection({
         <MuiTableBody>
           {fields.map((field) => (
             <ReviewFieldRow
-              key={`${formProps.packageInfo.id}-${field.key}`}
+              key={field.key}
               field={field}
               sectionId={sectionId}
               {...formProps}
@@ -106,7 +106,7 @@ function ReviewSection({
 export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
   const { packageInfo } = props;
   return (
-    <MuiStack spacing={3}>
+    <MuiStack key={packageInfo.id} spacing={3}>
       <ReviewSection
         title={text.attributionColumn.packageCoordinates}
         sectionId="package"
@@ -143,6 +143,7 @@ export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
               attribute="comment"
               title={text.attributionForm.comment}
               multiline
+              presentation="inline"
               {...props}
             />
           </MuiBox>
