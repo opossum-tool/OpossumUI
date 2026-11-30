@@ -18,7 +18,6 @@ import type { TextFieldProps as MuiInputProps } from '@mui/material/TextField';
 import MuiTooltip from '@mui/material/Tooltip';
 import useMuiAutocomplete, {
   type AutocompleteHighlightChangeReason,
-  type AutocompleteInputChangeReason,
   type UseAutocompleteProps as MuiUseAutocompleteProps,
 } from '@mui/material/useAutocomplete';
 import { compact } from 'lodash-es';
@@ -45,7 +44,7 @@ type AutocompleteProps<
   FreeSolo extends boolean | undefined,
 > = Omit<
   MuiUseAutocompleteProps<Value, Multiple, DisableClearable, FreeSolo>,
-  'onClose' | 'onOpen' | 'open' | 'onHighlightChange' | 'onInputChange'
+  'onClose' | 'onOpen' | 'open' | 'onHighlightChange'
 > &
   Pick<
     ListboxProps<Value, FreeSolo>,
@@ -63,11 +62,6 @@ type AutocompleteProps<
     inputDataTestId?: string;
     inputProps?: MuiInputProps;
     inputReadOnly?: boolean;
-    onInputChange?: (
-      event: React.SyntheticEvent | undefined,
-      value: string,
-      reason: AutocompleteInputChangeReason,
-    ) => void;
     placeholder?: string;
     hidePopupIndicator?: boolean;
     startAdornment?: React.ReactNode;
