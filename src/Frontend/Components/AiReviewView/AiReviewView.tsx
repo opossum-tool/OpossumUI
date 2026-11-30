@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   AI_REVIEW_FILTERS,
@@ -40,6 +40,7 @@ import {
   FilterPills,
   LinkedResourcesColumn,
 } from './AiReviewView.style';
+import { useAiReviewSelection } from './use-ai-review-selection';
 
 export const AiReviewView: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -85,68 +86,18 @@ export const AiReviewView: React.FC = () => {
     totalCount: totalAttributionCount,
     targetAttributionUuid: selectedAttributionId || undefined,
   });
-  const attributionIds = attributionPages.attributions
-    ? Object.keys(attributionPages.attributions)
-    : null;
-  const selectedAttributionIsLoaded =
-    selectedAttributionId !== '' &&
-    Object.hasOwn(attributionPages.attributions ?? {}, selectedAttributionId);
-  const selectedAttributionMatchesCriteria =
-    selectedAttributionIsLoaded ||
-    (attributionPages.navigationIsSuccess &&
-      !attributionPages.navigationFetching &&
-      !attributionPages.navigationIsError &&
-      attributionPages.navigationResult?.found === true);
-
-  useEffect(() => {
-    if (
-      !attributionPages.isSuccess ||
-      attributionPages.isError ||
-      attributionPages.isFetching ||
-      isPackageInfoDirty
-    ) {
-      return;
-    }
-
-    if (selectedAttributionId) {
-      if (selectedAttributionMatchesCriteria) {
-        return;
-      }
-      if (
-        attributionPages.navigationFetching ||
-        attributionPages.navigationIsError ||
-        !attributionPages.navigationIsSuccess ||
-        !attributionPages.navigationResult
-      ) {
-        return;
-      }
-    }
-
-    const firstAttributionId = attributionIds?.[0];
-    const firstAttribution = firstAttributionId
-      ? attributionPages.attributions?.[firstAttributionId]
-      : null;
-    if (!firstAttribution && !selectedAttributionId) {
-      return;
-    }
-    dispatch(
-      changeSelectedAttributionOrOpenUnsavedPopup(firstAttribution ?? null),
-    );
-  }, [
-    attributionIds,
-    attributionPages.attributions,
-    attributionPages.isError,
-    attributionPages.isFetching,
-    attributionPages.isSuccess,
-    attributionPages.navigationFetching,
-    attributionPages.navigationIsError,
-    attributionPages.navigationIsSuccess,
-    attributionPages.navigationResult,
-    dispatch,
-    isPackageInfoDirty,
+  useAiReviewSelection({
+    attributionPages,
     selectedAttributionId,
-    selectedAttributionMatchesCriteria,
-  ]);
+    isPackageInfoDirty,
+  });
+  const attributionIds = useMemo(
+    () =>
+      attributionPages.attributions
+        ? Object.keys(attributionPages.attributions)
+        : null,
+    [attributionPages.attributions],
+  );
 
   const resultsAreSettled =
     attributionPages.isSuccess &&
