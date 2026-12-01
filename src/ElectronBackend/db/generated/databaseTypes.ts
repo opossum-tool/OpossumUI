@@ -69,7 +69,7 @@ export interface Attribution {
 }
 
 /**
- * Opaque AI attribution metadata associated with an attribution
+ * AI review metadata associated with an attribution
  */
 export interface AttributionAi {
   /**
@@ -85,6 +85,31 @@ export interface AttributionAi {
    * Whether a person has changed this AI attribution; NULL means the flag was absent
    */
   human_modified: number | null;
+}
+
+/**
+ * Per-field AI review metadata; AI values remain unchanged when attribution content is edited
+ */
+export interface AttributionAiField {
+  /**
+   * Unknown field properties preserved as JSON
+   */
+  additional_data: string;
+  attribution_uuid: string;
+  deferred: number | null;
+  /**
+   * Markdown details
+   */
+  details: string | null;
+  field_name: string;
+  /**
+   * Plain-text explanation, including the deferral reason
+   */
+  reason: string | null;
+  /**
+   * Original AI value, including an unconfirmed guess for a deferred field
+   */
+  value: string | null;
 }
 
 export interface Classification {
@@ -190,6 +215,7 @@ export interface SourceForAttribution {
 export interface DB {
   attribution: Attribution;
   attribution_ai: AttributionAi;
+  attribution_ai_field: AttributionAiField;
   classification: Classification;
   closest_attributed_ancestors: ClosestAttributedAncestors;
   external_attribution_source: ExternalAttributionSource;
