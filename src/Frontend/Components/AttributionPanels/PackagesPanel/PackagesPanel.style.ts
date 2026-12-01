@@ -9,12 +9,12 @@ import MuiBox from '@mui/system/Box';
 import type { CSSProperties } from 'react';
 
 import { borderThin, OpossumColors, TRANSITION } from '../../../shared-styles';
-import { PanelControlBar } from '../../PanelControlBar/panel-control-bar';
 import {
   SELECTION_COLUMN_LEFT_INSET,
   SELECTION_COLUMN_WIDTH,
   selectionControlCentering,
 } from '../../PackageCard/PackageCard.style';
+import { PanelControlBar } from '../../PanelControlBar/panel-control-bar';
 
 export const ALERT_CONTAINER_HEIGHT = 24;
 export const TABS_CONTAINER_HEIGHT = 30;
