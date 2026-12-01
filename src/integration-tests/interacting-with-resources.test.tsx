@@ -26,8 +26,10 @@ import {
   expectResourceItemsNotShown,
   expectResourceItemsShown,
   expectSearchFocused,
+  expectViewIsActive,
   fillPanelSearch,
   focusResourceTreeItem,
+  gotoReportView,
   gotoResource,
   gotoResourceTreeRoot,
   pressGoBackShortcut,
@@ -158,6 +160,14 @@ describe('interacting with resources', () => {
     await clickPackageCard(SIGNALS_PANEL, packageInfo2);
 
     await clickProgressBar();
+    await expectPackageCards(SIGNALS_PANEL, [packageInfo1], []);
+  });
+
+  it('goes to the audit view as user clicks on progress bar from the report view', async () => {
+    await renderApp({ data });
+    await gotoReportView();
+    await clickProgressBar();
+    await expectViewIsActive('audit');
     await expectPackageCards(SIGNALS_PANEL, [packageInfo1], []);
   });
 
