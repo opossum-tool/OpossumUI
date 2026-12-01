@@ -157,9 +157,11 @@ function addSyntheticAiMetadata(
   }
 
   info.aiAttributes = { humanModified: false, fields };
-  if (!isHighFanout && index % 5 === 4 && info.licenseName) {
-    fields.licenseName = { ...fields.licenseName, value: info.licenseName };
-    info.licenseName = `${info.licenseName}-human-edited`;
+  const modifiedField = info.firstParty ? 'packageVersion' : 'licenseName';
+  const originalValue = info[modifiedField];
+  if (!isHighFanout && index % 5 === 4 && originalValue) {
+    fields[modifiedField] = { ...fields[modifiedField], value: originalValue };
+    info[modifiedField] = `${originalValue}-human-edited`;
     info.aiAttributes.humanModified = true;
   }
 }
