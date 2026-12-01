@@ -98,12 +98,12 @@ export function ReviewFieldRow({
             )}
           </MuiIconButton>
         </MuiTableCell>
-        <MuiTableCell>
+        <MuiTableCell sx={classes.cell}>
           <AiReviewStateChip />
         </MuiTableCell>
         <MuiTableCell sx={classes.fieldCell}>{field.label}</MuiTableCell>
-        <MuiTableCell>{renderValue()}</MuiTableCell>
-        <MuiTableCell>
+        <MuiTableCell sx={classes.cell}>{renderValue()}</MuiTableCell>
+        <MuiTableCell sx={classes.cell}>
           <MuiBox component="span" sx={classes.emptyValue}>
             —
           </MuiBox>
@@ -111,13 +111,17 @@ export function ReviewFieldRow({
       </MuiTableRow>
       {expanded && (
         <MuiTableRow id={detailsId}>
-          <MuiTableCell colSpan={5}>
+          <MuiTableCell colSpan={5} sx={classes.detailCell}>
             <MuiBox sx={classes.detailGrid}>
               <MuiTypography sx={classes.detailLabel}>
                 {text.aiReviewView.value}
               </MuiTypography>
               <MuiBox
-                sx={[classes.detailValue, isEmpty ? classes.emptyValue : {}]}
+                sx={[
+                  classes.detailValueCell,
+                  classes.detailValue,
+                  isEmpty ? classes.emptyValue : {},
+                ]}
               >
                 {renderValue(true)}
               </MuiBox>
@@ -128,7 +132,11 @@ export function ReviewFieldRow({
                       {label}
                     </MuiTypography>
                     <MuiTypography
-                      sx={[classes.detailValue, classes.emptyValue]}
+                      sx={[
+                        classes.detailValueCell,
+                        classes.detailValue,
+                        classes.emptyValue,
+                      ]}
                     >
                       —
                     </MuiTypography>

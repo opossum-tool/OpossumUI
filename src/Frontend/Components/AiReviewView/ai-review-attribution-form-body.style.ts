@@ -4,7 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { SxProps, Theme } from '@mui/material/styles';
 
-import { OpossumColors } from '../../shared-styles';
+import { OpossumColors, Sizing } from '../../shared-styles';
+
+const reviewCellPadding = Sizing.Tiny;
 
 export const aiReviewBodyClasses = {
   card: {
@@ -36,7 +38,6 @@ export const aiReviewBodyClasses = {
       gridColumn: '1 / -1',
     },
     '& th, & td': { minWidth: 0, alignContent: 'center' },
-    '& td[colspan]': { gridColumn: '1 / -1' },
     '& tbody tr:last-child > td': { borderBottom: 0 },
     '& tbody tr.MuiTableRow-hover:hover': {
       backgroundColor: OpossumColors.almostWhiteBlue,
@@ -55,14 +56,27 @@ export const aiReviewBodyClasses = {
       },
     },
   },
+  cell: { px: reviewCellPadding },
   headCell: {
+    px: reviewCellPadding,
     typography: 'caption',
     color: 'text.secondary',
     whiteSpace: 'nowrap',
     backgroundColor: OpossumColors.almostWhiteBlue,
   },
-  chevronCell: { p: 0 },
-  fieldCell: { fontWeight: 'bold', overflowWrap: 'anywhere' },
+  chevronCell: {
+    p: 0,
+    pl: Sizing.SmallGap,
+    // Include State's left padding when balancing the space around the button.
+    pr: Sizing.SmallGap - reviewCellPadding,
+    textAlign: 'center',
+    '& .MuiIconButton-root': { p: 0 },
+  },
+  fieldCell: {
+    px: reviewCellPadding,
+    fontWeight: 'bold',
+    overflowWrap: 'anywhere',
+  },
   summaryValue: {
     display: 'block',
     overflow: 'hidden',
@@ -70,13 +84,30 @@ export const aiReviewBodyClasses = {
     whiteSpace: 'nowrap',
   },
   emptyValue: { color: 'text.disabled' },
+  detailCell: {
+    display: 'grid',
+    gridTemplateColumns: 'subgrid',
+    gridColumn: '1 / -1',
+    px: 0,
+  },
   detailGrid: {
     display: 'grid',
-    gridTemplateColumns: 'max-content minmax(0, 1fr)',
-    gap: 2,
+    gridTemplateColumns: 'subgrid',
+    gridColumn: '2 / -1',
+    rowGap: 2,
     alignItems: 'first baseline',
   },
-  detailLabel: { typography: 'overline', color: 'text.secondary' },
+  detailLabel: {
+    gridColumn: 1,
+    px: reviewCellPadding,
+    typography: 'overline',
+    color: 'text.secondary',
+  },
+  detailValueCell: {
+    gridColumn: '2 / -1',
+    px: reviewCellPadding,
+    minWidth: 0,
+  },
   detailValue: {
     typography: 'body2',
     minWidth: 0,
