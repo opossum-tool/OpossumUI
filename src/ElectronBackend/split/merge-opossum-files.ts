@@ -77,15 +77,22 @@ export async function mergeOpossumArchives(
 
   if (deleteSplitFilesAfterMerge) {
     onProgress?.('Deleting split files');
+    const failedDeletionPaths: Array<string> = [];
     inputPaths.forEach((inputPath) => {
       if (path.resolve(inputPath) !== path.resolve(outputPath)) {
         try {
           fs.unlinkSync(inputPath);
         } catch {
-          onProgress?.(`Deleting file ${inputPath} failed`);
+          failedDeletionPaths.push(inputPath);
         }
       }
     });
+    if (failedDeletionPaths.length > 0) {
+      onProgress?.(
+        `The .opossum files were merged successfully, but these split files could not be deleted: ${failedDeletionPaths.map((failedDeletionPath) => `'${failedDeletionPath}'`).join(', ')}`,
+        'warn',
+      );
+    }
   }
 }
 

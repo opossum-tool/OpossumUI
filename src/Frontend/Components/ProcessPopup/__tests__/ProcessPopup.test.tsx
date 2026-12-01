@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { IpcRendererEvent } from 'electron';
 import { noop } from 'lodash-es';
 
@@ -43,13 +44,16 @@ const electronAPI: {
   api: window.electronAPI.api,
 };
 
-function simulateMessageFromBackend(message: string) {
+function simulateMessageFromBackend(
+  message: string,
+  level: 'info' | 'warn' | 'error' = 'info',
+) {
   act(() =>
     electronAPI.send(AllowedFrontendChannels.ProcessingStateChanged, {
       type: 'ProcessingStateUpdated',
       date: faker.date.recent(),
       message,
-      level: 'info',
+      level,
     }),
   );
 }
@@ -306,6 +310,50 @@ describe('ProcessPopup', () => {
 
   it('closes after processing has completed', async () => {
     await renderComponent(<ProcessPopup />);
+
+    simulateBackendProcessingStarted();
+    simulateBackendProcessingDone();
+
+    expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
+  });
+
+  it('closes after processing has completed without warnings or errors', async () => {
+    await renderComponent(<ProcessPopup />);
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(faker.lorem.sentence());
+    simulateBackendProcessingDone();
+
+    expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
+  });
+
+  it.each(['warn', 'error'] as const)(
+    'stays open after processing completed with a %s entry until dismissed',
+    async (level) => {
+      const message = faker.lorem.sentence();
+      await renderComponent(<ProcessPopup />);
+
+      simulateBackendProcessingStarted();
+      simulateMessageFromBackend(message, level);
+      simulateBackendProcessingDone();
+
+      expect(screen.getByText(text.processPopup.title)).toBeVisible();
+      expect(screen.getByText(message)).toBeVisible();
+
+      await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
+
+      expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
+    },
+  );
+
+  it('closes a following successful run after being dismissed once', async () => {
+    await renderComponent(<ProcessPopup />);
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(faker.lorem.sentence(), 'warn');
+    simulateBackendProcessingDone();
+    await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
+    expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
 
     simulateBackendProcessingStarted();
     simulateBackendProcessingDone();

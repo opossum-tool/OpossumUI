@@ -473,6 +473,46 @@ describe('mergeOpossumArchives', () => {
     },
   );
 
+  it('reports failed split file deletions as a warning with the affected paths', async () => {
+    const sourcePath = await createArchive({
+      readonlyRules: [{ path: '/docs', readonly: true }],
+    });
+    const selectedPath = await createArchive({
+      readonlyRules: [
+        { path: '/', readonly: true },
+        { path: '/docs', readonly: false },
+      ],
+    });
+    const outputPath = faker.outputPath(`${faker.string.uuid()}.opossum`);
+    const progressMessages: Array<{
+      message: string;
+      level?: 'info' | 'warn';
+    }> = [];
+
+    const unlinkSyncSpy = vi.spyOn(fs, 'unlinkSync').mockImplementation(() => {
+      throw new Error('permission denied');
+    });
+    try {
+      await mergeOpossumArchives(
+        {
+          inputPaths: [sourcePath, selectedPath],
+          outputPath,
+          ignoreReadonlyResourceOutputConflicts: false,
+          deleteSplitFilesAfterMerge: true,
+        },
+        (message, level) => progressMessages.push({ message, level }),
+      );
+    } finally {
+      unlinkSyncSpy.mockRestore();
+    }
+
+    expect(fs.existsSync(outputPath)).toBe(true);
+    expect(progressMessages.at(-1)).toEqual({
+      message: `The .opossum files were merged successfully, but these split files could not be deleted: '${sourcePath}', '${selectedPath}'`,
+      level: 'warn',
+    });
+  });
+
   it('keeps the split files when deletion is disabled', async () => {
     const sourcePath = await createArchive({
       readonlyRules: [{ path: '/docs', readonly: true }],
