@@ -15,14 +15,18 @@ import {
 export const PACKAGE_CARD_HEIGHT = 40;
 const COMFORTABLE_PACKAGE_CARD_HEIGHT = 56;
 
-// The selection control box of a card is square: it spans the full card
-// height (alignSelf: 'stretch') and centers the checkbox. The select-all
-// checkbox in the packages panel action bar is centered in a box of the same
-// width so both share one axis (see PackagesPanel.style.ts).
+// Shared selection-column layout: the column holding the selection checkboxes
+// of the package cards and of the select-all checkbox in the packages panel
+// action bar. Both checkbox containers use the same explicit width and start
+// at the same left inset (in theme spacing units, from the card's / action
+// bar's left edge), so their checkboxes share one axis regardless of the
+// Checkbox's intrinsic size, the card height, or the panel padding.
+export const SELECTION_COLUMN_WIDTH = 40;
+export const SELECTION_COLUMN_LEFT_INSET = Sizing.Tiny;
 
-// Horizontal padding of the compact card. The packages panel action bar
-// anchors its select-all checkbox at this same left padding.
-export const PACKAGE_CARD_PADDING_X = Sizing.Tiny;
+// Left/right padding of the card content. The selection column's left inset
+// matches the compact card's left padding (see densityStyles).
+export const PACKAGE_CARD_PADDING_X = SELECTION_COLUMN_LEFT_INSET;
 
 // Centering pattern shared by the card checkboxes and the select-all
 // checkbox, so changes to the Checkbox's intrinsic size affect both equally.
@@ -69,7 +73,7 @@ export const classes = {
   selectionControl: {
     ...selectionControlCentering,
     alignSelf: 'stretch',
-    aspectRatio: '1',
+    width: SELECTION_COLUMN_WIDTH,
   },
   hover: {
     '&:hover': {

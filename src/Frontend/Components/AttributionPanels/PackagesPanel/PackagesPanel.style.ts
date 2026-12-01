@@ -11,8 +11,8 @@ import type { CSSProperties } from 'react';
 import { borderThin, OpossumColors, TRANSITION } from '../../../shared-styles';
 import { PanelControlBar } from '../../PanelControlBar/panel-control-bar';
 import {
-  PACKAGE_CARD_HEIGHT,
-  PACKAGE_CARD_PADDING_X,
+  SELECTION_COLUMN_LEFT_INSET,
+  SELECTION_COLUMN_WIDTH,
   selectionControlCentering,
 } from '../../PackageCard/PackageCard.style';
 
@@ -49,19 +49,17 @@ export const ActionBar = styled(MuiBox)(({ theme }) => ({
   gridTemplateColumns: 'auto 1fr auto',
   gap: theme.spacing(1),
   padding: theme.spacing(1),
-  // The first column anchors the select-all checkbox; it must line up with
-  // the package cards' selection boxes, which sit at the same left padding.
-  paddingLeft: theme.spacing(PACKAGE_CARD_PADDING_X),
+  // The first column anchors the select-all checkbox; it uses the shared
+  // selection-column layout (see PackageCard.style.ts).
+  paddingLeft: theme.spacing(SELECTION_COLUMN_LEFT_INSET),
 }));
 
-// Centers the select-all checkbox in the same selection box geometry as the
-// package cards' checkboxes (see PackageCard.style.ts): the cards' selection
-// box is square, spanning the full card height, so the container mirrors
-// that box. Both checkboxes then share one axis regardless of the
-// Checkbox's intrinsic size or the card layout.
+// Uses the shared selection-column layout (see PackageCard.style.ts), so the
+// select-all checkbox is centered in the same column as the package cards'
+// checkboxes.
 export const SelectAllCheckboxContainer = styled(MuiBox)({
   ...selectionControlCentering,
-  width: PACKAGE_CARD_HEIGHT,
+  width: SELECTION_COLUMN_WIDTH,
 });
 
 export const ButtonGroup = styled(MuiBox)(({ theme }) => ({
