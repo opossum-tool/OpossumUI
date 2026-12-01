@@ -24,11 +24,11 @@ export const aiReviewBodyClasses = {
   table: {
     display: 'grid',
     gridTemplateColumns: [
-      'max-content', // Expand button: fit the control.
-      '9rem', // State: fixed allocation for the status chip.
-      'min(25%, 14rem)', // Field: proportional, capped for the static labels.
-      'minmax(0, 1fr)', // Value: half the remaining space, allowing truncation.
-      'minmax(0, 1fr)', // Reason: the other half.
+      '[expand] max-content', // Expand button: fit the control.
+      '[state] 7rem', // State: room for an icon and short labels.
+      '[field] min(25%, 14rem)', // Field: proportional, capped for the static labels.
+      '[value] minmax(0, 1fr)', // Value: half the remaining space, allowing truncation.
+      '[reason] minmax(0, 1fr)', // Reason: the other half.
     ].join(' '),
     minWidth: '48rem',
     '& thead, & tbody': { display: 'contents' },
@@ -88,18 +88,18 @@ export const aiReviewBodyClasses = {
   detailGrid: {
     display: 'grid',
     gridTemplateColumns: 'subgrid',
-    gridColumn: '2 / -1',
+    gridColumn: 'state / -1',
     rowGap: 2,
     alignItems: 'first baseline',
   },
   detailLabel: {
-    gridColumn: 1,
+    gridColumn: 'state',
     px: reviewCellPadding,
     typography: 'overline',
     color: 'text.secondary',
   },
   detailValueCell: {
-    gridColumn: '2 / -1',
+    gridColumn: 'field / -1',
     px: reviewCellPadding,
     minWidth: 0,
   },
