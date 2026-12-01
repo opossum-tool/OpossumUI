@@ -12,7 +12,7 @@ import {
   type Transaction,
 } from 'kysely';
 
-import { isAiFieldModified } from '../../shared/ai-review';
+import { isAiAttributionFieldModified } from '../../shared/ai-review';
 import {
   AI_FIELD_KEYS,
   type BaseUrlsForSources,
@@ -961,7 +961,9 @@ async function initializeAttributionAiTable(
           attribution_uuid: uuid,
           field_name: fieldName,
           value: value ?? null,
-          modified: Number(isAiFieldModified(attribution[fieldName], value)),
+          modified: Number(
+            isAiAttributionFieldModified(attribution, fieldName, value),
+          ),
           reason: reason ?? null,
           details: details ?? null,
           deferred: deferred === undefined ? null : Number(deferred),

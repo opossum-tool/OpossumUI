@@ -212,6 +212,18 @@ describe('synthetic performance file generator', () => {
       humanEdited?.licenseName,
     );
 
+    const firstPartyEdited = aiAttributions.find(
+      ({ firstParty, aiAttributes }) =>
+        firstParty && aiAttributes?.humanModified,
+    );
+    expect(firstPartyEdited).toBeDefined();
+    expect(
+      firstPartyEdited?.aiAttributes?.fields?.packageVersion?.value,
+    ).toBeDefined();
+    expect(
+      firstPartyEdited?.aiAttributes?.fields?.packageVersion?.value,
+    ).not.toBe(firstPartyEdited?.packageVersion);
+
     const expectedHighFanout = model.scenarios.highFanout.manual.packageInfo;
     expect(
       output.manualAttributions[model.scenarios.highFanout.manual.id]

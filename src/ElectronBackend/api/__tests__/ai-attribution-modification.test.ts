@@ -26,6 +26,92 @@ async function fieldRows(id = 'ai') {
 }
 
 describe('derived AI field modification', () => {
+  it.each(['licenseName', 'copyright'] as const)(
+    'ignores hidden first-party %s differences and refreshes them when switching attribution type',
+    async (key) => {
+      const ai = attributionFixture('ai', {
+        firstParty: true,
+        packageName: 'original',
+        [key]: 'changed',
+        aiAttributes: {
+          humanModified: true,
+          fields: {
+            [key]: { value: 'original', reason: 'AI evidence' },
+            packageName: { value: 'original' },
+          },
+        },
+      });
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a'],
+        attributions: { ai },
+        resourceLinks: { '/a': ['ai'] },
+      });
+
+      expect((await fieldRows()).every(({ modified }) => modified === 0)).toBe(
+        true,
+      );
+      for (const firstParty of [true, false, true]) {
+        await mutations.updateAttributions({
+          attributions: { ai: { ...ai, firstParty } },
+        });
+        expect(await fieldRows()).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              field_name: key,
+              value: 'original',
+              modified: Number(!firstParty),
+              reason: 'AI evidence',
+            }),
+            expect.objectContaining({ field_name: 'packageName', modified: 0 }),
+          ]),
+        );
+        const { result } = await queries.getAttributionData({
+          attributionUuid: 'ai',
+        });
+        expect(result.packageInfo.aiStatus?.humanModified).toBe(!firstParty);
+        expect(result.packageInfo[key]).toBe('changed');
+      }
+
+      const { result: saved } = await getSaveFileArgs();
+      expect(saved.manualAttributions.ai.aiAttributes?.humanModified).toBe(
+        false,
+      );
+      expect(saved.manualAttributions.ai[key]).toBeUndefined();
+      // Saving omits inactive values without deleting the working-session copy.
+      expect(
+        (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+          .packageInfo[key],
+      ).toBe('changed');
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a'],
+        attributions: saved.manualAttributions,
+        resourceLinks: saved.resourcesToAttributions,
+      });
+      expect((await fieldRows()).every(({ modified }) => modified === 0)).toBe(
+        true,
+      );
+    },
+  );
+
+  it('still counts visible package-field edits on first-party attributions', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/a'],
+      attributions: {
+        ai: attributionFixture('ai', {
+          firstParty: true,
+          packageVersion: 'changed',
+          aiAttributes: { fields: { packageVersion: { value: 'original' } } },
+        }),
+      },
+      resourceLinks: { '/a': ['ai'] },
+    });
+    expect((await fieldRows())[0].modified).toBe(1);
+    expect(
+      (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+        .packageInfo.aiStatus?.humanModified,
+    ).toBe(true);
+  });
+
   it.each(AI_FIELD_KEYS)(
     'updates and reverts %s without changing AI evidence or deferral',
     async (key) => {

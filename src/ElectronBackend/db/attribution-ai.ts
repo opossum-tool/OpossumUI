@@ -11,7 +11,10 @@ import type {
   Transaction,
 } from 'kysely';
 
-import { type AiReviewFilter, isAiFieldModified } from '../../shared/ai-review';
+import {
+  type AiReviewFilter,
+  isAiAttributionFieldModified,
+} from '../../shared/ai-review';
 import type { AttributionContent } from '../../shared/attribution-comparison';
 import type {
   AiAttributes,
@@ -255,8 +258,9 @@ export async function updateAttributionAiModified(
     .execute();
   for (const field of fields) {
     const modified = Number(
-      isAiFieldModified(
-        content[field.field_name as AiFieldKey],
+      isAiAttributionFieldModified(
+        content,
+        field.field_name as AiFieldKey,
         field.value ?? undefined,
       ),
     );
