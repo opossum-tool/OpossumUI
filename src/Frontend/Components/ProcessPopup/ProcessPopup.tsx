@@ -31,15 +31,18 @@ export function ProcessPopup() {
     processing,
     !processing && hasWarningsOrErrors && !dismissed,
   );
+  const title = processing
+    ? text.processPopup.title
+    : text.processPopup.finishedTitle;
 
   return (
     <Dialog
       open={presentProgress}
       fullWidth
-      aria-label={text.processPopup.title}
+      aria-label={title}
       data-testid={'progress-dialog'}
     >
-      <MuiDialogTitle>{text.processPopup.title}</MuiDialogTitle>
+      <MuiDialogTitle>{title}</MuiDialogTitle>
       {renderDialogContent()}
       {renderDialogActions()}
     </Dialog>

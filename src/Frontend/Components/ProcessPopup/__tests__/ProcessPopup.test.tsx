@@ -314,7 +314,9 @@ describe('ProcessPopup', () => {
     simulateBackendProcessingStarted();
     simulateBackendProcessingDone();
 
-    expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
+    expect(
+      screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeVisible();
   });
 
   it('closes after processing has completed without warnings or errors', async () => {
@@ -324,7 +326,9 @@ describe('ProcessPopup', () => {
     simulateMessageFromBackend(faker.lorem.sentence());
     simulateBackendProcessingDone();
 
-    expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
+    expect(
+      screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeVisible();
   });
 
   it.each(['warn', 'error'] as const)(
@@ -337,14 +341,51 @@ describe('ProcessPopup', () => {
       simulateMessageFromBackend(message, level);
       simulateBackendProcessingDone();
 
-      expect(screen.getByText(text.processPopup.title)).toBeVisible();
+      expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
       expect(screen.getByText(message)).toBeVisible();
 
       await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
 
-      expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
+      expect(
+        screen.queryByText(text.processPopup.finishedTitle),
+      ).not.toBeVisible();
     },
   );
+
+  it('shows a warning that occurred under a reference dialog after it closes', async () => {
+    const message = faker.lorem.sentence();
+    const { store } = await renderComponent(
+      <>
+        <GlobalPopup />
+        <ProcessPopup />
+      </>,
+      { actions: [openPopup(PopupType.WhatsNewPopup)] },
+    );
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(message, 'warn');
+    expect(screen.queryByText(text.processPopup.title)).not.toBeInTheDocument();
+
+    simulateBackendProcessingDone();
+    expect(
+      screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      store.dispatch(
+        closePopup(store.getState().viewState.popupInfo.at(-1)!.id),
+      );
+    });
+
+    expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
+    expect(screen.getByText(message)).toBeVisible();
+
+    await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
+
+    expect(
+      screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeVisible();
+  });
 
   it('closes a following successful run after being dismissed once', async () => {
     await renderComponent(<ProcessPopup />);
@@ -352,13 +393,18 @@ describe('ProcessPopup', () => {
     simulateBackendProcessingStarted();
     simulateMessageFromBackend(faker.lorem.sentence(), 'warn');
     simulateBackendProcessingDone();
+    expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
     await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
-    expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
+    expect(
+      screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeVisible();
 
     simulateBackendProcessingStarted();
     simulateBackendProcessingDone();
 
-    expect(screen.queryByText(text.processPopup.title)).not.toBeVisible();
+    expect(
+      screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeVisible();
   });
 
   it('does not open statistics when generic processing completes', async () => {

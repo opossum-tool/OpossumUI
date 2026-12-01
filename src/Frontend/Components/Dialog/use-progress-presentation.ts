@@ -28,12 +28,13 @@ export function useProgressPresentation(
   }, [activityId, processing, registerActivity, unregisterActivity]);
 
   useEffect(() => {
-    if (!processing) {
-      if (!keepOpen) {
-        setPresented(false);
-      }
-    } else if (!referenceDialogOpen) {
+    if (referenceDialogOpen) {
+      return;
+    }
+    if (processing || keepOpen) {
       setPresented(true);
+    } else {
+      setPresented(false);
     }
   }, [keepOpen, processing, referenceDialogOpen]);
 

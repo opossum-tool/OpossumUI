@@ -20,6 +20,7 @@ import {
   type MergeOpossumFilesResult,
   type OpenLinkArgs,
   OPOSSUM_FILE_FORMAT,
+  type ProgressCallback,
   type SaveResult,
   type SelectSaveFileOptions,
   type SplitFileResult,
@@ -189,13 +190,7 @@ export const mergeCurrentOpossumFilesListener =
           },
           ...props,
         },
-        (message, level) => {
-          if (level === 'warn') {
-            processingStatusUpdater.warn(message);
-          } else {
-            processingStatusUpdater.info(message);
-          }
-        },
+        createProgressForwarder(processingStatusUpdater),
       );
       reportMergeResult(processingStatusUpdater, result);
       return result;
@@ -218,19 +213,25 @@ export async function mergeOpossumFilesFromPathsListener(
   try {
     const result = await getMainDbClient().mergeOpossumFilesFromPaths(
       props,
-      (message, level) => {
-        if (level === 'warn') {
-          processingStatusUpdater.warn(message);
-        } else {
-          processingStatusUpdater.info(message);
-        }
-      },
+      createProgressForwarder(processingStatusUpdater),
     );
     reportMergeResult(processingStatusUpdater, result);
     return result;
   } finally {
     processingStatusUpdater.endProcessing();
   }
+}
+
+function createProgressForwarder(
+  processingStatusUpdater: ProcessingStatusUpdater,
+): ProgressCallback {
+  return (message, level) => {
+    if (level === 'warn') {
+      processingStatusUpdater.warn(message);
+    } else {
+      processingStatusUpdater.info(message);
+    }
+  };
 }
 
 function reportMergeResult(
