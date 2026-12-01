@@ -482,6 +482,9 @@ describe('AI review editor dismissal and focus', () => {
           text.attributionColumn.packageName,
         ),
       });
+      expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).not.toHaveAttribute('aria-controls');
       if (activation === 'mouse') {
         await userEvent.click(trigger);
       } else {
@@ -489,7 +492,16 @@ describe('AI review editor dismissal and focus', () => {
         await userEvent.keyboard('{Enter}');
       }
       expect(screen.getByRole('combobox')).toHaveFocus();
+      const dialog = screen.getByRole('dialog', {
+        name: text.attributionColumn.packageName,
+      });
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(trigger).toHaveAttribute('aria-controls', dialog.id);
+      expect(within(dialog).getByRole('combobox')).toHaveFocus();
       await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).not.toHaveAttribute('aria-controls');
       expect(trigger.matches(':focus')).toBe(activation === 'keyboard');
     },
   );
