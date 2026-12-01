@@ -10,6 +10,8 @@ import type {
   AttributionValueFilters,
 } from '../../shared/attribution-filters';
 import type {
+  AiFieldKey,
+  AiReviewFields,
   ExternalAttributionSources,
   LicenseOption,
   PackageInfo,
@@ -263,6 +265,28 @@ export const queries = {
   externalAttributionStatistics,
   aiAttributionStatistics,
   licenseTable,
+
+  async getAiReviewFields({
+    attributionUuid,
+  }: {
+    attributionUuid: string;
+  }): Promise<{ result: AiReviewFields }> {
+    const rows = await getDb()
+      .selectFrom('attribution_ai_field')
+      .select(['field_name', 'value', 'reason', 'details', 'deferred'])
+      .where('attribution_uuid', '=', attributionUuid)
+      .execute();
+    const result: AiReviewFields = {};
+    for (const row of rows) {
+      result[row.field_name as AiFieldKey] = {
+        ...(row.value === null ? {} : { value: row.value }),
+        ...(row.reason === null ? {} : { reason: row.reason }),
+        ...(row.details === null ? {} : { details: row.details }),
+        ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
+      };
+    }
+    return { result };
+  },
 
   async getAttributionData(props: { attributionUuid: string }) {
     const result = await selectAttributionsWithAiStatus(getDb())

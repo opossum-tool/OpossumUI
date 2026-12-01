@@ -73,6 +73,13 @@ export const aiReviewBodyClasses = {
     whiteSpace: 'nowrap',
   },
   emptyValue: { color: 'text.disabled' },
+  markdown: {
+    whiteSpace: 'normal',
+    '& h1, & h2, & h3, & h4, & h5, & h6': { lineHeight: 'normal' },
+    '& > :first-child': { mt: 0 },
+    '& > :last-child': { mb: 0 },
+    '& pre': { whiteSpace: 'pre-wrap' },
+  },
   detailCell: {
     display: 'grid',
     gridTemplateColumns: 'subgrid',

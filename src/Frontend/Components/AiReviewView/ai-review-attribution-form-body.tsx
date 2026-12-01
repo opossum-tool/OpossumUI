@@ -12,8 +12,11 @@ import MuiTableContainer from '@mui/material/TableContainer';
 import MuiTableHead from '@mui/material/TableHead';
 import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
+import { skipToken } from '@tanstack/react-query';
 
+import type { AiReviewFields } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
+import { backend } from '../../util/backendClient';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import {
   PACKAGE_FIELD_KEYS,
@@ -51,11 +54,13 @@ function ReviewSection({
   title,
   sectionId,
   fields,
+  aiFields,
   ...formProps
 }: AttributionFormBodyProps & {
   title: string;
   sectionId: string;
   fields: Array<ReviewField>;
+  aiFields?: AiReviewFields;
 }) {
   return (
     <MuiPaper component="section" variant="outlined" sx={classes.card}>
@@ -88,6 +93,9 @@ function ReviewSection({
                 key={field.key}
                 field={field}
                 sectionId={sectionId}
+                aiField={
+                  field.key === 'firstParty' ? undefined : aiFields?.[field.key]
+                }
                 {...formProps}
               />
             ))}
@@ -100,18 +108,23 @@ function ReviewSection({
 
 export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
   const { packageInfo } = props;
+  const { data: aiFields } = backend.getAiReviewFields.useQuery(
+    packageInfo.id ? { attributionUuid: packageInfo.id } : skipToken,
+  );
   return (
     <MuiStack key={packageInfo.id} spacing={3}>
       <ReviewSection
         title={text.attributionColumn.packageCoordinates}
         sectionId="package"
         fields={getPackageFields()}
+        aiFields={aiFields}
         {...props}
       />
       <ReviewSection
         title={text.attributionColumn.legalInformation}
         sectionId="legal"
         fields={getLegalFields(packageInfo.firstParty)}
+        aiFields={aiFields}
         {...props}
       />
       <MuiPaper
