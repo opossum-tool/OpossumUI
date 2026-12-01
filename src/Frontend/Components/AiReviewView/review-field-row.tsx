@@ -49,6 +49,7 @@ export function ReviewFieldRow({
         >
           <AttributionTypeField
             compact
+            appearance="ai-review"
             value={formProps.packageInfo.firstParty}
             disabled={!formProps.onEdit}
             onChange={(firstParty) => {
@@ -86,6 +87,7 @@ export function ReviewFieldRow({
             aria-expanded={expanded}
             aria-controls={detailsId}
             size="small"
+            sx={{ p: 0 }}
             onClick={(event) => {
               event.stopPropagation();
               toggle();

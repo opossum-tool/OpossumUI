@@ -13,7 +13,7 @@ export const aiReviewBodyClasses = {
     flexShrink: 0,
     minWidth: 0,
     overflow: 'hidden',
-    borderRadius: '6px',
+    borderRadius: ({ shape }) => `${shape.borderRadiusMedium}px`,
     borderColor: OpossumColors.lightBlue,
   },
   cardHeader: {
@@ -45,16 +45,6 @@ export const aiReviewBodyClasses = {
     '& tbody tr.Mui-selected, & tbody tr.Mui-selected:hover': {
       backgroundColor: OpossumColors.lightestBlue,
     },
-    '& .MuiToggleButton-root': {
-      color: OpossumColors.darkBlue,
-      borderColor: OpossumColors.lightBlue,
-      backgroundColor: OpossumColors.white,
-      '&:hover': { backgroundColor: OpossumColors.almostWhiteBlue },
-      '&.Mui-selected, &.Mui-selected:hover': {
-        color: OpossumColors.white,
-        backgroundColor: OpossumColors.darkBlue,
-      },
-    },
   },
   cell: { px: reviewCellPadding },
   headCell: {
@@ -70,7 +60,6 @@ export const aiReviewBodyClasses = {
     // Include State's left padding when balancing the space around the button.
     pr: Sizing.SmallGap - reviewCellPadding,
     textAlign: 'center',
-    '& .MuiIconButton-root': { p: 0 },
   },
   fieldCell: {
     px: reviewCellPadding,
