@@ -85,6 +85,85 @@ async function renderBody(
 
 describe('AI review form rendering', () => {
   it.each([true, false])(
+    'shows per-field review states and updates them when changing attributions, editable=%s',
+    async (editable) => {
+      const packageInfo = faker.opossum.packageInfo({
+        firstParty: false,
+        packageName: '',
+      });
+      const nextPackage = faker.opossum.packageInfo({ firstParty: false });
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              humanModified: true,
+              fields: {
+                packageName: { deferred: true },
+                packageNamespace: {},
+                packageVersion: { deferred: false },
+                url: { deferred: true },
+                copyright: { deferred: false },
+                licenseName: { deferred: true },
+              },
+            },
+          },
+          [nextPackage.id]: {
+            ...nextPackage,
+            aiAttributes: {
+              fields: {
+                packageName: { deferred: false },
+                copyright: { deferred: true },
+              },
+            },
+          },
+        },
+      });
+      const { rerenderPackage } = await renderBody(packageInfo, {
+        editable,
+        data,
+      });
+
+      function expectFieldState(label: string, state: string) {
+        const row = screen.getAllByRole('row').find((row) =>
+          within(row).queryByRole('button', {
+            name: text.aiReviewView.expandField(label),
+          }),
+        );
+        expect(row).toBeDefined();
+        expect(within(row!).getAllByRole('cell')[1]).toHaveTextContent(state);
+      }
+
+      const aiGenerated = text.aiReviewView.aiGenerated;
+      const deferred = text.auditingOptions.deferred;
+      await waitFor(() => {
+        expectFieldState(text.attributionColumn.packageName, deferred);
+        expectFieldState(text.attributionColumn.packageNamespace, aiGenerated);
+        expectFieldState(text.attributionColumn.packageVersion, aiGenerated);
+        expectFieldState(text.attributionColumn.packageType, aiGenerated);
+        expectFieldState(text.attributionColumn.upstreamAddress, deferred);
+        expectFieldState(text.attributionForm.copyright, aiGenerated);
+        expectFieldState(text.attributionColumn.licenseExpression, deferred);
+        expectFieldState(text.attributionForm.attributionType, aiGenerated);
+      });
+      expect(
+        within(
+          screen.getByRole('region', { name: text.attributionForm.comment }),
+        ).getByText(aiGenerated),
+      ).toBeVisible();
+
+      rerenderPackage(nextPackage);
+      await waitFor(() => {
+        expectFieldState(text.attributionColumn.packageName, aiGenerated);
+        expectFieldState(text.attributionColumn.upstreamAddress, aiGenerated);
+        expectFieldState(text.attributionForm.copyright, deferred);
+        expectFieldState(text.attributionColumn.licenseExpression, aiGenerated);
+        expect(screen.getAllByText(deferred)).toHaveLength(1);
+      });
+    },
+  );
+
+  it.each([true, false])(
     'renders plain reasons and markdown details from the database, editable=%s',
     async (editable) => {
       const packageInfo = faker.opossum.packageInfo({
@@ -184,9 +263,7 @@ describe('AI review form rendering', () => {
     ]);
     expect(
       rows.map((row) => within(row).getAllByRole('cell')[1].textContent),
-    ).toEqual(
-      Array.from({ length: 5 }, () => text.auditingOptions.aiGenerated),
-    );
+    ).toEqual(Array.from({ length: 5 }, () => text.aiReviewView.aiGenerated));
     expect(screen.getByText('Reviewed from the manifest.')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /^Edit / }),
@@ -211,7 +288,7 @@ describe('AI review form rendering', () => {
       );
     expect(packageNameRow).toBeDefined();
     expect(within(packageNameRow!).getAllByRole('cell')[1]).toHaveTextContent(
-      text.auditingOptions.aiGenerated,
+      text.aiReviewView.aiGenerated,
     );
   });
 
