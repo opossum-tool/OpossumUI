@@ -1,0 +1,238 @@
+// SPDX-FileCopyrightText: Meta Platforms, Inc. and its affiliates
+// SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+import { AI_FIELD_KEYS, type AiAttributes } from '../../../shared/shared-types';
+import { getDb } from '../../db/db';
+import { getSaveFileArgs } from '../getSaveFileArgs';
+import { mutations } from '../mutations';
+import { queries } from '../queries';
+import {
+  attributionFixture,
+  initializeAiAttributionFixture,
+  linkedAttributionIds,
+} from './ai-attribution-test-helpers';
+
+describe('AI attribution fields', () => {
+  it('stores all seven fields in queryable columns and round-trips optional and unknown properties', async () => {
+    const fields = Object.fromEntries(
+      AI_FIELD_KEYS.map((key) => [key, { value: `AI ${key}` }]),
+    );
+    const metadata: AiAttributes = {
+      fields: {
+        ...fields,
+        copyright: {
+          deferred: true,
+          reason: 'No confirmed holder',
+          details: '**Sources**',
+          future: { nested: true },
+        },
+        licenseName: { value: 'MIT', deferred: false, reason: '' },
+        url: { details: 'Only a note' },
+        futureField: { value: 'kept', extra: [1, true] },
+        futureScalar: 'also kept',
+      },
+      model: 'preserved',
+    };
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source'],
+      attributions: {
+        source: attributionFixture('source', {
+          packageName: 'Human name',
+          aiAttributes: metadata,
+        }),
+      },
+      resourceLinks: { '/source': ['source'] },
+    });
+    const rows = await getDb()
+      .selectFrom('attribution_ai_field')
+      .selectAll()
+      .execute();
+    expect(rows).toHaveLength(7);
+    expect(rows).toContainEqual({
+      attribution_uuid: 'source',
+      field_name: 'copyright',
+      value: null,
+      deferred: 1,
+      reason: 'No confirmed holder',
+      details: '**Sources**',
+      additional_data: '{"future":{"nested":true}}',
+    });
+    expect(rows).toContainEqual({
+      attribution_uuid: 'source',
+      field_name: 'licenseName',
+      value: 'MIT',
+      deferred: 0,
+      reason: '',
+      details: null,
+      additional_data: '{}',
+    });
+    const { result } = await getSaveFileArgs();
+    expect(result.manualAttributions.source.aiAttributes).toEqual(metadata);
+    expect(result.manualAttributions.source.packageName).toBe('Human name');
+
+    await getDb()
+      .deleteFrom('attribution')
+      .where('uuid', '=', 'source')
+      .execute();
+    expect(
+      await getDb().selectFrom('attribution_ai_field').selectAll().execute(),
+    ).toEqual([]);
+  });
+
+  it('preserves unknown-only fields without creating review rows or deferrals', async () => {
+    const metadata: AiAttributes = {
+      fields: { futureField: { deferred: true, nested: [1, null] } },
+    };
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source'],
+      attributions: {
+        source: attributionFixture('source', { aiAttributes: metadata }),
+      },
+      resourceLinks: { '/source': ['source'] },
+    });
+    expect(
+      await getDb().selectFrom('attribution_ai_field').selectAll().execute(),
+    ).toEqual([]);
+    const { result } = await getSaveFileArgs();
+    expect(result.manualAttributions.source.aiAttributes).toEqual(metadata);
+    const { result: details } = await queries.getAttributionData({
+      attributionUuid: 'source',
+    });
+    expect(details.packageInfo.aiStatus?.deferred).toBe(false);
+  });
+
+  it.each<{ metadata: AiAttributes; deferred: boolean }>([
+    {
+      metadata: { fields: { licenseName: { deferred: true } } },
+      deferred: true,
+    },
+    {
+      metadata: { fields: { licenseName: { deferred: false } } },
+      deferred: false,
+    },
+    {
+      metadata: { fields: { licenseName: { reason: 'A note' } } },
+      deferred: false,
+    },
+    {
+      metadata: {
+        fields: { licenseName: { value: 'MIT' } },
+        deferredFields: {},
+      },
+      deferred: true,
+    },
+    { metadata: { deferredFields: {} }, deferred: true },
+    { metadata: { fields: {} }, deferred: false },
+    { metadata: {}, deferred: false },
+  ])(
+    'reports deferral from normalized fields with a legacy fallback: $metadata',
+    async ({ metadata, deferred }) => {
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/source'],
+        attributions: {
+          source: attributionFixture('source', { aiAttributes: metadata }),
+        },
+        resourceLinks: { '/source': ['source'] },
+      });
+      const { result } = await queries.getAttributionData({
+        attributionUuid: 'source',
+      });
+      expect(result.packageInfo.aiStatus?.deferred).toBe(deferred);
+      const { result: progress } = await queries.getAiProgressBarData();
+      expect(progress.deferredUnmodified).toBe(Number(deferred));
+      expect(progress.nonDeferredUnmodified).toBe(Number(!deferred));
+    },
+  );
+
+  it.each([undefined, {}])('omits empty fields on save: %j', async (fields) => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source'],
+      attributions: {
+        source: attributionFixture('source', { aiAttributes: { fields } }),
+      },
+      resourceLinks: { '/source': ['source'] },
+    });
+    const { result } = await getSaveFileArgs();
+    expect(result.manualAttributions.source.aiAttributes).toEqual({});
+  });
+
+  it.each([
+    { value: 'different guess' },
+    { value: 'guess', reason: 'different explanation' },
+    { value: 'guess', details: 'different details' },
+    { value: 'guess', deferred: true },
+  ])('does not consolidate different AI history: %j', async (targetField) => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source', '/target', '/copy'],
+      attributions: {
+        source: attributionFixture('source', {
+          packageName: 'source',
+          aiAttributes: { fields: { packageName: { value: 'guess' } } },
+        }),
+        target: attributionFixture('target', {
+          packageName: 'target',
+          aiAttributes: { fields: { packageName: targetField } },
+        }),
+      },
+      resourceLinks: { '/source': ['source'], '/target': ['target'] },
+    });
+    await mutations.createOrMatchAttributions({
+      resourcePath: '/copy',
+      attributions: {
+        copy: attributionFixture('source', { packageName: 'target' }),
+      },
+    });
+    const [copyUuid] = await linkedAttributionIds('/copy');
+    expect(copyUuid).not.toBe('source');
+    expect(copyUuid).not.toBe('target');
+    const { result } = await getSaveFileArgs();
+    expect(result.manualAttributions[copyUuid]).toMatchObject({
+      packageName: 'target',
+      aiAttributes: {
+        fields: { packageName: { value: 'guess' } },
+        humanModified: true,
+      },
+    });
+  });
+
+  it.each(['original', 'different'])(
+    'matches fields including unknown metadata, independently of key order: %s',
+    async (futureField) => {
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/source', '/target'],
+        attributions: {
+          source: attributionFixture('source', {
+            packageName: 'before',
+            aiAttributes: {
+              fields: {
+                packageName: { value: 'guess', reason: 'reason' },
+                licenseName: { value: 'MIT' },
+                futureField: 'original',
+              },
+            },
+          }),
+          target: attributionFixture('target', {
+            packageName: 'after',
+            aiAttributes: {
+              fields: {
+                licenseName: { value: 'MIT' },
+                packageName: { reason: 'reason', value: 'guess' },
+                futureField,
+              },
+            },
+          }),
+        },
+        resourceLinks: { '/source': ['source'], '/target': ['target'] },
+      });
+      await mutations.updateOrMatchAttributions({
+        attributions: {
+          source: attributionFixture('source', { packageName: 'after' }),
+        },
+      });
+      expect(await linkedAttributionIds('/source')).toEqual([
+        futureField === 'original' ? 'target' : 'source',
+      ]);
+    },
+  );
+});

@@ -28,6 +28,7 @@ import type { Attributions, PackageInfo } from '../../shared/shared-types';
 import {
   copyAttributionAi,
   createAttributionAiFromSource,
+  getAiFieldsByAttribution,
   updateAttributionAiHumanModified,
 } from '../db/attribution-ai';
 import {
@@ -902,6 +903,12 @@ export async function matchAttribution(
   const matchingAttributions = await query
     .orderBy('attribution.uuid', 'asc')
     .execute();
+  const aiFields = sourceIsAi
+    ? await getAiFieldsByAttribution(dbOrTrx, [
+        packageInfo.id,
+        ...matchingAttributions.map(({ uuid }) => uuid),
+      ])
+    : undefined;
   let fallbackMatch: { uuid: string; humanModified: boolean } | undefined;
   for (const matchingAttribution of matchingAttributions) {
     const candidateIsAi = matchingAttribution.ai_additional_data !== null;
@@ -912,6 +919,10 @@ export async function matchAttribution(
       return matchingAttribution.uuid;
     }
     if (
+      !isDeepStrictEqual(
+        aiFields?.get(packageInfo.id),
+        aiFields?.get(matchingAttribution.uuid),
+      ) ||
       !isDeepStrictEqual(
         sourceOpaqueMetadata,
         JSON.parse(matchingAttribution.ai_additional_data!),

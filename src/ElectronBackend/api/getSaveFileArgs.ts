@@ -5,10 +5,12 @@
 import { type Kysely, sql } from 'kysely';
 
 import type {
+  AiAttributes,
   PersistedAttributions,
   ResourcesToAttributions,
   SaveFileArgs,
 } from '../../shared/shared-types';
+import { getAiFieldsByAttribution } from '../db/attribution-ai';
 import { packageInfoFromAttributionRow } from '../db/attributionData';
 import { getDb } from '../db/db';
 import type { DB } from '../db/generated/databaseTypes';
@@ -131,6 +133,7 @@ export async function getSaveFileArgs(): Promise<{ result: SaveFileArgs }> {
         .execute();
 
       return {
+        aiFields: await getAiFieldsByAttribution(trx),
         manualAttributionsResult,
         preferredOver,
         resourcesToAttributionsResult,
@@ -144,15 +147,18 @@ export async function getSaveFileArgs(): Promise<{ result: SaveFileArgs }> {
       if (row.ai_additional_data === null) {
         return [row.uuid, packageInfo];
       }
-      const aiAttributes = JSON.parse(row.ai_additional_data) as Record<
-        string,
-        unknown
-      >;
+      const aiAttributes = JSON.parse(row.ai_additional_data) as AiAttributes;
       if (row.ai_human_modified !== null) {
         aiAttributes.humanModified = Boolean(row.ai_human_modified);
       }
       if (row.deferred_fields !== null) {
         aiAttributes.deferredFields = JSON.parse(row.deferred_fields);
+      }
+      if (queryResults.aiFields.has(row.uuid)) {
+        aiAttributes.fields = {
+          ...aiAttributes.fields,
+          ...queryResults.aiFields.get(row.uuid),
+        };
       }
       return [row.uuid, { ...packageInfo, aiAttributes }];
     }),
