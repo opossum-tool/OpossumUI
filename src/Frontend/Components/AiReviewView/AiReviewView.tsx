@@ -30,11 +30,7 @@ import { AttributionsList } from '../AttributionPanels/AttributionsPanel/Attribu
 import { SearchablePanel } from '../ResizePanels/searchable-panel';
 import { useLinkedResourcesPanel } from '../ResourceBrowser/use-linked-resources-panel';
 import { SortButton } from '../SortButton/SortButton';
-import {
-  DetailsColumn,
-  PanelColumns,
-} from '../workspace-layout/workspace-layout';
-import { WorkspaceSidePanel } from '../workspace-layout/workspace-side-panel';
+import { WorkspaceLayout } from '../workspace-layout/workspace-layout';
 import {
   aiReviewSortButtonStyle,
   AttributionsColumn,
@@ -162,12 +158,9 @@ export const AiReviewView: React.FC = () => {
     resultsAreSettled &&
     attributionIds?.length === 0;
   return (
-    <PanelColumns>
-      <WorkspaceSidePanel
-        resizeFrom="right"
-        widthSetting="aiReviewPackageListsWidth"
-        style={{ zIndex: 1 }}
-      >
+    <WorkspaceLayout
+      mode="ai-review"
+      attributions={
         <AttributionsColumn data-testid={'attributions-panel'}>
           <SearchablePanel
             title={text.packageLists.attributionsPanelTitle}
@@ -243,37 +236,32 @@ export const AiReviewView: React.FC = () => {
             </div>
           </SearchablePanel>
         </AttributionsColumn>
-      </WorkspaceSidePanel>
-      {showEmptyState ? (
-        <DetailsColumn>
+      }
+      details={
+        showEmptyState ? (
           <EmptyState>
             {debouncedSearch || reviewFilter !== 'all'
               ? text.aiReviewView.noMatchingAttributions
               : text.aiReviewView.noAttributionsToReview}
           </EmptyState>
-        </DetailsColumn>
-      ) : (
-        <>
-          <DetailsColumn>
-            {selectedAttributionId && <AttributionDetails />}
-          </DetailsColumn>
-          <WorkspaceSidePanel
-            resizeFrom="left"
-            widthSetting="aiReviewResourceBrowserWidth"
-          >
-            <LinkedResourcesColumn>
-              <SearchablePanel
-                title={linkedResourcesPanel.title}
-                headerTestId={linkedResourcesPanel.headerTestId}
-                headerDataAttributes={linkedResourcesPanel.headerDataAttributes}
-                search={linkedResourcesPanel.search}
-              >
-                {linkedResourcesPanel.component}
-              </SearchablePanel>
-            </LinkedResourcesColumn>
-          </WorkspaceSidePanel>
-        </>
-      )}
-    </PanelColumns>
+        ) : (
+          selectedAttributionId && <AttributionDetails />
+        )
+      }
+      resources={
+        showEmptyState ? null : (
+          <LinkedResourcesColumn>
+            <SearchablePanel
+              title={linkedResourcesPanel.title}
+              headerTestId={linkedResourcesPanel.headerTestId}
+              headerDataAttributes={linkedResourcesPanel.headerDataAttributes}
+              search={linkedResourcesPanel.search}
+            >
+              {linkedResourcesPanel.component}
+            </SearchablePanel>
+          </LinkedResourcesColumn>
+        )
+      }
+    />
   );
 };

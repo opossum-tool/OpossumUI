@@ -6,22 +6,18 @@ import { AttributionDetails } from '../AttributionDetails/AttributionDetails';
 import { AttributionPanels } from '../AttributionPanels/AttributionPanels';
 import { PathBar } from '../PathBar/PathBar';
 import { ResourceBrowser } from '../ResourceBrowser/ResourceBrowser';
-import {
-  DetailsColumn,
-  PanelColumns,
-} from '../workspace-layout/workspace-layout';
+import { WorkspaceLayout } from '../workspace-layout/workspace-layout';
 
 export const AuditView: React.FC = () => {
   return (
     <>
       <PathBar />
-      <PanelColumns>
-        <ResourceBrowser />
-        <AttributionPanels />
-        <DetailsColumn>
-          <AttributionDetails />
-        </DetailsColumn>
-      </PanelColumns>
+      <WorkspaceLayout
+        mode="audit"
+        resources={<ResourceBrowser />}
+        attributions={<AttributionPanels />}
+        details={<AttributionDetails />}
+      />
     </>
   );
 };

@@ -13,7 +13,6 @@ import {
 } from '../../state/variables/use-filters';
 import { usePanelSizes } from '../../state/variables/use-panel-sizes';
 import { ResizePanels } from '../ResizePanels/ResizePanels';
-import { WorkspaceSidePanel } from '../workspace-layout/workspace-side-panel';
 import { attributionPanelsStyle } from './AttributionPanels.style';
 import { AttributionsPanel } from './AttributionsPanel/AttributionsPanel';
 import { SignalsPanel } from './SignalsPanel/SignalsPanel';
@@ -33,14 +32,7 @@ export function AttributionPanels() {
   );
 
   return (
-    <MuiPaper
-      component={WorkspaceSidePanel}
-      square
-      elevation={5}
-      sx={attributionPanelsStyle}
-      widthSetting="packageListsWidth"
-      resizeFrom="right"
-    >
+    <MuiPaper square elevation={5} sx={attributionPanelsStyle}>
       <ResizePanels
         main={'lower'}
         height={panelSizes.signalsPanelHeight}

@@ -8,6 +8,9 @@ import { OpossumColors } from '../../shared-styles';
 
 export const attributionPanelsStyle = {
   display: 'flex',
+  flexDirection: 'column',
+  height: '100%',
+  minHeight: 0,
+  width: '100%',
   background: OpossumColors.lightestBlue,
-  zIndex: 3,
 } satisfies SxProps<Theme>;

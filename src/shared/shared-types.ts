@@ -494,14 +494,7 @@ export type UserSettings = {
   areHiddenSignalsVisible: boolean;
   showCriticality: boolean;
   showClassifications: boolean;
-  panelSizes: {
-    resourceBrowserWidth: number;
-    packageListsWidth: number;
-    aiReviewResourceBrowserWidth: number;
-    aiReviewPackageListsWidth: number;
-    linkedResourcesPanelHeight: number | null;
-    signalsPanelHeight: number | null;
-  };
+  panelSizes: PanelSizes;
   recentlyOpenedPaths: Array<string>;
   attributionTableOrdering: TableOrdering;
   savedQuickfilters: Array<SavedQuickfilter>;
@@ -509,7 +502,19 @@ export type UserSettings = {
   lastSeenWhatsNewRevision: number;
 };
 
-export type PanelSizes = UserSettings['panelSizes'];
+type PanelWidths = {
+  resourceBrowserWidth: number;
+  packageListsWidth: number;
+  aiReviewResourceBrowserWidth: number;
+  aiReviewPackageListsWidth: number;
+};
+
+export type PanelSizes = PanelWidths & {
+  linkedResourcesPanelHeight: number | null;
+  signalsPanelHeight: number | null;
+};
+
+export type PanelWidthSetting = keyof PanelWidths;
 
 export type LicenseOption = { id: string; label: string };
 
