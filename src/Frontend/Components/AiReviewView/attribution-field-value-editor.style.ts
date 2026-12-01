@@ -8,7 +8,9 @@ import { OpossumColors } from '../../shared-styles';
 
 export const editorClasses = {
   trigger: {
-    width: '100%',
+    width: 'fit-content',
+    minWidth: '6rem',
+    maxWidth: '100%',
     justifyContent: 'flex-start',
     gap: 1,
     borderRadius: 1,
