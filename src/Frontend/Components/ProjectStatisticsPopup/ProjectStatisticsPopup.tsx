@@ -11,6 +11,7 @@ import MuiTypography from '@mui/material/Typography';
 import MuiBox from '@mui/system/Box';
 import { type PropsWithChildren, useState } from 'react';
 
+import type { AttributionFilterKey } from '../../../shared/attribution-filters';
 import type { LicenseOption } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import { criticalityColor, OpossumColors, Sizing } from '../../shared-styles';
@@ -35,6 +36,7 @@ import { PieChart } from '../PieChart/PieChart';
 import { Spinner } from '../Spinner/Spinner';
 import { ChartCard } from './ProjectStatisticsPopup.style';
 import {
+  type AiAttributionStateName,
   CRITICALITY_LABEL,
   orderAiAttributionStates,
   transformName,
@@ -42,6 +44,17 @@ import {
 
 const criticalityLabels: Record<number, string> = CRITICALITY_LABEL;
 const criticalityColors: Record<number, string> = criticalityColor;
+
+// Statistics categories whose semantics the attribution filters can express
+// exactly offer quickfilters. The AI filters (aiDeferred, aiGenerated,
+// aiHumanModified) are positive and AND-combined, so only the deferred,
+// human-modified state has an exact match; the other states would need
+// negations.
+const AI_ATTRIBUTION_QUICKFILTERS: Partial<
+  Record<AiAttributionStateName, Array<AttributionFilterKey>>
+> = {
+  deferredModified: ['aiDeferred', 'aiHumanModified'],
+};
 
 // Popup size floor for both width and height, fixed px (not spacing-scaled);
 // the viewport terms in the calc() strings stay fluid.
@@ -390,12 +403,30 @@ export const ProjectStatisticsPopup: React.FC = () => {
                   }
                   data={orderAiAttributionStates(
                     statistics.aiAttributionStates,
-                  ).map((item) => ({
-                    id: item.name,
-                    name: text.projectStatisticsPopup.charts
-                      .aiAttributionStates[item.name],
-                    count: item.count,
-                  }))}
+                  ).map((item) => {
+                    const quickfilter = AI_ATTRIBUTION_QUICKFILTERS[item.name];
+                    return {
+                      id: item.name,
+                      name: text.projectStatisticsPopup.charts
+                        .aiAttributionStates[item.name],
+                      count: item.count,
+                      actionDescription: quickfilter
+                        ? text.projectStatisticsPopup.actions.attributions
+                        : undefined,
+                      onActivate: quickfilter
+                        ? () =>
+                            dispatch(
+                              navigateFromStatistics(popupId, {
+                                external: false,
+                                filters: {
+                                  ...initialAttributionFilters,
+                                  filters: quickfilter,
+                                },
+                              }),
+                            )
+                        : undefined,
+                    };
+                  })}
                 />
               </ChartGridItem>
             </ChartGrid>
