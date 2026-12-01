@@ -211,6 +211,53 @@ async function expectAuditSelectionComplete(store: {
 }
 
 describe('AI Review view', () => {
+  it('shows field explanations and replaces them when selecting another attribution', async () => {
+    const metadataData = structuredClone(data);
+    metadataData.manualAttributions.attributions[aiId].aiAttributes = {
+      fields: {
+        packageName: {
+          value: aiPackage.packageName,
+          reason: 'First package manifest',
+          details: 'Checked **upstream evidence**.',
+        },
+      },
+    };
+    metadataData.manualAttributions.attributions[secondAiId].aiAttributes = {
+      fields: {
+        packageName: {
+          reason: 'Second package manifest',
+          details: 'Other supporting details.',
+        },
+      },
+    };
+    await renderApp({
+      data: metadataData,
+      actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
+    });
+    await expectAttributionDetailsReady();
+    expect(await screen.findByText('First package manifest')).toBeVisible();
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
+      }),
+    );
+    expect(
+      screen.getByText('upstream evidence', { selector: 'strong' }),
+    ).toBeVisible();
+    await clickPackageCard(ATTRIBUTIONS_PANEL, secondAiPackage);
+    expect(await screen.findByText('Second package manifest')).toBeVisible();
+    expect(
+      screen.queryByText('First package manifest'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('upstream evidence')).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
+      }),
+    );
+    expect(screen.getByText('Other supporting details.')).toBeVisible();
+  });
+
   it('waits for its selected attribution data before enabling interaction', async () => {
     const pausedAttribution = pauseApiRequest(
       'getAttributionData',

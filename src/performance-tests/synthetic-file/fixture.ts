@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 /* eslint-disable @typescript-eslint/no-magic-numbers */
-import type { RawPackageInfo } from '../../shared/shared-types';
+import { AI_FIELD_KEYS, type RawPackageInfo } from '../../shared/shared-types';
 import type { SyntheticFileProfile } from './profiles';
 import {
   getSyntheticFileName,
@@ -77,6 +77,91 @@ const SYNTHETIC_SCENARIO_BLUEPRINT = {
 const PERFORMANCE_ATTRIBUTION_FILTER_LICENSE = 'LicenseRef-Performance-Filter';
 export const PERFORMANCE_BULK_LICENSE = 'LicenseRef-Performance-Bulk';
 const EXTRA_EARLY_LINK_COUNT = 50;
+const SYNTHETIC_AI_DETAILS = [
+  (packageIndex: number, field: string, value: string) =>
+    `### Registry check\n\n- Candidate: **${value}**\n- Field: **${field}**\n\n[Package registry](https://example.com/packages/${packageIndex})`,
+  (packageIndex: number, field: string, value: string) =>
+    `Compared the **${field}** value with the package metadata. The registry reports **${value}**; retain it pending a maintainer review.\n\n> Source: [registry record](https://example.com/records/${packageIndex}/${field})`,
+  (packageIndex: number, field: string) =>
+    `### Evidence collected\n\n1. Checked the package manifest.\n2. Searched the release notes for ${field}.\n3. No authoritative value was confirmed.\n\nSee [release ${packageIndex}](https://example.com/releases/${packageIndex}) and [maintainer notes](https://example.com/notes/${packageIndex}).`,
+  (packageIndex: number, field: string, value: string) =>
+    `The source lists **${value}**, but its scope is unclear for this release.\n\n- Review the upstream manifest\n- Confirm with the package maintainer\n\n[Source page](https://example.com/source/${packageIndex}/${field})`,
+] as const;
+
+function getSyntheticAiDetails(
+  index: number,
+  fieldIndex: number,
+  key: string,
+  value: string,
+): string {
+  const template =
+    SYNTHETIC_AI_DETAILS[(index + fieldIndex) % SYNTHETIC_AI_DETAILS.length];
+  return template(index, key, value);
+}
+
+function getSyntheticAiReason(index: number, key: string): string {
+  const reasons = [
+    `Verify ${key} against the upstream package manifest.`,
+    `The available ${key} evidence needs maintainer confirmation.`,
+    `Review the ${key} value for release ${index}.`,
+    `Source records disagree about ${key}; resolve before approval.`,
+  ];
+  return reasons[(index + key.length) % reasons.length];
+}
+
+function addSyntheticAiMetadata(
+  info: RawPackageInfo,
+  index: number,
+  isHighFanout: boolean,
+): void {
+  const fieldKeys = AI_FIELD_KEYS.filter(
+    (key) => typeof info[key] === 'string',
+  );
+  const fields: NonNullable<RawPackageInfo['aiAttributes']>['fields'] = {};
+  // Defer roughly one fifth of AI attributions, rather than a field in every one.
+  const isDeferred = isHighFanout || index % 5 === 0;
+  for (const [fieldIndex, key] of fieldKeys.entries()) {
+    const storedValue = info[key] as string;
+    const variant = (index + fieldIndex) % 5;
+    fields[key] = {
+      ...(variant === 2 || variant === 3 ? {} : { value: storedValue }),
+      ...(variant === 0 ? { deferred: false } : {}),
+      ...(isDeferred && (variant === 1 || variant === 2)
+        ? { deferred: true }
+        : {}),
+      // Most AI fields have explanations, including non-deferred fields.
+      ...(variant !== 4
+        ? {
+            reason: getSyntheticAiReason(index, key),
+            details: getSyntheticAiDetails(
+              index,
+              fieldIndex,
+              key,
+              variant === 2 ? '' : storedValue,
+            ),
+          }
+        : {}),
+    };
+  }
+
+  // Keep the high-fanout attribution on the deferred path for performance scenarios.
+  if (isHighFanout) {
+    for (const key of ['licenseName', 'copyright'] as const) {
+      fields[key] = {
+        value: info[key],
+        deferred: true,
+        reason: getSyntheticAiReason(index, key),
+        details: getSyntheticAiDetails(index, 0, key, info[key] ?? ''),
+      };
+    }
+  }
+
+  info.aiAttributes = { humanModified: false, fields };
+  if (!isHighFanout && index % 5 === 4 && info.licenseName) {
+    info.licenseName = `${info.licenseName}-human-edited`;
+    info.aiAttributes.humanModified = true;
+  }
+}
 
 function getOriginLinkOffset(
   profile: SyntheticFileProfile,
@@ -411,8 +496,8 @@ function getSyntheticPackageInfo(
     packageType: ['npm', 'maven', 'pypi', 'cargo'][identityIndex % 4],
     licenseName,
     url: uniquePerformanceSignal
-      ? `https://example.invalid/performance-signal-${index}`
-      : `https://example.invalid/packages/${identityIndex}`,
+      ? `https://example.com/performance-signal-${index}`
+      : `https://example.com/packages/${identityIndex}`,
     copyright: `Copyright (c) Synthetic package ${identityIndex}`,
     attributionConfidence: 20 + (identityIndex % 61),
     classification: identityIndex % 5,
@@ -439,22 +524,11 @@ function getSyntheticPackageInfo(
           documentConfidence: 50 + (identityIndex % 51),
         }
       : undefined,
-    ...(isAi
-      ? {
-          aiAttributes: {
-            humanModified: false,
-            ...(isHighFanout || index % 2 === 0
-              ? {
-                  deferredFields: {
-                    license: 'License requires manual verification.',
-                    copyright: 'Copyright requires manual verification.',
-                  },
-                }
-              : {}),
-          },
-        }
-      : {}),
   };
+
+  if (isAi) {
+    addSyntheticAiMetadata(info, index, isHighFanout);
+  }
 
   if (external) {
     const originIds = [`origin-${profile.seed}-${identityIndex % 1000}`];
@@ -470,7 +544,7 @@ function getSyntheticPackageInfo(
       info.originIds = [getOriginLinkId(profile, originLinkOffset)];
     }
     info.needsReview = index % 10 === 0;
-    info.preSelected = index === 0;
+    info.preSelected = index === profile.aiManualAttributionCount - 1;
   }
 
   return info;
