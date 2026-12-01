@@ -40,7 +40,7 @@ const AI_STATE_INTEREST_ORDER = [
   'nonDeferredUnmodified',
 ] as const;
 
-type AiAttributionStateName = (typeof AI_STATE_INTEREST_ORDER)[number];
+export type AiAttributionStateName = (typeof AI_STATE_INTEREST_ORDER)[number];
 
 export function orderAiAttributionStates(
   states: Array<{ name: AiAttributionStateName; count: number }>,

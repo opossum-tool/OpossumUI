@@ -183,15 +183,19 @@ describe('project statistics', () => {
       }
       return tooltipTexts;
     };
+    const deferredModifiedSuffix = text.projectStatisticsPopup.actions.clickTo(
+      text.projectStatisticsPopup.actions.attributions,
+    );
 
     const expectedTooltips = (
       stateCounts: Partial<Record<keyof typeof aiStatesText, number>>,
     ): Array<string> =>
       Object.entries(stateCounts)
-        .map(
-          ([state, count]) =>
-            `${aiStatesText[state as keyof typeof aiStatesText]}: ${count}`,
-        )
+        .map(([state, count]) => {
+          const suffix =
+            state === 'deferredModified' ? deferredModifiedSuffix : '';
+          return `${aiStatesText[state as keyof typeof aiStatesText]}: ${count}${suffix}`;
+        })
         .sort();
 
     expect((await readAllTooltipTexts()).sort()).toEqual(
@@ -216,7 +220,9 @@ describe('project statistics', () => {
     expect(tooltipsAfterEdit).toContain(
       `${aiStatesText.deferredUnmodified}: 0`,
     );
-    expect(tooltipsAfterEdit).toContain(`${aiStatesText.deferredModified}: 2`);
+    expect(tooltipsAfterEdit).toContain(
+      `${aiStatesText.deferredModified}: 2${deferredModifiedSuffix}`,
+    );
     await expectStatisticsChartContainsText(
       chartTestId,
       aiStatesText.deferredModified,

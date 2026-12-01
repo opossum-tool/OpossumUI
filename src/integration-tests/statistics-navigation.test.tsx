@@ -12,11 +12,14 @@ import { deserializeAttributions } from '../ElectronBackend/input/parseInputData
 import { setVariable } from '../Frontend/state/actions/variables-actions/variables-actions';
 import {
   ALL_RESOURCES_SEARCH,
+  initialAttributionFilters,
+  MANUAL_ATTRIBUTION_FILTERS_AUDIT,
   RESOURCE_TREE_FILTERS,
 } from '../Frontend/state/variables/use-filters';
 import { getParsedInputFileEnrichedWithTestData } from '../Frontend/test-helpers/general-test-helpers';
 import { Criticality, RawCriticality } from '../shared/shared-types';
 import { text } from '../shared/text';
+import { faker } from '../testing/Faker';
 import { renderApp } from '../testing/render-app';
 import {
   applyPanelFilter,
@@ -117,6 +120,57 @@ const licenseNavigationData = getParsedInputFileEnrichedWithTestData({
     manualMit: { packageName: 'manual-mit', licenseName: 'MIT' },
   }),
   resourcesToManualAttributions: { '/manual-only.ts': ['manualMit'] },
+});
+
+const aiStatesText = text.projectStatisticsPopup.charts.aiAttributionStates;
+const [aiResourceName] = faker.opossum.resourceNames({ count: 1 });
+const [deferredModifiedId, deferredModifiedPackageInfo] =
+  faker.opossum.rawAttribution({
+    packageName: 'deferred-modified-attribution',
+    aiAttributes: { deferredFields: {}, humanModified: true },
+  });
+const [deferredUnmodifiedId, deferredUnmodifiedPackageInfo] =
+  faker.opossum.rawAttribution({
+    packageName: 'deferred-unmodified-attribution',
+    aiAttributes: { deferredFields: {} },
+  });
+const [nonDeferredModifiedId, nonDeferredModifiedPackageInfo] =
+  faker.opossum.rawAttribution({
+    packageName: 'non-deferred-modified-attribution',
+    aiAttributes: { humanModified: true },
+  });
+const [nonDeferredUnmodifiedId, nonDeferredUnmodifiedPackageInfo] =
+  faker.opossum.rawAttribution({
+    packageName: 'non-deferred-unmodified-attribution',
+    aiAttributes: {},
+  });
+const [nonAiId, nonAiPackageInfo] = faker.opossum.rawAttribution({
+  packageName: 'non-ai-attribution',
+});
+const notDeferredModifiedAttributions = [
+  deferredUnmodifiedPackageInfo,
+  nonDeferredModifiedPackageInfo,
+  nonDeferredUnmodifiedPackageInfo,
+  nonAiPackageInfo,
+];
+const aiNavigationData = getParsedInputFileEnrichedWithTestData({
+  resources: faker.opossum.resources({ [aiResourceName]: 1 }),
+  manualAttributions: deserializeAttributions({
+    [deferredModifiedId]: deferredModifiedPackageInfo,
+    [deferredUnmodifiedId]: deferredUnmodifiedPackageInfo,
+    [nonDeferredModifiedId]: nonDeferredModifiedPackageInfo,
+    [nonDeferredUnmodifiedId]: nonDeferredUnmodifiedPackageInfo,
+    [nonAiId]: nonAiPackageInfo,
+  }),
+  resourcesToManualAttributions: faker.opossum.resourcesToAttributions({
+    [faker.opossum.filePath(aiResourceName)]: [
+      deferredModifiedId,
+      deferredUnmodifiedId,
+      nonDeferredModifiedId,
+      nonDeferredUnmodifiedId,
+      nonAiId,
+    ],
+  }),
 });
 
 async function openStatistics(): Promise<void> {
@@ -518,5 +572,105 @@ describe('statistics navigation', () => {
       'Highly Critical Signals',
     );
     await expectPackageCards(SIGNALS_PANEL, [licensed, unlicensed]);
+  });
+
+  it('Deferred, human-modified shows only deferred human-modified attributions', async () => {
+    const { sendToChannel } = await renderApp({ data: aiNavigationData });
+    await openProjectStatisticsPopup(sendToChannel);
+    await clickStatisticsChartLegend(
+      'aiAttributionStatesBarChart',
+      aiStatesText.deferredModified,
+    );
+    await expectPopupHidden(PROJECT_STATISTICS_POPUP_LABEL);
+    await expectViewIsActive('audit');
+    await expectPackageCards(
+      ATTRIBUTIONS_PANEL,
+      [deferredModifiedPackageInfo],
+      notDeferredModifiedAttributions,
+    );
+  });
+
+  it('the AI quickfilter replaces previously selected attribution filters', async () => {
+    const { sendToChannel, store } = await renderApp({
+      data: aiNavigationData,
+    });
+    await applyPanelFilter(ATTRIBUTIONS_PANEL, 'needsFollowUp');
+    await fillPanelSearch('attributions-panel-header', 'old search');
+    await expectPackageCards(
+      ATTRIBUTIONS_PANEL,
+      [],
+      [deferredModifiedPackageInfo],
+    );
+
+    await openProjectStatisticsPopup(sendToChannel);
+    await clickStatisticsChartLegend(
+      'aiAttributionStatesBarChart',
+      aiStatesText.deferredModified,
+    );
+    await expectPackageCards(
+      ATTRIBUTIONS_PANEL,
+      [deferredModifiedPackageInfo],
+      notDeferredModifiedAttributions,
+    );
+    expect(
+      store.getState().variablesState[MANUAL_ATTRIBUTION_FILTERS_AUDIT],
+    ).toEqual({
+      ...initialAttributionFilters,
+      filters: ['aiDeferred', 'aiHumanModified'],
+    });
+  });
+
+  it('AI states without matching filters remain plain text', async () => {
+    const { sendToChannel } = await renderApp({ data: aiNavigationData });
+    await openProjectStatisticsPopup(sendToChannel);
+    for (const state of [
+      'nonAi',
+      'deferredUnmodified',
+      'nonDeferredModified',
+      'nonDeferredUnmodified',
+    ] as const) {
+      await expectStatisticsChartEntryIsPlainText(
+        'aiAttributionStatesBarChart',
+        aiStatesText[state],
+      );
+    }
+  });
+
+  it('Cancel preserves edits when following an AI chart link', async () => {
+    const { sendToChannel } = await renderApp({ data: aiNavigationData });
+    await gotoResource(aiResourceName);
+    await clickPackageCard(ATTRIBUTIONS_PANEL, deferredModifiedPackageInfo);
+    fillFormField('comment', 'unsaved comment');
+    await openProjectStatisticsPopup(sendToChannel);
+    await clickStatisticsChartLegend(
+      'aiAttributionStatesBarChart',
+      aiStatesText.deferredModified,
+    );
+    await clickPopupButton('unsaved changes popup', 'Cancel');
+    await expectFormFieldValues({ comment: 'unsaved comment' });
+    await expectPackageCards(ATTRIBUTIONS_PANEL, [
+      deferredModifiedPackageInfo,
+      ...notDeferredModifiedAttributions,
+    ]);
+  });
+
+  it('Discard follows the AI chart link and discards edits', async () => {
+    const { sendToChannel } = await renderApp({ data: aiNavigationData });
+    await gotoResource(aiResourceName);
+    await clickPackageCard(ATTRIBUTIONS_PANEL, deferredModifiedPackageInfo);
+    fillFormField('comment', 'unsaved comment');
+    await openProjectStatisticsPopup(sendToChannel);
+    await clickStatisticsChartLegend(
+      'aiAttributionStatesBarChart',
+      aiStatesText.deferredModified,
+    );
+    await clickPopupButton('unsaved changes popup', 'Discard and Proceed');
+    await expectPackageCards(
+      ATTRIBUTIONS_PANEL,
+      [deferredModifiedPackageInfo],
+      notDeferredModifiedAttributions,
+    );
+    await clickPackageCard(ATTRIBUTIONS_PANEL, deferredModifiedPackageInfo);
+    await expectFormFieldValues({ comment: '' });
   });
 });
