@@ -317,6 +317,57 @@ describe('mergeOpossumFilesFromPathsListener', () => {
     );
   });
 
+  it('forwards warning-level progress messages as warnings', async () => {
+    const sendMock = vi.fn();
+    const mainWindow = {
+      webContents: { send: sendMock as unknown } as WebContents,
+    } as unknown as BrowserWindow;
+    const warningMessage =
+      'The .opossum files were merged successfully, but ' +
+      'these split files could not be deleted';
+    mockMergeOpossumFilesFromPaths.mockImplementation(
+      (
+        _props: unknown,
+        onProgress?: (message: string, level?: 'info' | 'warn') => void,
+      ) => {
+        onProgress?.('Merging readonly rules and attribution data');
+        onProgress?.(warningMessage, 'warn');
+        return Promise.resolve({ status: 'success' });
+      },
+    );
+
+    await mergeOpossumFilesFromPathsListener(
+      mainWindow,
+      {} as Electron.IpcMainInvokeEvent,
+      {
+        inputPaths: [
+          '/partitions/docs.opossum',
+          '/partitions/frontend.opossum',
+        ],
+        outputPath: '/merged/project.opossum',
+        ignoreReadonlyResourceOutputConflicts: false,
+        deleteSplitFilesAfterMerge: true,
+      },
+    );
+
+    expect(sendMock).toHaveBeenCalledWith(
+      AllowedFrontendChannels.ProcessingStateChanged,
+      expect.objectContaining({
+        type: 'ProcessingStateUpdated',
+        message: warningMessage,
+        level: 'warn',
+      }),
+    );
+    expect(sendMock).toHaveBeenCalledWith(
+      AllowedFrontendChannels.ProcessingStateChanged,
+      expect.objectContaining({
+        type: 'ProcessingStateUpdated',
+        message: 'Merging readonly rules and attribution data',
+        level: 'info',
+      }),
+    );
+  });
+
   it('forwards a readonly conflict result from the merge API', async () => {
     mockMergeOpossumFilesFromPaths.mockResolvedValue({
       errorType: MergeOpossumFilesErrorType.ReadonlyResourceOutputConflict,
