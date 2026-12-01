@@ -57,8 +57,7 @@ export function ReviewFieldRow({
 }) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = `${sectionId}-${field.key}-details`;
-  const currentValue =
-    field.key === 'firstParty' ? undefined : formProps.packageInfo[field.key];
+  const currentValue = formProps.packageInfo[field.key];
   const isEmpty =
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
   const toggle = () => setExpanded((current) => !current);

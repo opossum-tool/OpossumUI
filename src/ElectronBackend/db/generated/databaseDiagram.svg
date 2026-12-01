@@ -273,7 +273,7 @@
 <polygon fill="none" stroke="black" points="141.3,-1281 141.3,-1303.8 213.39,-1303.8 213.39,-1281 141.3,-1281"/>
 <text xml:space="preserve" text-anchor="start" x="144.3" y="-1286.8" font-family="Times,serif" font-size="14.00">TEXT</text>
 <polygon fill="none" stroke="black" points="8,-1258.2 8,-1281 31.5,-1281 31.5,-1258.2 8,-1258.2"/>
-<g id="a_node3_9"><a xlink:title="Original AI value, including an unconfirmed guess for a deferred field">
+<g id="a_node3_9"><a xlink:title="Original AI value; firstParty booleans are stored as true/false text">
 <polygon fill="none" stroke="black" points="31.5,-1258.2 31.5,-1281 141.3,-1281 141.3,-1258.2 31.5,-1258.2"/>
 <text xml:space="preserve" text-anchor="start" x="34.5" y="-1264" font-family="Times,serif" font-size="14.00">value 📝</text>
 </a>

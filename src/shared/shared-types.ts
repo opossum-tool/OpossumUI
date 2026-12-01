@@ -70,12 +70,15 @@ export const AI_FIELD_KEYS = [
   'url',
   'licenseName',
   'copyright',
+  'firstParty',
 ] as const;
 
 export type AiFieldKey = (typeof AI_FIELD_KEYS)[number];
 
+export type AiFieldValue = string | boolean;
+
 export interface AiReviewField {
-  value?: string;
+  value?: AiFieldValue;
   reason?: string;
   details?: string;
   deferred?: boolean;

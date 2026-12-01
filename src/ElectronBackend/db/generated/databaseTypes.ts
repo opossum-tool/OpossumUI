@@ -107,7 +107,7 @@ export interface AttributionAiField {
    */
   reason: string | null;
   /**
-   * Original AI value, including an unconfirmed guess for a deferred field
+   * Original AI value; firstParty booleans are stored as true/false text
    */
   value: string | null;
 }

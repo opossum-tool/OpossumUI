@@ -117,7 +117,7 @@ export const comments: Record<string, Record<string, string>> = {
     _table_:
       'Per-field AI review metadata; AI values remain unchanged when attribution content is edited',
     value:
-      'Original AI value, including an unconfirmed guess for a deferred field',
+      'Original AI value; firstParty booleans are stored as true/false text',
     modified:
       'Derived comparison of the current attribution field with its original AI value',
     reason: 'Plain-text explanation, including the deferral reason',
@@ -960,7 +960,7 @@ async function initializeAttributionAiTable(
         insertField({
           attribution_uuid: uuid,
           field_name: fieldName,
-          value: value ?? null,
+          value: value === undefined ? null : String(value),
           modified: Number(
             isAiAttributionFieldModified(attribution, fieldName, value),
           ),

@@ -118,6 +118,16 @@ function addSyntheticAiMetadata(
     (key) => typeof info[key] === 'string',
   );
   const fields: NonNullable<RawPackageInfo['aiAttributes']>['fields'] = {};
+  fields.firstParty = {
+    value: Boolean(info.firstParty),
+    reason: getSyntheticAiReason(index, 'firstParty'),
+    details: getSyntheticAiDetails(
+      index,
+      0,
+      'firstParty',
+      String(Boolean(info.firstParty)),
+    ),
+  };
   // Defer roughly one fifth of AI attributions, rather than a field in every one.
   const isDeferred = isHighFanout || index % 5 === 0;
   for (const [fieldIndex, key] of fieldKeys.entries()) {

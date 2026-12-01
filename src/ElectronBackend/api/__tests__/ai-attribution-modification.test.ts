@@ -26,6 +26,86 @@ async function fieldRows(id = 'ai') {
 }
 
 describe('derived AI field modification', () => {
+  it.each([false, true])(
+    'tracks changes and reversions against original firstParty=%s, including save/reload',
+    async (original) => {
+      const field = {
+        value: original,
+        deferred: true,
+        reason: 'Check the package owner',
+      };
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a'],
+        attributions: {
+          ai: attributionFixture('ai', {
+            firstParty: original,
+            aiAttributes: { fields: { firstParty: field } },
+          }),
+        },
+        resourceLinks: { '/a': ['ai'] },
+      });
+      await expect(
+        queries.getAiReviewFields({ attributionUuid: 'ai' }),
+      ).resolves.toEqual({ result: { firstParty: field } });
+      for (const firstParty of [!original, original, undefined]) {
+        await mutations.updateAttributions({
+          attributions: { ai: attributionFixture('ai', { firstParty }) },
+        });
+        const modified = Boolean(firstParty) !== original;
+        expect((await fieldRows())[0]).toMatchObject({
+          field_name: 'firstParty',
+          value: String(original),
+          modified: Number(modified),
+          deferred: 1,
+        });
+        expect(
+          (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+            .packageInfo.aiStatus,
+        ).toEqual({ humanModified: modified, deferred: true });
+        const { result: saved } = await getSaveFileArgs();
+        expect(saved.manualAttributions.ai.aiAttributes).toEqual({
+          fields: { firstParty: field },
+          humanModified: modified,
+        });
+        await initializeAiAttributionFixture({
+          resourcePaths: ['/a'],
+          attributions: saved.manualAttributions,
+          resourceLinks: saved.resourcesToAttributions,
+        });
+        expect((await fieldRows())[0].modified).toBe(Number(modified));
+      }
+    },
+  );
+
+  it('recomputes the attribution-type flag on an edited copy', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/a', '/copy'],
+      attributions: {
+        ai: attributionFixture('ai', {
+          firstParty: false,
+          aiAttributes: { fields: { firstParty: { value: false } } },
+        }),
+      },
+      resourceLinks: { '/a': ['ai'] },
+    });
+    await mutations.createOrMatchAttributions({
+      resourcePath: '/copy',
+      attributions: { copy: attributionFixture('ai', { firstParty: true }) },
+    });
+    const [copy] = await linkedAttributionIds('/copy');
+    expect(copy).not.toBe('ai');
+    expect((await fieldRows(copy))[0]).toMatchObject({
+      field_name: 'firstParty',
+      value: 'false',
+      modified: 1,
+    });
+    expect((await fieldRows())[0].modified).toBe(0);
+    expect(
+      (await getSaveFileArgs()).result.manualAttributions[copy].aiAttributes
+        ?.fields?.firstParty?.value,
+    ).toBe(false);
+  });
+
   it.each(['licenseName', 'copyright'] as const)(
     'ignores hidden first-party %s differences and refreshes them when switching attribution type',
     async (key) => {
@@ -112,7 +192,7 @@ describe('derived AI field modification', () => {
     ).toBe(true);
   });
 
-  it.each(AI_FIELD_KEYS)(
+  it.each(AI_FIELD_KEYS.filter((key) => key !== 'firstParty'))(
     'updates and reverts %s without changing AI evidence or deferral',
     async (key) => {
       const original = 'original';
