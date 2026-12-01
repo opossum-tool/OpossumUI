@@ -11,33 +11,21 @@ import {
   OpossumColors,
   Sizing,
 } from '../../shared-styles';
+import {
+  SELECTION_COLUMN_LEFT_INSET,
+  SELECTION_COLUMN_WIDTH,
+  selectionControlCentering,
+} from '../selection-column.style';
 
-export const PACKAGE_CARD_HEIGHT = 40;
+const PACKAGE_CARD_HEIGHT = 40;
 const COMFORTABLE_PACKAGE_CARD_HEIGHT = 56;
 
-// Shared selection-column layout: the column holding the selection checkboxes
-// of the package cards and of the select-all checkbox in the packages panel
-// action bar. Both checkbox containers use the same explicit width and start
-// at the same left inset (in theme spacing units, from the card's / action
-// bar's left edge), so their checkboxes share one axis regardless of the
-// Checkbox's intrinsic size, the card height, or the panel padding.
-export const SELECTION_COLUMN_WIDTH = 40;
-export const SELECTION_COLUMN_LEFT_INSET = Sizing.Tiny;
-
-// Left/right padding of the card content. The selection column's left inset
-// matches the compact card's left padding (see densityStyles).
-export const PACKAGE_CARD_PADDING_X = SELECTION_COLUMN_LEFT_INSET;
-
-// Centering pattern shared by the card checkboxes and the select-all
-// checkbox, so changes to the Checkbox's intrinsic size affect both equally.
-export const selectionControlCentering = {
-  display: 'grid',
-  placeItems: 'center',
-  flexShrink: 0,
-} satisfies SxProps<Theme>;
-
 export const densityStyles = {
-  compact: { height: PACKAGE_CARD_HEIGHT, px: Sizing.Tiny, py: 0 },
+  compact: {
+    height: PACKAGE_CARD_HEIGHT,
+    px: SELECTION_COLUMN_LEFT_INSET,
+    py: 0,
+  },
   comfortable: {
     height: COMFORTABLE_PACKAGE_CARD_HEIGHT,
     px: Sizing.MediumPad,
