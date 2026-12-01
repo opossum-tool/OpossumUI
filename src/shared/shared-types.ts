@@ -62,7 +62,28 @@ export interface Source {
 export type Relation = 'resource' | 'children' | 'parents' | 'unrelated';
 type AttributionResourceAccess = 'readonly' | 'writable' | 'mixed';
 
+export const AI_FIELD_KEYS = [
+  'packageName',
+  'packageNamespace',
+  'packageType',
+  'packageVersion',
+  'url',
+  'licenseName',
+  'copyright',
+] as const;
+
+export type AiFieldKey = (typeof AI_FIELD_KEYS)[number];
+
+interface AiField {
+  value?: string;
+  reason?: string;
+  details?: string;
+  deferred?: boolean;
+  [key: string]: unknown;
+}
+
 export interface AiAttributes {
+  fields?: Partial<Record<AiFieldKey, AiField>> & Record<string, unknown>;
   humanModified?: boolean;
   deferredFields?: Record<string, unknown>;
   [key: string]: unknown;

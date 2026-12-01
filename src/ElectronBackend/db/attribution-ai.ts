@@ -16,13 +16,44 @@ import {
   type AttributionContent,
   getEffectiveHumanModified,
 } from '../../shared/attribution-comparison';
-import type { PackageInfo } from '../../shared/shared-types';
+import type {
+  AiAttributes,
+  AiFieldKey,
+  PackageInfo,
+} from '../../shared/shared-types';
 import {
   ATTRIBUTION_CONTENT_COLUMNS,
   attributionContentFromRow,
   packageInfoFromAttributionRow,
 } from './attributionData';
 import type { Attribution, DB } from './generated/databaseTypes';
+import { jsonArraySelection } from './json-array-selection';
+
+export async function getAiFieldsByAttribution(
+  db: Kysely<DB>,
+  uuids?: Array<string>,
+) {
+  const rows = await db
+    .selectFrom('attribution_ai_field')
+    .selectAll()
+    .$if(uuids !== undefined, (query) =>
+      query.where('attribution_uuid', 'in', jsonArraySelection(uuids!)),
+    )
+    .execute();
+  const fields = new Map<string, NonNullable<AiAttributes['fields']>>();
+  for (const row of rows) {
+    const attributionFields = fields.get(row.attribution_uuid) ?? {};
+    attributionFields[row.field_name as AiFieldKey] = {
+      ...(JSON.parse(row.additional_data) as Record<string, unknown>),
+      ...(row.value === null ? {} : { value: row.value }),
+      ...(row.reason === null ? {} : { reason: row.reason }),
+      ...(row.details === null ? {} : { details: row.details }),
+      ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
+    };
+    fields.set(row.attribution_uuid, attributionFields);
+  }
+  return fields;
+}
 
 export type AttributionWithAiStatus = Selectable<Attribution> & {
   ai_attribution_uuid: string | null;
@@ -37,13 +68,22 @@ function getAttributionAiQuery(eb: ExpressionBuilder<DB, 'attribution'>) {
     .whereRef('attribution_ai.attribution_uuid', '=', 'attribution.uuid');
 }
 
-// Effective deferral state currently follows metadata presence, including {}.
-// Keep this shared by joined and correlated queries so a future resolution
-// mechanism can preserve metadata without leaving consumers out of sync.
+// Keep the existing legacy condition until deferredFields support is removed.
 export function getAiDeferredExpression(
   eb: ExpressionBuilder<DB, 'attribution_ai'>,
 ) {
-  return eb('attribution_ai.deferred_fields', 'is not', null);
+  const fields = eb
+    .selectFrom('attribution_ai_field')
+    .select('attribution_uuid')
+    .whereRef(
+      'attribution_ai_field.attribution_uuid',
+      '=',
+      'attribution_ai.attribution_uuid',
+    );
+  return eb.or([
+    eb.exists(fields.where('deferred', '=', 1)),
+    eb('attribution_ai.deferred_fields', 'is not', null),
+  ]);
 }
 
 export function getAiHumanModifiedExpression(
@@ -152,6 +192,40 @@ export async function copyAttributionAi(
         .where('attribution_uuid', '=', sourceUuid),
     )
     .execute();
+  await copyAttributionAiFields(trx, sourceUuid, targetUuid);
+}
+
+async function copyAttributionAiFields(
+  trx: Transaction<DB>,
+  sourceUuid: string,
+  targetUuid: string,
+) {
+  await trx
+    .insertInto('attribution_ai_field')
+    .columns([
+      'attribution_uuid',
+      'field_name',
+      'value',
+      'reason',
+      'details',
+      'deferred',
+      'additional_data',
+    ])
+    .expression((eb) =>
+      eb
+        .selectFrom('attribution_ai_field')
+        .select([
+          eb.val(targetUuid).as('attribution_uuid'),
+          'field_name',
+          'value',
+          'reason',
+          'details',
+          'deferred',
+          'additional_data',
+        ])
+        .where('attribution_uuid', '=', sourceUuid),
+    )
+    .execute();
 }
 
 export async function createAttributionAiFromSource(
@@ -194,6 +268,7 @@ export async function createAttributionAiFromSource(
         humanModified === undefined ? null : Number(humanModified),
     })
     .execute();
+  await copyAttributionAiFields(trx, sourceUuid, target.id);
 }
 
 export async function updateAttributionAiHumanModified(

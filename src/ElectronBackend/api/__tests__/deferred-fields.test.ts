@@ -33,6 +33,16 @@ describe('deferred fields', () => {
     'preserves reasons when copying metadata for a $name',
     async ({ readonlyRules, modify }) => {
       const metadata = {
+        fields: {
+          futureField: { nested: ['preserved', true] },
+          packageName: { value: 'before', reason: 'Identified upstream' },
+          licenseName: {
+            value: 'MIT',
+            deferred: true,
+            reason: 'Needs review',
+            details: '**Sources**',
+          },
+        },
         humanModified: false,
         deferredFields: {
           license: 'Needs review',
