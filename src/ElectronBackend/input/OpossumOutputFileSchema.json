@@ -4,15 +4,28 @@
   "description": "Output files mainly consist of selected attribution information for parts of the input file tree and metadata.",
   "type": "object",
   "$defs": {
-    "aiField": {
+    "aiFieldMetadata": {
       "type": "object",
       "properties": {
-        "value": { "type": "string" },
         "reason": { "type": "string" },
         "details": { "type": "string" },
         "deferred": { "type": "boolean" }
       },
       "additionalProperties": true
+    },
+    "aiField": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/aiFieldMetadata" }],
+      "properties": {
+        "value": { "type": "string" }
+      }
+    },
+    "aiBooleanField": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/aiFieldMetadata" }],
+      "properties": {
+        "value": { "type": "boolean" }
+      }
     }
   },
   "properties": {
@@ -53,7 +66,8 @@
                   "packageVersion": { "$ref": "#/$defs/aiField" },
                   "url": { "$ref": "#/$defs/aiField" },
                   "licenseName": { "$ref": "#/$defs/aiField" },
-                  "copyright": { "$ref": "#/$defs/aiField" }
+                  "copyright": { "$ref": "#/$defs/aiField" },
+                  "firstParty": { "$ref": "#/$defs/aiBooleanField" }
                 },
                 "additionalProperties": true
               },

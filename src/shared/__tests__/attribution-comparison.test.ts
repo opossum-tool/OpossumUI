@@ -201,6 +201,13 @@ test.each([
   ['original', 'original', false],
   ['Original', 'original', true],
   ['original ', 'original', true],
+  [false, false, false],
+  [true, true, false],
+  [true, false, true],
+  [false, true, true],
+  [undefined, false, false],
+  [undefined, true, true],
+  [true, undefined, false],
 ] as const)(
   'compares AI field %s with original %s: %s',
   (current, original, expected) => {

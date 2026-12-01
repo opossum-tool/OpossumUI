@@ -19,6 +19,7 @@ import type {
   RawClassificationsConfig,
 } from '../../shared/shared-types';
 import {
+  aiFieldValueFromRow,
   packageInfoWithAiStatusFromRow,
   selectAttributionsWithAiStatus,
 } from '../db/attribution-ai';
@@ -279,7 +280,7 @@ export const queries = {
     const result: AiReviewFields = {};
     for (const row of rows) {
       result[row.field_name as AiFieldKey] = {
-        ...(row.value === null ? {} : { value: row.value }),
+        ...(row.value === null ? {} : { value: aiFieldValueFromRow(row) }),
         ...(row.reason === null ? {} : { reason: row.reason }),
         ...(row.details === null ? {} : { details: row.details }),
         ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),

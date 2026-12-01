@@ -3,13 +3,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { isAiFieldModified } from '../../../shared/ai-review';
-import type { AiReviewField } from '../../../shared/shared-types';
+import type { AiFieldValue, AiReviewField } from '../../../shared/shared-types';
 
 export type AiReviewState = 'aiGenerated' | 'modified' | 'deferred';
 
 export function getAiReviewState(
   field?: AiReviewField,
-  currentValue?: string,
+  currentValue?: AiFieldValue,
 ): AiReviewState {
   return field?.deferred
     ? 'deferred'
