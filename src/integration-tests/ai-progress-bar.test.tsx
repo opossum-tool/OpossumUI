@@ -48,13 +48,19 @@ async function renderAiProject(selectAiBar = true) {
           id: 'b',
           criticality: 0,
           packageName: 'Pending B',
-          aiAttributes: { deferredFields: {}, humanModified: false },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'Pending B' } },
+          },
         },
         c: {
           id: 'c',
           criticality: 0,
           packageName: 'Modified deferred',
-          aiAttributes: { deferredFields: {}, humanModified: true },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'original' } },
+          },
         },
         d: {
           id: 'd',
@@ -66,7 +72,7 @@ async function renderAiProject(selectAiBar = true) {
           id: 'e',
           criticality: 0,
           packageName: 'Modified AI output',
-          aiAttributes: { humanModified: true },
+          aiAttributes: { fields: { packageName: { value: 'original' } } },
         },
       },
       resourcesToManualAttributions: {
@@ -161,7 +167,7 @@ test('shows four states, selects exact pending attributions, and updates after a
   await expectFormFieldValues({ name: 'Pending A' });
   await clickProgressBar();
   await expectFormFieldValues({ name: 'Pending B' });
-  fillFormField('comment', 'Human input');
+  fillFormField('name', 'Pending B edited');
   await saveChangesInAttributionColumn();
   await expectAiTooltip({ deferredModified: 2, deferredUnmodified: 1 });
   await clickProgressBar();

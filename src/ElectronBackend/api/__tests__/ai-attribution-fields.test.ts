@@ -99,6 +99,7 @@ describe('AI attribution fields', () => {
     expect(rows).toContainEqual({
       attribution_uuid: 'source',
       field_name: 'copyright',
+      modified: 0,
       value: null,
       deferred: 1,
       reason: 'No confirmed holder',
@@ -108,6 +109,7 @@ describe('AI attribution fields', () => {
     expect(rows).toContainEqual({
       attribution_uuid: 'source',
       field_name: 'licenseName',
+      modified: 1,
       value: 'MIT',
       deferred: 0,
       reason: '',
@@ -115,7 +117,10 @@ describe('AI attribution fields', () => {
       additional_data: '{}',
     });
     const { result } = await getSaveFileArgs();
-    expect(result.manualAttributions.source.aiAttributes).toEqual(metadata);
+    expect(result.manualAttributions.source.aiAttributes).toEqual({
+      ...metadata,
+      humanModified: true,
+    });
     expect(result.manualAttributions.source.packageName).toBe('Human name');
 
     await getDb()
@@ -142,7 +147,10 @@ describe('AI attribution fields', () => {
       await getDb().selectFrom('attribution_ai_field').selectAll().execute(),
     ).toEqual([]);
     const { result } = await getSaveFileArgs();
-    expect(result.manualAttributions.source.aiAttributes).toEqual(metadata);
+    expect(result.manualAttributions.source.aiAttributes).toEqual({
+      ...metadata,
+      humanModified: false,
+    });
     const { result: details } = await queries.getAttributionData({
       attributionUuid: 'source',
     });
@@ -178,7 +186,10 @@ describe('AI attribution fields', () => {
       await initializeAiAttributionFixture({
         resourcePaths: ['/source'],
         attributions: {
-          source: attributionFixture('source', { aiAttributes: metadata }),
+          source: attributionFixture('source', {
+            licenseName: 'MIT',
+            aiAttributes: metadata,
+          }),
         },
         resourceLinks: { '/source': ['source'] },
       });
@@ -201,7 +212,9 @@ describe('AI attribution fields', () => {
       resourceLinks: { '/source': ['source'] },
     });
     const { result } = await getSaveFileArgs();
-    expect(result.manualAttributions.source.aiAttributes).toEqual({});
+    expect(result.manualAttributions.source.aiAttributes).toEqual({
+      humanModified: false,
+    });
   });
 
   it.each([

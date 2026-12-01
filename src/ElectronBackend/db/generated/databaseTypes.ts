@@ -81,10 +81,6 @@ export interface AttributionAi {
    * Opaque deferredFields JSON object; NULL means the property was absent
    */
   deferred_fields: string | null;
-  /**
-   * Whether a person has changed this AI attribution; NULL means the flag was absent
-   */
-  human_modified: number | null;
 }
 
 /**
@@ -102,6 +98,10 @@ export interface AttributionAiField {
    */
   details: string | null;
   field_name: string;
+  /**
+   * Derived comparison of the current attribution field with its original AI value
+   */
+  modified: Generated<number>;
   /**
    * Plain-text explanation, including the deferral reason
    */
