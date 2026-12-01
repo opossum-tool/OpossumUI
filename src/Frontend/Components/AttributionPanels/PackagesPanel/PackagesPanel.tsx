@@ -74,6 +74,7 @@ import {
   ButtonGroup,
   getTabIndicatorStyle,
   Panel,
+  SelectAllCheckboxContainer,
   Tab,
   Tabs,
   TABS_CONTAINER_HEIGHT,
@@ -968,38 +969,42 @@ export const PackagesPanel = ({
           },
         }}
       >
-        <Checkbox
-          disabled={!activeRelationCount?.editableCount || pickerMode.isActive}
-          checked={areAllAttributionsSelected}
-          indeterminate={
-            !areAllAttributionsSelected &&
-            !!bulkSelection &&
-            (bulkSelection.mode === 'allMatching'
-              ? bulkSelection.excludedAttributionUuids.length > 0
-              : bulkSelection.attributionUuids.length > 0)
-          }
-          aria-label={'select all'}
-          onChange={() => {
-            if (areAllAttributionsSelected) {
-              clearBulkSelection();
-              return;
+        <SelectAllCheckboxContainer>
+          <Checkbox
+            disabled={
+              !activeRelationCount?.editableCount || pickerMode.isActive
             }
-            if (bulkSelection?.mode === 'allMatching') {
-              setBulkSelection({
-                ...bulkSelection,
-                excludedAttributionUuids: [],
-              });
-              return;
+            checked={areAllAttributionsSelected}
+            indeterminate={
+              !areAllAttributionsSelected &&
+              !!bulkSelection &&
+              (bulkSelection.mode === 'allMatching'
+                ? bulkSelection.excludedAttributionUuids.length > 0
+                : bulkSelection.attributionUuids.length > 0)
             }
-            if (activeSelectableAttributionIds) {
-              setBulkSelection({
-                mode: 'allMatching',
-                query: selectionQuery,
-                excludedAttributionUuids: [],
-              });
-            }
-          }}
-        />
+            aria-label={'select all'}
+            onChange={() => {
+              if (areAllAttributionsSelected) {
+                clearBulkSelection();
+                return;
+              }
+              if (bulkSelection?.mode === 'allMatching') {
+                setBulkSelection({
+                  ...bulkSelection,
+                  excludedAttributionUuids: [],
+                });
+                return;
+              }
+              if (activeSelectableAttributionIds) {
+                setBulkSelection({
+                  mode: 'allMatching',
+                  query: selectionQuery,
+                  excludedAttributionUuids: [],
+                });
+              }
+            }}
+          />
+        </SelectAllCheckboxContainer>
       </MuiTooltip>
     );
   }

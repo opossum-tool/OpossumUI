@@ -10,6 +10,11 @@ import type { CSSProperties } from 'react';
 
 import { borderThin, OpossumColors, TRANSITION } from '../../../shared-styles';
 import { PanelControlBar } from '../../PanelControlBar/panel-control-bar';
+import {
+  SELECTION_COLUMN_LEFT_INSET,
+  SELECTION_COLUMN_WIDTH,
+  selectionControlCentering,
+} from '../../selection-column.style';
 
 export const ALERT_CONTAINER_HEIGHT = 24;
 export const TABS_CONTAINER_HEIGHT = 30;
@@ -44,7 +49,15 @@ export const ActionBar = styled(MuiBox)(({ theme }) => ({
   gridTemplateColumns: 'auto 1fr auto',
   gap: theme.spacing(1),
   padding: theme.spacing(1),
+  // Anchors the select-all checkbox in the shared selection column.
+  paddingLeft: theme.spacing(SELECTION_COLUMN_LEFT_INSET),
 }));
+
+// Centers the select-all checkbox in the shared selection column.
+export const SelectAllCheckboxContainer = styled(MuiBox)({
+  ...selectionControlCentering,
+  width: SELECTION_COLUMN_WIDTH,
+});
 
 export const ButtonGroup = styled(MuiBox)(({ theme }) => ({
   display: 'flex',

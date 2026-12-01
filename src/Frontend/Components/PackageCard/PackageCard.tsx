@@ -4,10 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import MuiBox from '@mui/material/Box';
 import MuiChip from '@mui/material/Chip';
-import type { Theme } from '@mui/material/styles';
 import MuiTooltip from '@mui/material/Tooltip';
 import MuiTypography from '@mui/material/Typography';
-import type { SxProps } from '@mui/system';
 import { memo, useEffect, useMemo, useRef } from 'react';
 
 import type {
@@ -16,31 +14,14 @@ import type {
   PackageInfo,
 } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
-import {
-  baseIconSize,
-  occurrenceChipMinWidth,
-  OpossumColors,
-  readonlyStyle,
-  Sizing,
-} from '../../shared-styles';
+import { readonlyStyle } from '../../shared-styles';
 import { useUserSettings } from '../../state/variables/use-user-setting';
 import { getCardLabels } from '../../util/get-card-labels';
 import { maybePluralize } from '../../util/maybe-pluralize';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { ReadonlyIcon } from '../Icons/Icons';
+import { classes, densityStyles } from './PackageCard.style';
 import { getRightIcons } from './PackageCard.util';
-
-const PACKAGE_CARD_HEIGHT = 40;
-const COMFORTABLE_PACKAGE_CARD_HEIGHT = 56;
-
-const densityStyles = {
-  compact: { height: PACKAGE_CARD_HEIGHT, px: Sizing.Tiny, py: 0 },
-  comfortable: {
-    height: COMFORTABLE_PACKAGE_CARD_HEIGHT,
-    px: Sizing.MediumPad,
-    py: Sizing.SmallGap,
-  },
-};
 
 export type PackageCardDensity = keyof typeof densityStyles;
 
@@ -52,111 +33,6 @@ export function getPackageCardListItemHeight(
 
 // package card + divider
 export const PACKAGE_CARD_LIST_ITEM_HEIGHT = getPackageCardListItemHeight();
-
-const hoveredSelectedBackgroundColor = OpossumColors.middleBlue;
-const hoveredBackgroundColor = OpossumColors.lightestBlueOnHover;
-const pickerSourceBackgroundColor = OpossumColors.almostWhiteBlue;
-const hoveredPickerSourceBackgroundColor = OpossumColors.lightestBlue;
-
-const classes = {
-  root: {
-    flex: 1,
-    display: 'flex',
-    alignItems: 'center',
-    boxSizing: 'border-box',
-    gap: 1,
-    '&:focus': {
-      background: hoveredBackgroundColor,
-      outline: 'none',
-    },
-  },
-  innerRoot: {
-    flex: 1,
-    display: 'flex',
-    alignItems: 'center',
-    height: PACKAGE_CARD_HEIGHT,
-    overflow: 'hidden',
-    gap: 2,
-  },
-  selectionControl: {
-    alignSelf: 'stretch',
-    aspectRatio: '1',
-    display: 'grid',
-    placeItems: 'center',
-    flexShrink: 0,
-  },
-  hover: {
-    '&:hover': {
-      cursor: 'pointer',
-      background: hoveredBackgroundColor,
-    },
-  },
-  selected: {
-    background: OpossumColors.middleBlue,
-    '&:hover': {
-      background: hoveredSelectedBackgroundColor,
-    },
-    '&:focus': {
-      background: hoveredSelectedBackgroundColor,
-      outline: 'none',
-    },
-  },
-  pickerSource: {
-    background: pickerSourceBackgroundColor,
-    boxShadow: (theme: Theme) =>
-      `inset ${theme.spacing(1)} 0 0 ${OpossumColors.green}`,
-    '&:hover': {
-      background: hoveredPickerSourceBackgroundColor,
-    },
-    '&:focus': {
-      background: hoveredPickerSourceBackgroundColor,
-      outline: 'none',
-    },
-  },
-  resolved: {
-    opacity: 0.5,
-    backgroundColor: 'white',
-  },
-  iconColumn: {
-    display: 'grid',
-    gridTemplateRows: '1fr 1fr',
-    gridAutoFlow: 'column',
-    direction: 'rtl',
-  },
-  comfortableIconColumn: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyItems: 'center',
-    gridAutoColumns: baseIconSize,
-    columnGap: Sizing.Tiny,
-    flexShrink: 0,
-    '& > .MuiSvgIcon-root': {
-      padding: 0,
-      margin: 0,
-    },
-  },
-  occurrenceChip: {
-    minWidth: occurrenceChipMinWidth,
-    userSelect: 'none',
-  },
-  textLines: {
-    flex: 1,
-    overflow: 'hidden',
-  },
-  textLine: {
-    userSelect: 'none',
-    textOverflow: 'ellipsis',
-    overflow: 'hidden',
-    whiteSpace: 'nowrap',
-  },
-  title: {
-    fontSize: (theme: Theme) => theme.typography.body2.fontSize,
-  },
-  caption: {
-    fontSize: (theme: Theme) => theme.typography.body3.fontSize,
-    color: OpossumColors.darkGrey,
-  },
-} satisfies SxProps<Theme>;
 
 export interface PackageCardConfig {
   aiStatus?: AiAttributionStatus;
