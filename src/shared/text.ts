@@ -196,6 +196,7 @@ export const text = {
     moreActions: 'More actions',
   },
   aiReviewView: {
+    aiGenerated: 'AI',
     expandField: (field: string) => `Expand ${field}`,
     collapseField: (field: string) => `Collapse ${field}`,
     state: 'State',

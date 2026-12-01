@@ -141,7 +141,7 @@ export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
           <MuiTypography component="h2" variant="subtitle2">
             {text.attributionForm.comment}
           </MuiTypography>
-          <AiReviewStateChip />
+          <AiReviewStateChip state="aiGenerated" />
         </MuiStack>
         <MuiBox sx={{ p: 2 }}>
           <MuiBox
