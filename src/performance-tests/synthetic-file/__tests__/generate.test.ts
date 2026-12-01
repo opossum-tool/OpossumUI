@@ -163,6 +163,12 @@ describe('synthetic performance file generator', () => {
     ).toBe(true);
     expect(aiAttributions.every(({ preSelected }) => !preSelected)).toBe(true);
     expect(
+      aiAttributions.every(
+        ({ firstParty, aiAttributes }) =>
+          aiAttributes?.fields?.firstParty?.value === Boolean(firstParty),
+      ),
+    ).toBe(true);
+    expect(
       Object.values(output.manualAttributions).some(
         ({ preSelected }) => preSelected,
       ),
@@ -174,7 +180,7 @@ describe('synthetic performance file generator', () => {
     const fieldData = fields.map(([, field]) =>
       typeof field === 'object' && field !== null
         ? (field as {
-            value?: string;
+            value?: string | boolean;
             deferred?: boolean;
             reason?: string;
             details?: string;

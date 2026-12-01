@@ -356,6 +356,74 @@ describe('AI review form rendering', () => {
 });
 
 describe('AI review field editing', () => {
+  it.each([
+    { original: false, deferred: false },
+    { original: false, deferred: true },
+    { original: true, deferred: false },
+    { original: true, deferred: true },
+  ])(
+    'tracks attribution-type toggles and reversions, original=$original, deferred=$deferred',
+    async ({ original, deferred }) => {
+      const packageInfo = faker.opossum.packageInfo({ firstParty: original });
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields: {
+                firstParty: {
+                  value: original,
+                  deferred,
+                  reason: 'AI attribution-type decision',
+                },
+              },
+            },
+          },
+        },
+      });
+      await renderBody(packageInfo, { data });
+      await screen.findByText('AI attribution-type decision');
+      const row = within(
+        screen.getByRole('row', {
+          name: (name) => name.includes(text.attributionForm.attributionType),
+        }),
+      );
+      const stateCell = within(row.getAllByRole('cell')[1]);
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      await userEvent.click(
+        row.getByRole('button', {
+          name: original
+            ? text.filters.thirdParty
+            : text.packageLists.firstParty,
+        }),
+      );
+      expect(
+        stateCell.getByText(
+          deferred ? text.auditingOptions.deferred : text.aiReviewView.modified,
+        ),
+      ).toBeVisible();
+      expect(stateCell.getByLabelText('Human-modified AI icon')).toBeVisible();
+      await userEvent.click(
+        row.getByRole('button', {
+          name: original
+            ? text.packageLists.firstParty
+            : text.filters.thirdParty,
+        }),
+      );
+      expect(
+        stateCell.getByText(
+          deferred
+            ? text.auditingOptions.deferred
+            : text.aiReviewView.aiGenerated,
+        ),
+      ).toBeVisible();
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      expect(
+        stateCell.queryByLabelText('Human-modified AI icon'),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it.each([false, true])(
     'updates a single chip while editing and reverting, deferred=%s',
     async (deferred) => {

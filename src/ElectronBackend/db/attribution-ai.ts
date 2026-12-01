@@ -19,6 +19,7 @@ import type { AttributionContent } from '../../shared/attribution-comparison';
 import type {
   AiAttributes,
   AiFieldKey,
+  AiFieldValue,
   PackageInfo,
 } from '../../shared/shared-types';
 import {
@@ -28,6 +29,18 @@ import {
 } from './attributionData';
 import type { Attribution, DB } from './generated/databaseTypes';
 import { jsonArraySelection } from './json-array-selection';
+
+/** Boolean originals share the text value column but keep their JSON type at the API boundary. */
+export function aiFieldValueFromRow(row: {
+  field_name: string;
+  value: string | null;
+}): AiFieldValue | undefined {
+  return row.value === null
+    ? undefined
+    : row.field_name === 'firstParty'
+      ? row.value === 'true'
+      : row.value;
+}
 
 export async function getAiFieldsByAttribution(
   db: Kysely<DB>,
@@ -45,7 +58,7 @@ export async function getAiFieldsByAttribution(
     const attributionFields = fields.get(row.attribution_uuid) ?? {};
     attributionFields[row.field_name as AiFieldKey] = {
       ...(JSON.parse(row.additional_data) as Record<string, unknown>),
-      ...(row.value === null ? {} : { value: row.value }),
+      ...(row.value === null ? {} : { value: aiFieldValueFromRow(row) }),
       ...(row.reason === null ? {} : { reason: row.reason }),
       ...(row.details === null ? {} : { details: row.details }),
       ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
@@ -261,7 +274,7 @@ export async function updateAttributionAiModified(
       isAiAttributionFieldModified(
         content,
         field.field_name as AiFieldKey,
-        field.value ?? undefined,
+        aiFieldValueFromRow(field),
       ),
     );
     if (modified !== field.modified) {

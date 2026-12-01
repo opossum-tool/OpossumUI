@@ -3,7 +3,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { THIRD_PARTY_KEYS } from './attribution-comparison';
-import type { AiFieldKey, CommonPackageInfo } from './shared-types';
+import type {
+  AiFieldKey,
+  AiFieldValue,
+  CommonPackageInfo,
+} from './shared-types';
 
 export const AI_REVIEW_FILTERS = [
   'all',
@@ -17,19 +21,22 @@ export type AiReviewFilter = (typeof AI_REVIEW_FILTERS)[number];
 
 export type AiReviewCounts = Record<AiReviewFilter, number>;
 
-/** Missing originals are unknown; a known empty original is comparable. */
+/** Missing originals are unknown. Missing current values mean empty text or third-party. */
 export function isAiFieldModified(
-  current: string | undefined,
-  original: string | undefined,
+  current: AiFieldValue | undefined,
+  original: AiFieldValue | undefined,
 ): boolean {
-  return original !== undefined && (current ?? '') !== original;
+  return (
+    original !== undefined &&
+    (current ?? (typeof original === 'boolean' ? false : '')) !== original
+  );
 }
 
 /** Legal fields are not applicable to first-party attributions. */
 export function isAiAttributionFieldModified(
-  content: Pick<CommonPackageInfo, AiFieldKey | 'firstParty'>,
+  content: Pick<CommonPackageInfo, AiFieldKey>,
   fieldName: AiFieldKey,
-  original: string | undefined,
+  original: AiFieldValue | undefined,
 ): boolean {
   return (
     !(content.firstParty && THIRD_PARTY_KEYS.includes(fieldName)) &&

@@ -61,9 +61,12 @@ describe('AI attribution fields', () => {
     ).resolves.toEqual({ result: {} });
   });
 
-  it('stores all seven fields in queryable columns and round-trips optional and unknown properties', async () => {
+  it('stores all AI fields in queryable columns and round-trips optional and unknown properties', async () => {
     const fields = Object.fromEntries(
-      AI_FIELD_KEYS.map((key) => [key, { value: `AI ${key}` }]),
+      AI_FIELD_KEYS.map((key) => [
+        key,
+        { value: key === 'firstParty' ? false : `AI ${key}` },
+      ]),
     );
     const metadata: AiAttributes = {
       fields: {
@@ -95,7 +98,7 @@ describe('AI attribution fields', () => {
       .selectFrom('attribution_ai_field')
       .selectAll()
       .execute();
-    expect(rows).toHaveLength(7);
+    expect(rows).toHaveLength(AI_FIELD_KEYS.length);
     expect(rows).toContainEqual({
       attribution_uuid: 'source',
       field_name: 'copyright',

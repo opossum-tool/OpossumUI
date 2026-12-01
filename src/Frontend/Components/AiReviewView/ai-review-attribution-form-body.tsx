@@ -93,9 +93,7 @@ function ReviewSection({
                 key={field.key}
                 field={field}
                 sectionId={sectionId}
-                aiField={
-                  field.key === 'firstParty' ? undefined : aiFields?.[field.key]
-                }
+                aiField={aiFields?.[field.key]}
                 {...formProps}
               />
             ))}
