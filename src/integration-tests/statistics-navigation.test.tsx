@@ -595,6 +595,7 @@ describe('statistics navigation', () => {
       data: aiNavigationData,
     });
     await applyPanelFilter(ATTRIBUTIONS_PANEL, 'needsFollowUp');
+    await fillPanelSearch('attributions-panel-header', 'old search');
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
       [],

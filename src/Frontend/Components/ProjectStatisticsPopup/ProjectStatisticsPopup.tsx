@@ -45,11 +45,7 @@ import {
 const criticalityLabels: Record<number, string> = CRITICALITY_LABEL;
 const criticalityColors: Record<number, string> = criticalityColor;
 
-// Statistics categories whose semantics the attribution filters can express
-// exactly offer quickfilters. The AI filters (aiDeferred, aiGenerated,
-// aiHumanModified) are positive and AND-combined, so only the deferred,
-// human-modified state has an exact match; the other states would need
-// negations.
+// Other AI states require negated filters, which aren't supported.
 const AI_ATTRIBUTION_QUICKFILTERS: Partial<
   Record<AiAttributionStateName, Array<AttributionFilterKey>>
 > = {

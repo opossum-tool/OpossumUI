@@ -183,9 +183,6 @@ describe('project statistics', () => {
       }
       return tooltipTexts;
     };
-
-    // The deferredModified row offers a quickfilter, so its tooltip ends
-    // with the action description.
     const deferredModifiedSuffix = text.projectStatisticsPopup.actions.clickTo(
       text.projectStatisticsPopup.actions.attributions,
     );
