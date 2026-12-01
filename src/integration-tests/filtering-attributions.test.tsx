@@ -479,7 +479,7 @@ describe('filtering attributions', () => {
     });
     const [humanModifiedId, humanModifiedAttribution] =
       faker.opossum.rawAttribution({
-        aiAttributes: { humanModified: true },
+        aiAttributes: { fields: { packageName: { value: 'original' } } },
       });
     const [plainAiId, plainAiAttribution] = faker.opossum.rawAttribution({
       aiAttributes: { model: 'some-model' },
@@ -540,10 +540,13 @@ describe('filtering attributions', () => {
   it('filters AI human-modified attributions in audit view', async () => {
     const [modifiedDeferredId, modifiedDeferredAttribution] =
       faker.opossum.rawAttribution({
-        aiAttributes: { deferredFields: {}, humanModified: true },
+        aiAttributes: {
+          deferredFields: {},
+          fields: { packageName: { value: 'original' } },
+        },
       });
     const [modifiedId, modifiedAttribution] = faker.opossum.rawAttribution({
-      aiAttributes: { humanModified: true },
+      aiAttributes: { fields: { packageName: { value: 'original' } } },
     });
     const [unmodifiedId, unmodifiedAttribution] = faker.opossum.rawAttribution({
       aiAttributes: { humanModified: false },
@@ -606,7 +609,7 @@ describe('filtering attributions', () => {
     });
     const [humanModifiedId, humanModifiedAttribution] =
       faker.opossum.rawAttribution({
-        aiAttributes: { humanModified: true },
+        aiAttributes: { fields: { packageName: { value: 'original' } } },
       });
     const [plainAiId, plainAiAttribution] = faker.opossum.rawAttribution({
       aiAttributes: { model: 'some-model' },
@@ -668,7 +671,11 @@ describe('filtering attributions', () => {
 
   it('updates AI filter counts after an AI attribution is human-modified', async () => {
     const [deferredId, deferredAttribution] = faker.opossum.rawAttribution({
-      aiAttributes: { deferredFields: { copyright: true } },
+      packageName: 'original',
+      aiAttributes: {
+        deferredFields: { copyright: true },
+        fields: { packageName: { value: 'original' } },
+      },
     });
     const [plainId, plainAttribution] = faker.opossum.rawAttribution();
 
@@ -702,7 +709,7 @@ describe('filtering attributions', () => {
     await expectAiFilterMenuCounts('0');
 
     await clickPackageCard(ATTRIBUTIONS_PANEL, deferredAttribution);
-    fillFormField('comment', 'Human-edited comment');
+    fillFormField('name', 'Human-edited package');
     await saveChangesInAttributionColumn();
 
     await expectAiFilterMenuCounts('1');

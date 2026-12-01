@@ -14,3 +14,11 @@ export const AI_REVIEW_FILTERS = [
 export type AiReviewFilter = (typeof AI_REVIEW_FILTERS)[number];
 
 export type AiReviewCounts = Record<AiReviewFilter, number>;
+
+/** Missing originals are unknown; a known empty original is comparable. */
+export function isAiFieldModified(
+  current: string | undefined,
+  original: string | undefined,
+): boolean {
+  return original !== undefined && (current ?? '') !== original;
+}

@@ -92,13 +92,19 @@ describe('project statistics', () => {
   const [deferredId, deferredPackageInfo] = faker.opossum.rawAttribution({
     criticality: RawCriticality[Criticality.Medium],
     packageName: 'AI deferred',
-    aiAttributes: { deferredFields: {} },
+    aiAttributes: {
+      deferredFields: {},
+      fields: { packageName: { value: 'AI deferred' } },
+    },
   });
   const [deferredModifiedId, deferredModifiedPackageInfo] =
     faker.opossum.rawAttribution({
       criticality: RawCriticality[Criticality.Medium],
       packageName: 'AI deferred modified',
-      aiAttributes: { deferredFields: {}, humanModified: true },
+      aiAttributes: {
+        deferredFields: {},
+        fields: { packageName: { value: 'original' } },
+      },
     });
   const [aiOutputId, aiOutputPackageInfo] = faker.opossum.rawAttribution({
     criticality: RawCriticality[Criticality.Medium],
@@ -109,7 +115,7 @@ describe('project statistics', () => {
     faker.opossum.rawAttribution({
       criticality: RawCriticality[Criticality.Medium],
       packageName: 'AI output modified',
-      aiAttributes: { humanModified: true },
+      aiAttributes: { fields: { packageName: { value: 'original' } } },
     });
   const [ordinaryId, ordinaryPackageInfo] = faker.opossum.rawAttribution({
     criticality: RawCriticality[Criticality.Medium],
@@ -212,7 +218,7 @@ describe('project statistics', () => {
 
     await gotoResource(aiResourceName);
     await clickPackageCard(ATTRIBUTIONS_PANEL, deferredPackageInfo);
-    fillFormField('comment', 'Human input');
+    fillFormField('name', 'AI deferred edited');
     await saveChangesInAttributionColumn();
 
     await openProjectStatisticsPopup(sendToChannel);

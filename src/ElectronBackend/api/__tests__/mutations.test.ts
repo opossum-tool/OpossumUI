@@ -387,13 +387,16 @@ describe('attribution resource access', () => {
       limit: 200,
     });
 
-    expect(result.attributions.ai.aiStatus).toEqual({ deferred: false });
+    expect(result.attributions.ai.aiStatus).toEqual({
+      deferred: false,
+      humanModified: false,
+    });
   });
 
   it.each([
     {
       name: 'human-modified AI attribution',
-      aiAttributes: { humanModified: true },
+      aiAttributes: { fields: { packageName: { value: 'original' } } },
       expected: { humanModified: true, deferred: false },
     },
     {
@@ -425,7 +428,10 @@ describe('attribution resource access', () => {
     },
     {
       name: 'human-modified attribution with deferred fields',
-      aiAttributes: { humanModified: true, deferredFields: {} },
+      aiAttributes: {
+        fields: { packageName: { value: 'original' } },
+        deferredFields: {},
+      },
       expected: { humanModified: true, deferred: true },
     },
     {
@@ -471,7 +477,9 @@ describe('attribution resource access', () => {
       batch.result.attribution,
       relatedBatch.result.attribution,
     ]) {
-      expect(result.aiStatus).toEqual(expected);
+      expect(result.aiStatus).toEqual(
+        expected ? { humanModified: false, ...expected } : undefined,
+      );
       expect(result).not.toHaveProperty('aiAttributes');
       expect(Object.hasOwn(result, 'aiStatus')).toBe(expected !== undefined);
     }
@@ -497,7 +505,10 @@ describe('attribution resource access', () => {
     const { result } = await queries.getAttributionData({
       attributionUuid: 'ai',
     });
-    expect(result.packageInfo.aiStatus).toStrictEqual({ deferred: false });
+    expect(result.packageInfo.aiStatus).toStrictEqual({
+      deferred: false,
+      humanModified: false,
+    });
 
     await mutations.updateOrMatchAttributions({
       attributions: {
@@ -515,12 +526,11 @@ describe('attribution resource access', () => {
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select(['additional_data', 'human_modified'])
+        .select('additional_data')
         .where('attribution_uuid', '=', 'ai')
         .executeTakeFirstOrThrow(),
     ).resolves.toEqual({
       additional_data: '{"opaque":{"nested":true}}',
-      human_modified: 1,
     });
   });
 
@@ -620,10 +630,10 @@ describe('attribution resource access', () => {
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select('human_modified')
+        .select('attribution_uuid')
         .where('attribution_uuid', '=', 'shared')
         .executeTakeFirstOrThrow(),
-    ).resolves.toEqual({ human_modified: null });
+    ).resolves.toEqual({ attribution_uuid: 'shared' });
   });
 
   it('does not reuse AI metadata when matching an ordinary external signal', async () => {
@@ -737,14 +747,14 @@ describe('attribution resource access', () => {
       'aiAttributes',
       {
         nested: { first: 2, second: [true, 'value'] },
-        humanModified: true,
+        humanModified: false,
       },
     );
     expect(saveFileArgs.manualAttributions.candidateB).toHaveProperty(
       'aiAttributes',
       {
         nested: { second: [true, 'value'], first: 1 },
-        humanModified: true,
+        humanModified: false,
       },
     );
   });
@@ -818,7 +828,9 @@ describe('attribution resource access', () => {
         metadata: savedAttribution.aiAttributes,
       }).toEqual({
         hasMetadata: sourceMetadata !== undefined,
-        metadata: sourceMetadata,
+        metadata: sourceMetadata
+          ? { ...sourceMetadata, humanModified: false }
+          : undefined,
       });
       const savedSource = saveFileArgs.manualAttributions[
         'source'
@@ -828,7 +840,9 @@ describe('attribution resource access', () => {
         metadata: savedSource.aiAttributes,
       }).toEqual({
         hasMetadata: sourceMetadata !== undefined,
-        metadata: sourceMetadata,
+        metadata: sourceMetadata
+          ? { ...sourceMetadata, humanModified: false }
+          : undefined,
       });
     },
   );
@@ -920,11 +934,11 @@ describe('attribution resource access', () => {
       );
       expect(saveFileArgs.manualAttributions.targetA).toHaveProperty(
         'aiAttributes',
-        { origin: 'A', humanModified: true },
+        { origin: 'A', humanModified: false },
       );
       expect(saveFileArgs.manualAttributions.targetB).toHaveProperty(
         'aiAttributes',
-        { origin: 'B', humanModified: true },
+        { origin: 'B', humanModified: false },
       );
     },
   );
@@ -960,7 +974,7 @@ describe('attribution resource access', () => {
     expect(saveFileArgs.manualAttributions.target.packageName).toBe('after');
     expect(saveFileArgs.manualAttributions.source).toHaveProperty(
       'aiAttributes',
-      { origin: 'source', humanModified: true },
+      { origin: 'source', humanModified: false },
     );
     expect(saveFileArgs.resourcesToAttributions['/source']).toEqual(['source']);
     expect(saveFileArgs.resourcesToAttributions['/source-also']).toEqual([
@@ -1009,11 +1023,11 @@ describe('attribution resource access', () => {
     expect(saveFileArgs.manualAttributions.target.packageName).toBe('after');
     expect(saveFileArgs.manualAttributions[editedUuid]).toHaveProperty(
       'aiAttributes',
-      { origin: { nested: ['source'] }, humanModified: true },
+      { origin: { nested: ['source'] }, humanModified: false },
     );
     expect(saveFileArgs.manualAttributions.target).toHaveProperty(
       'aiAttributes',
-      { origin: { nested: ['target'] } },
+      { origin: { nested: ['target'] }, humanModified: false },
     );
     expect(saveFileArgs.resourcesToAttributions['/source']).toEqual([
       editedUuid,
@@ -1060,7 +1074,7 @@ describe('attribution resource access', () => {
     expect(saveFileArgs.manualAttributions.source).toBeUndefined();
     expect(saveFileArgs.manualAttributions.target).toHaveProperty(
       'aiAttributes',
-      { nested: { second: true, first: 1 }, humanModified: true },
+      { nested: { second: true, first: 1 }, humanModified: false },
     );
   });
 });
@@ -1259,20 +1273,19 @@ describe('mixed attribution mutations', () => {
     expect(
       await getDb()
         .selectFrom('attribution_ai')
-        .select(['additional_data', 'human_modified'])
+        .select('additional_data')
         .where('attribution_uuid', '=', writableUuids[0])
         .executeTakeFirstOrThrow(),
     ).toEqual({
       additional_data: '{"origin":{"nested":[1,true]}}',
-      human_modified: 1,
     });
     expect(
       await getDb()
         .selectFrom('attribution_ai')
-        .select('human_modified')
+        .select('attribution_uuid')
         .where('attribution_uuid', '=', 'shared')
         .executeTakeFirstOrThrow(),
-    ).toEqual({ human_modified: null });
+    ).toEqual({ attribution_uuid: 'shared' });
   });
 
   it('returns the writable clone UUID after updating a mixed attribution', async () => {
@@ -1350,7 +1363,6 @@ describe('mixed attribution mutations', () => {
       .values({
         attribution_uuid: 'shared',
         additional_data: '{}',
-        human_modified: 0,
       })
       .execute();
 
@@ -1380,10 +1392,10 @@ describe('mixed attribution mutations', () => {
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select('human_modified')
+        .select('attribution_uuid')
         .where('attribution_uuid', '=', 'shared')
         .executeTakeFirstOrThrow(),
-    ).resolves.toEqual({ human_modified: 0 });
+    ).resolves.toEqual({ attribution_uuid: 'shared' });
   });
 
   it('clones a mixed attribution before replacing its writable partition', async () => {
@@ -1394,12 +1406,10 @@ describe('mixed attribution mutations', () => {
         {
           attribution_uuid: 'shared',
           additional_data: '{}',
-          human_modified: 0,
         },
         {
           attribution_uuid: 'replacement',
           additional_data: '{}',
-          human_modified: 0,
         },
       ])
       .execute();
@@ -1429,17 +1439,17 @@ describe('mixed attribution mutations', () => {
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select('human_modified')
+        .select('attribution_uuid')
         .where('attribution_uuid', '=', 'replacement')
         .executeTakeFirstOrThrow(),
-    ).resolves.toEqual({ human_modified: 0 });
+    ).resolves.toEqual({ attribution_uuid: 'replacement' });
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select('human_modified')
+        .select('attribution_uuid')
         .where('attribution_uuid', '=', 'shared')
         .executeTakeFirstOrThrow(),
-    ).resolves.toEqual({ human_modified: 0 });
+    ).resolves.toEqual({ attribution_uuid: 'shared' });
   });
 
   it.each([
@@ -1580,11 +1590,11 @@ describe('mixed attribution mutations', () => {
     );
     expect(saveFileArgs.manualAttributions[writableUuid]).toHaveProperty(
       'aiAttributes',
-      { origin: { value: 'source' }, humanModified: true },
+      { origin: { value: 'source' }, humanModified: false },
     );
     expect(saveFileArgs.manualAttributions.replacement).toHaveProperty(
       'aiAttributes',
-      { origin: { value: 'target' } },
+      { origin: { value: 'target' }, humanModified: false },
     );
   });
 });

@@ -31,10 +31,17 @@ async function initializeAiData() {
         c: {
           id: 'c',
           criticality: 0,
-          aiAttributes: { deferredFields: {}, humanModified: true },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'original' } },
+          },
         },
         d: { id: 'd', criticality: 0, aiAttributes: {} },
-        e: { id: 'e', criticality: 0, aiAttributes: { humanModified: true } },
+        e: {
+          id: 'e',
+          criticality: 0,
+          aiAttributes: { fields: { packageName: { value: 'original' } } },
+        },
         f: { id: 'f', criticality: 0, aiAttributes: { deferredFields: {} } },
         readonly: {
           id: 'readonly',
@@ -181,7 +188,10 @@ test('finds the first writable link of a widely linked pending attribution and s
         modified: {
           id: 'modified',
           criticality: 0,
-          aiAttributes: { deferredFields: {}, humanModified: true },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'original' } },
+          },
         },
         nonDeferred: { id: 'nonDeferred', criticality: 0, aiAttributes: {} },
       },

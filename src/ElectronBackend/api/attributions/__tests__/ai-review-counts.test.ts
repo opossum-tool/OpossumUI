@@ -38,7 +38,7 @@ beforeEach(async () => {
         followUp: true,
         aiAttributes: {
           deferredFields: { licenseName: {} },
-          humanModified: true,
+          fields: { packageName: { value: 'original' } },
         },
       }),
       followUp: attributionFixture('followUp', {
@@ -48,7 +48,7 @@ beforeEach(async () => {
       }),
       modified: attributionFixture('modified', {
         packageName: 'AI modified',
-        aiAttributes: { humanModified: true },
+        aiAttributes: { fields: { packageName: { value: 'original' } } },
       }),
       readonly: attributionFixture('readonly', {
         packageName: 'AI readonly',

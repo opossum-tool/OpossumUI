@@ -5,463 +5,181 @@
 import { sql } from 'kysely';
 
 import { getDb } from '../../db/db';
-import { AttributionResourceAccess } from '../../types/types';
 import { getSaveFileArgs } from '../getSaveFileArgs';
 import { mutations } from '../mutations';
 import {
   attributionFixture,
   initializeAiAttributionFixture,
   linkedAttributionIds,
-  readAiMetadata,
-  resourceAccessOf,
 } from './ai-attribution-test-helpers';
-
-const flagMatrixCases: Array<{
-  sourceFlag: boolean | undefined;
-  targetFlag: boolean | undefined;
-  resultingFlag: boolean | undefined;
-}> = [
-  { sourceFlag: undefined, targetFlag: undefined, resultingFlag: undefined },
-  { sourceFlag: undefined, targetFlag: false, resultingFlag: undefined },
-  { sourceFlag: undefined, targetFlag: true, resultingFlag: undefined },
-  { sourceFlag: false, targetFlag: undefined, resultingFlag: undefined },
-  {
-    sourceFlag: false,
-    targetFlag: false,
-    resultingFlag: false,
-  },
-  {
-    sourceFlag: false,
-    targetFlag: true,
-    resultingFlag: false,
-  },
-  { sourceFlag: true, targetFlag: undefined, resultingFlag: undefined },
-  {
-    sourceFlag: true,
-    targetFlag: false,
-    resultingFlag: false,
-  },
-  {
-    sourceFlag: true,
-    targetFlag: true,
-    resultingFlag: true,
-  },
-];
 
 describe('AI attribution matching', () => {
   it.each([undefined, false, true])(
-    'keeps an external signal separate from an AI target with humanModified=%s',
+    'ignores historical humanModified=%s when matching identical AI evidence',
     async (humanModified) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/existing', '/external'],
-        attributions: {
-          existing: attributionFixture('existing', {
-            packageName: 'matching',
-            aiAttributes: { origin: 'target', humanModified },
-          }),
-        },
-        resourceLinks: { '/existing': ['existing'] },
-        externalAttributions: {
-          signal: attributionFixture('signal', { packageName: 'matching' }),
-        },
-        externalResourceLinks: { '/external': ['signal'] },
-      });
-      await mutations.createOrMatchAttributions({
-        resourcePath: '/external',
-        attributions: {
-          copy: attributionFixture('signal', { packageName: 'matching' }),
-        },
-      });
-      const { result: saved } = await getSaveFileArgs();
-      const destinationUuids = saved.resourcesToAttributions['/external'];
-      expect(destinationUuids).toHaveLength(1);
-      const [destinationUuid] = destinationUuids;
-      expect(destinationUuid).not.toBe('existing');
-      expect(saved.manualAttributions[destinationUuid].packageName).toBe(
-        'matching',
-      );
-      expect(saved.manualAttributions[destinationUuid]).not.toHaveProperty(
-        'aiAttributes',
-      );
-      expect(saved.resourcesToAttributions['/existing']).toEqual(['existing']);
-      expect(Object.keys(saved.manualAttributions)).toHaveLength(2);
-      await expect(
-        getDb().selectFrom('attribution_ai').selectAll().execute(),
-      ).resolves.toEqual([
-        {
-          attribution_uuid: 'existing',
-          additional_data: '{"origin":"target"}',
-          deferred_fields: null,
-          human_modified:
-            humanModified === undefined ? null : Number(humanModified),
-        },
-      ]);
-    },
-  );
-
-  it.each(flagMatrixCases)(
-    'consolidates source flag $sourceFlag with target flag $targetFlag according to the flag matrix',
-    async ({ sourceFlag, targetFlag, resultingFlag }) => {
+      const fields = { packageName: { value: 'original' } };
       await initializeAiAttributionFixture({
         resourcePaths: ['/source', '/target', '/destination'],
         attributions: {
           source: attributionFixture('source', {
-            packageName: 'same content',
-            aiAttributes: {
-              opaque: { value: 1 },
-              humanModified: sourceFlag,
-            },
+            packageName: 'original',
+            aiAttributes: { fields, humanModified },
           }),
-          target: {
-            ...attributionFixture('target', {
-              packageName: 'same content',
-              aiAttributes: {
-                opaque: { value: 1 },
-                humanModified: targetFlag,
-              },
-            }),
-            needsReview: true,
-          },
+          target: attributionFixture('target', {
+            packageName: 'changed',
+            aiAttributes: { fields, humanModified: !humanModified },
+          }),
         },
-        resourceLinks: {
-          '/source': ['source'],
-          '/target': ['target'],
-        },
+        resourceLinks: { '/source': ['source'], '/target': ['target'] },
       });
-
       await mutations.createOrMatchAttributions({
         resourcePath: '/destination',
         attributions: {
-          source: {
-            ...attributionFixture('source', { packageName: 'same content' }),
-            needsReview: true,
-          },
+          source: attributionFixture('source', { packageName: 'changed' }),
         },
       });
-
-      const [destinationUuid] = await linkedAttributionIds('/destination');
-      expect(destinationUuid).toBe('target');
+      expect(await linkedAttributionIds('/destination')).toEqual(['target']);
       const { result: saved } = await getSaveFileArgs();
-      expect(Object.keys(saved.manualAttributions)).toHaveLength(2);
-      expect(saved.resourcesToAttributions['/destination']).toEqual([
-        destinationUuid,
-      ]);
-      expect(saved.manualAttributions[destinationUuid]).toHaveProperty(
-        'aiAttributes',
-        {
-          opaque: { value: 1 },
-          ...(resultingFlag === undefined
-            ? {}
-            : { humanModified: resultingFlag }),
-        },
+      expect(saved.manualAttributions.target.aiAttributes).toEqual({
+        fields,
+        humanModified: true,
+      });
+      expect(saved.manualAttributions.source.aiAttributes?.humanModified).toBe(
+        false,
       );
     },
   );
 
-  it('prefers an already-false target when multiple AI candidates are eligible', async () => {
+  it.each(['original', 'different'])(
+    'keeps differing original values distinct: %s',
+    async (targetOriginal) => {
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/source', '/target', '/destination'],
+        attributions: {
+          source: attributionFixture('source', {
+            packageName: 'original',
+            aiAttributes: { fields: { packageName: { value: 'original' } } },
+          }),
+          target: attributionFixture('target', {
+            packageName: 'changed',
+            aiAttributes: {
+              fields: { packageName: { value: targetOriginal } },
+            },
+          }),
+        },
+        resourceLinks: { '/source': ['source'], '/target': ['target'] },
+      });
+      await mutations.createOrMatchAttributions({
+        resourcePath: '/destination',
+        attributions: {
+          source: attributionFixture('source', { packageName: 'changed' }),
+        },
+      });
+      const [id] = await linkedAttributionIds('/destination');
+      expect(id === 'target').toBe(targetOriginal === 'original');
+      expect(
+        (await getSaveFileArgs()).result.manualAttributions[id].aiAttributes
+          ?.humanModified,
+      ).toBe(true);
+    },
+  );
+
+  it('preserves metadata and cache on readonly targets when matching', async () => {
+    const fields = { packageName: { value: 'original', deferred: true } };
     await initializeAiAttributionFixture({
-      resourcePaths: [
-        '/source',
-        '/target-true',
-        '/target-false',
-        '/destination',
-      ],
+      resourcePaths: ['/source', '/readonly', '/destination'],
       attributions: {
         source: attributionFixture('source', {
-          packageName: 'before',
-          aiAttributes: {
-            opaque: { shared: true },
-            humanModified: true,
-          },
+          packageName: 'original',
+          aiAttributes: { fields },
         }),
-        targetTrue: attributionFixture('targetTrue', {
-          packageName: 'after',
-          aiAttributes: {
-            opaque: { shared: true },
-            humanModified: true,
-          },
-        }),
-        targetFalse: attributionFixture('targetFalse', {
-          packageName: 'after',
-          aiAttributes: {
-            opaque: { shared: true },
-            humanModified: false,
-          },
+        target: attributionFixture('target', {
+          packageName: 'changed',
+          aiAttributes: { fields },
         }),
       },
-      resourceLinks: {
-        '/source': ['source'],
-        '/target-true': ['targetTrue'],
-        '/target-false': ['targetFalse'],
-      },
+      resourceLinks: { '/source': ['source'], '/readonly': ['target'] },
+      readonlyRules: [{ path: '/readonly', readonly: true }],
     });
-
+    const before = await getDb()
+      .selectFrom('attribution_ai_field')
+      .selectAll()
+      .where('attribution_uuid', '=', 'target')
+      .execute();
     await mutations.createOrMatchAttributions({
       resourcePath: '/destination',
       attributions: {
-        source: attributionFixture('source', { packageName: 'after' }),
+        source: attributionFixture('source', { packageName: 'changed' }),
       },
     });
-
-    expect(await linkedAttributionIds('/destination')).toEqual(['targetFalse']);
-    const { result: saved } = await getSaveFileArgs();
-    expect(Object.keys(saved.manualAttributions)).toHaveLength(3);
-    expect(saved.manualAttributions.targetFalse).toHaveProperty(
-      'aiAttributes',
-      { opaque: { shared: true }, humanModified: false },
-    );
-    expect(saved.manualAttributions.targetTrue).toHaveProperty('aiAttributes', {
-      opaque: { shared: true },
-      humanModified: true,
-    });
+    expect(await linkedAttributionIds('/destination')).toEqual(['target']);
+    expect(
+      await getDb()
+        .selectFrom('attribution_ai_field')
+        .selectAll()
+        .where('attribution_uuid', '=', 'target')
+        .execute(),
+    ).toEqual(before);
   });
 
-  it.each(
-    flagMatrixCases.flatMap(({ sourceFlag, targetFlag, resultingFlag }) =>
-      ['readonly', 'mixed'].map((access) => ({
-        access,
-        sourceFlag,
-        targetFlag,
-        shouldMatch: resultingFlag === targetFlag,
-      })),
-    ),
-  )(
-    'consolidates source flag $sourceFlag with $access target flag $targetFlag only without changing the target flag',
-    async ({ access, sourceFlag, targetFlag, shouldMatch }) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: [
-          '/source',
-          '/target-readonly',
-          '/target-writable',
-          '/destination',
-        ],
-        attributions: {
-          source: attributionFixture('source', {
-            packageName: 'same content',
-            aiAttributes: {
-              opaque: true,
-              humanModified: sourceFlag,
-            },
-          }),
-          target: {
-            ...attributionFixture('target', {
-              packageName: 'same content',
-              aiAttributes: {
-                opaque: true,
-                humanModified: targetFlag,
-              },
-            }),
-            needsReview: true,
+  it('keeps non-AI sources separate from AI targets', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/target', '/destination'],
+      attributions: {
+        target: attributionFixture('target', {
+          packageName: 'same',
+          aiAttributes: {},
+        }),
+      },
+      resourceLinks: { '/target': ['target'] },
+      externalAttributions: {
+        signal: attributionFixture('signal', { packageName: 'same' }),
+      },
+    });
+    await mutations.createOrMatchAttributions({
+      resourcePath: '/destination',
+      attributions: {
+        copy: attributionFixture('signal', { packageName: 'same' }),
+      },
+    });
+    const [id] = await linkedAttributionIds('/destination');
+    expect(id).not.toBe('target');
+    expect(
+      (await getSaveFileArgs()).result.manualAttributions[id],
+    ).not.toHaveProperty('aiAttributes');
+  });
+
+  it('rolls back a match when linking fails', async () => {
+    const fields = { packageName: { value: 'original' } };
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source', '/target', '/destination'],
+      attributions: {
+        source: attributionFixture('source', {
+          packageName: 'original',
+          aiAttributes: { fields },
+        }),
+        target: attributionFixture('target', {
+          packageName: 'changed',
+          aiAttributes: { fields },
+        }),
+      },
+      resourceLinks: { '/source': ['source'], '/target': ['target'] },
+    });
+    const before = (await getSaveFileArgs()).result;
+    await sql`CREATE TRIGGER reject_link BEFORE INSERT ON resource_to_attribution
+      BEGIN SELECT RAISE(ABORT, 'link failed'); END`.execute(getDb());
+    try {
+      await expect(
+        mutations.createOrMatchAttributions({
+          resourcePath: '/destination',
+          attributions: {
+            source: attributionFixture('source', { packageName: 'changed' }),
           },
-        },
-        resourceLinks: {
-          '/source': ['source'],
-          '/target-readonly': ['target'],
-          ...(access === 'mixed' ? { '/target-writable': ['target'] } : {}),
-        },
-        readonlyRules: [{ path: '/target-readonly', readonly: true }],
-      });
-
-      await mutations.createOrMatchAttributions({
-        resourcePath: '/destination',
-        attributions: {
-          source: {
-            ...attributionFixture('source', { packageName: 'same content' }),
-            needsReview: true,
-          },
-        },
-      });
-
-      const [destinationUuid] = await linkedAttributionIds('/destination');
-      expect(destinationUuid === 'target').toBe(shouldMatch);
-      expect(await resourceAccessOf('target')).toBe(
-        access === 'readonly' && !shouldMatch
-          ? AttributionResourceAccess.Readonly
-          : AttributionResourceAccess.Mixed,
-      );
-      expect((await readAiMetadata('target')).human_modified).toBe(
-        targetFlag === undefined ? null : Number(targetFlag),
-      );
-    },
-  );
-
-  it.each([undefined, true])(
-    'preserves target flag %s when a false source becomes true after a content edit',
-    async (targetFlag) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/source', '/target'],
-        attributions: {
-          source: attributionFixture('source', {
-            packageName: 'before',
-            aiAttributes: {
-              opaque: true,
-              humanModified: false,
-            },
-          }),
-          target: attributionFixture('target', {
-            packageName: 'after',
-            aiAttributes: {
-              opaque: true,
-              humanModified: targetFlag,
-            },
-          }),
-        },
-        resourceLinks: {
-          '/source': ['source'],
-          '/target': ['target'],
-        },
-      });
-
-      await mutations.updateOrMatchAttributions({
-        attributions: {
-          source: attributionFixture('source', { packageName: 'after' }),
-        },
-      });
-
-      expect(await linkedAttributionIds('/source')).toEqual(['target']);
-      await expect(readAiMetadata('target', 'human_modified')).resolves.toEqual(
-        {
-          human_modified: targetFlag === undefined ? null : 1,
-        },
-      );
-    },
-  );
-
-  it.each([undefined, false])(
-    'rolls back a destination match when merging source flag %s and linking fails',
-    async (sourceFlag) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/source', '/target', '/destination'],
-        attributions: {
-          source: attributionFixture('source', {
-            packageName: 'same content',
-            aiAttributes: {
-              opaque: true,
-              humanModified: sourceFlag,
-            },
-          }),
-          target: {
-            ...attributionFixture('target', {
-              packageName: 'same content',
-              aiAttributes: {
-                opaque: true,
-                humanModified: true,
-              },
-            }),
-            needsReview: true,
-          },
-        },
-        resourceLinks: {
-          '/source': ['source'],
-          '/target': ['target'],
-        },
-      });
-      const { result: beforeFailure } = await getSaveFileArgs();
-      await sql`
-        CREATE TRIGGER reject_target_destination_link
-        BEFORE INSERT ON resource_to_attribution
-        WHEN NEW.attribution_uuid = 'target'
-          AND (SELECT human_modified FROM attribution_ai
-               WHERE attribution_uuid = 'target') IS NOT 1
-        BEGIN SELECT RAISE(ABORT, 'test target destination link failure'); END
-      `.execute(getDb());
-
-      try {
-        await expect(
-          mutations.createOrMatchAttributions({
-            resourcePath: '/destination',
-            attributions: {
-              source: {
-                ...attributionFixture('source', {
-                  packageName: 'same content',
-                }),
-                needsReview: true,
-              },
-            },
-          }),
-        ).rejects.toThrow('test target destination link failure');
-      } finally {
-        await sql`DROP TRIGGER IF EXISTS reject_target_destination_link`.execute(
-          getDb(),
-        );
-      }
-
-      const { result: afterFailure } = await getSaveFileArgs();
-      expect(afterFailure.manualAttributions).toEqual(
-        beforeFailure.manualAttributions,
-      );
-      expect(afterFailure.resourcesToAttributions).toEqual(
-        beforeFailure.resourcesToAttributions,
-      );
-
-      await mutations.createOrMatchAttributions({
-        resourcePath: '/destination',
-        attributions: {
-          source: {
-            ...attributionFixture('source', { packageName: 'same content' }),
-            needsReview: true,
-          },
-        },
-      });
-      const { result: afterRetry } = await getSaveFileArgs();
-      expect(afterRetry.resourcesToAttributions).toEqual({
-        ...beforeFailure.resourcesToAttributions,
-        '/destination': ['target'],
-      });
-      expect(afterRetry.resourcesToAttributions['/source']).toEqual(['source']);
-      expect(afterRetry.manualAttributions.target).toHaveProperty(
-        'aiAttributes',
-        {
-          opaque: true,
-          ...(sourceFlag === undefined ? {} : { humanModified: sourceFlag }),
-        },
-      );
-    },
-  );
-
-  it.each([undefined, false])(
-    'uses an AI target with flag %s for a resource-specific content edit',
-    async (targetFlag) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/source', '/source-also', '/target'],
-        attributions: {
-          source: attributionFixture('source', {
-            packageName: 'before',
-            aiAttributes: {
-              opaque: { nested: [1, true] },
-            },
-          }),
-          target: attributionFixture('target', {
-            packageName: 'after',
-            aiAttributes: {
-              opaque: { nested: [1, true] },
-              humanModified: targetFlag,
-            },
-          }),
-        },
-        resourceLinks: {
-          '/source': ['source'],
-          '/source-also': ['source'],
-          '/target': ['target'],
-        },
-      });
-
-      await mutations.modifyOrMatchOnlyOnOneResource({
-        resourcePath: '/source',
-        attributions: {
-          source: attributionFixture('source', { packageName: 'after' }),
-        },
-      });
-
-      expect(await linkedAttributionIds('/source')).toEqual(['target']);
-      expect(await linkedAttributionIds('/source-also')).toEqual(['source']);
-      const { result: saved } = await getSaveFileArgs();
-      expect(Object.keys(saved.manualAttributions)).toHaveLength(2);
-      expect(saved.manualAttributions.target).toHaveProperty('aiAttributes', {
-        opaque: { nested: [1, true] },
-        ...(targetFlag === undefined ? {} : { humanModified: targetFlag }),
-      });
-      expect(saved.manualAttributions.source.packageName).toBe('before');
-    },
-  );
+        }),
+      ).rejects.toThrow('link failed');
+    } finally {
+      await sql`DROP TRIGGER reject_link`.execute(getDb());
+    }
+    expect((await getSaveFileArgs()).result).toEqual(before);
+  });
 });
