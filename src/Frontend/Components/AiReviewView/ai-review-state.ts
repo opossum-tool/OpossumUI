@@ -2,10 +2,18 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import { isAiFieldModified } from '../../../shared/ai-review';
 import type { AiReviewField } from '../../../shared/shared-types';
 
-export type AiReviewState = 'aiGenerated' | 'deferred';
+export type AiReviewState = 'aiGenerated' | 'modified' | 'deferred';
 
-export function getAiReviewState(field?: AiReviewField): AiReviewState {
-  return field?.deferred ? 'deferred' : 'aiGenerated';
+export function getAiReviewState(
+  field?: AiReviewField,
+  currentValue?: string,
+): AiReviewState {
+  return field?.deferred
+    ? 'deferred'
+    : isAiFieldModified(currentValue, field?.value)
+      ? 'modified'
+      : 'aiGenerated';
 }

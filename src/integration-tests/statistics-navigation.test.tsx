@@ -127,7 +127,10 @@ const [aiResourceName] = faker.opossum.resourceNames({ count: 1 });
 const [deferredModifiedId, deferredModifiedPackageInfo] =
   faker.opossum.rawAttribution({
     packageName: 'deferred-modified-attribution',
-    aiAttributes: { deferredFields: {}, humanModified: true },
+    aiAttributes: {
+      deferredFields: {},
+      fields: { packageName: { value: 'original' } },
+    },
   });
 const [deferredUnmodifiedId, deferredUnmodifiedPackageInfo] =
   faker.opossum.rawAttribution({
@@ -137,7 +140,7 @@ const [deferredUnmodifiedId, deferredUnmodifiedPackageInfo] =
 const [nonDeferredModifiedId, nonDeferredModifiedPackageInfo] =
   faker.opossum.rawAttribution({
     packageName: 'non-deferred-modified-attribution',
-    aiAttributes: { humanModified: true },
+    aiAttributes: { fields: { packageName: { value: 'original' } } },
   });
 const [nonDeferredUnmodifiedId, nonDeferredUnmodifiedPackageInfo] =
   faker.opossum.rawAttribution({

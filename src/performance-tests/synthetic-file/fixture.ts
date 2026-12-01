@@ -158,6 +158,7 @@ function addSyntheticAiMetadata(
 
   info.aiAttributes = { humanModified: false, fields };
   if (!isHighFanout && index % 5 === 4 && info.licenseName) {
+    fields.licenseName = { ...fields.licenseName, value: info.licenseName };
     info.licenseName = `${info.licenseName}-human-edited`;
     info.aiAttributes.humanModified = true;
   }

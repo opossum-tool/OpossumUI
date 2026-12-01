@@ -356,6 +356,74 @@ describe('AI review form rendering', () => {
 });
 
 describe('AI review field editing', () => {
+  it.each([false, true])(
+    'updates a single chip while editing and reverting, deferred=%s',
+    async (deferred) => {
+      const packageInfo = faker.opossum.packageInfo({
+        packageName: 'original',
+      });
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields: { packageName: { value: 'original', deferred } },
+            },
+          },
+        },
+      });
+      await renderBody(packageInfo, { data });
+      const row = within(
+        screen.getByRole('row', {
+          name: (name) =>
+            name.includes(`${text.attributionColumn.packageName} `),
+        }),
+      );
+      const stateCell = within(row.getAllByRole('cell')[1]);
+      await waitFor(() =>
+        expect(
+          stateCell.getByText(
+            deferred
+              ? text.auditingOptions.deferred
+              : text.aiReviewView.aiGenerated,
+          ),
+        ).toBeVisible(),
+      );
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      await userEvent.click(
+        row.getByRole('button', {
+          name: text.attributionForm.editField(
+            text.attributionColumn.packageName,
+          ),
+        }),
+      );
+      const input = within(screen.getByRole('dialog')).getByRole('combobox');
+      await userEvent.type(input, '-changed');
+      expect(
+        stateCell.getByText(
+          deferred ? text.auditingOptions.deferred : text.aiReviewView.modified,
+        ),
+      ).toBeVisible();
+      expect(stateCell.getByLabelText('Human-modified AI icon')).toBeVisible();
+      expect(
+        stateCell.queryByLabelText('AI generated icon'),
+      ).not.toBeInTheDocument();
+      await userEvent.clear(input);
+      await userEvent.type(input, 'original');
+      expect(
+        stateCell.getByText(
+          deferred
+            ? text.auditingOptions.deferred
+            : text.aiReviewView.aiGenerated,
+        ),
+      ).toBeVisible();
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      expect(
+        stateCell.queryByLabelText('Human-modified AI icon'),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it('updates the draft while typing without expanding the row, and retains changes after Escape and reopening', async () => {
     const { onUpdate } = await renderBody(
       faker.opossum.packageInfo({ packageName: 'original' }),

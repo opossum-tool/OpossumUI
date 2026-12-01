@@ -91,7 +91,10 @@ const [manualId, manualPackage] = faker.opossum.rawAttribution({
 });
 const [secondAiId, secondAiPackage] = faker.opossum.rawAttribution({
   packageName: 'Other AI attribution',
-  aiAttributes: { humanModified: true, deferredFields: {} },
+  aiAttributes: {
+    fields: { packageName: { value: 'original' } },
+    deferredFields: {},
+  },
 });
 const data = getParsedInputFileEnrichedWithTestData({
   resources: { [resourceName]: 1 },
@@ -398,7 +401,10 @@ describe('AI Review view', () => {
   it('refreshes status counts after saving a human edit without resolving deferrals', async () => {
     const deferredPackage = {
       ...data.manualAttributions.attributions[aiId],
-      aiAttributes: { deferredFields: { licenseName: {} } },
+      aiAttributes: {
+        deferredFields: { licenseName: {} },
+        fields: { url: { value: aiPackage.url ?? '' } },
+      },
     };
     await renderApp({
       data: {
@@ -421,7 +427,17 @@ describe('AI Review view', () => {
       await pills.findByRole('button', { name: 'Human modified 1' }),
     ).toBeVisible();
     expect(pills.getByRole('button', { name: 'Deferred 2' })).toBeVisible();
-    await editAiReviewComment('Human review');
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.attributionForm.editField(
+          text.attributionColumn.upstreamAddress,
+        ),
+      }),
+    );
+    const input = within(screen.getByRole('dialog')).getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'https://human-reviewed.example');
+    await userEvent.keyboard('{Escape}');
     await saveChangesInAttributionColumn();
     expect(
       await pills.findByRole('button', { name: 'Human modified 2' }),

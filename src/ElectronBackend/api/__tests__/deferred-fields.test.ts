@@ -56,6 +56,7 @@ describe('deferred fields', () => {
         attributions: {
           shared: attributionFixture('shared', {
             packageName: 'before',
+            licenseName: 'MIT',
             aiAttributes: metadata,
           }),
         },
@@ -63,7 +64,10 @@ describe('deferred fields', () => {
         readonlyRules,
       });
       const attributions = {
-        shared: attributionFixture('shared', { packageName: 'after' }),
+        shared: attributionFixture('shared', {
+          packageName: 'after',
+          licenseName: 'MIT',
+        }),
       };
 
       await modify(attributions);

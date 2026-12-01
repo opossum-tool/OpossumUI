@@ -19,17 +19,14 @@ import { v4 as uuid4 } from 'uuid';
 
 import {
   COMPARE_TO_MANUAL_ATTRIBUTION_ATTRIBUTES,
-  getEffectiveHumanModified,
   hasSameAttributionContent,
-  mergeHumanModified,
   THIRD_PARTY_KEYS,
 } from '../../shared/attribution-comparison';
 import type { Attributions, PackageInfo } from '../../shared/shared-types';
 import {
   copyAttributionAi,
-  createAttributionAiFromSource,
   getAiFieldsByAttribution,
-  updateAttributionAiHumanModified,
+  updateAttributionAiModified,
 } from '../db/attribution-ai';
 import {
   ATTRIBUTION_CONTENT_COLUMNS,
@@ -812,7 +809,7 @@ export async function matchAttribution(
 
   let query = dbOrTrx
     .selectFrom('attribution')
-    .select(['uuid', 'resource_access'])
+    .select('uuid')
     .leftJoin(
       'attribution_ai',
       'attribution.uuid',
@@ -820,7 +817,6 @@ export async function matchAttribution(
     )
     .select([
       'attribution_ai.additional_data as ai_additional_data',
-      'attribution_ai.human_modified as ai_human_modified',
       'attribution_ai.deferred_fields',
     ])
     .where('is_external', '=', 0)
@@ -875,9 +871,7 @@ export async function matchAttribution(
       'attribution_ai.attribution_uuid',
     )
     .select([
-      ...ATTRIBUTION_CONTENT_COLUMNS,
       'attribution_ai.additional_data as ai_additional_data',
-      'attribution_ai.human_modified',
       'attribution_ai.deferred_fields',
     ])
     .where('attribution.uuid', '=', packageInfo.id)
@@ -888,15 +882,6 @@ export async function matchAttribution(
     : undefined;
   const sourceDeferredFields = sourceRow?.deferred_fields
     ? JSON.parse(sourceRow.deferred_fields)
-    : undefined;
-  const effectiveHumanModified = sourceRow?.ai_additional_data
-    ? getEffectiveHumanModified(
-        attributionContentFromRow(sourceRow),
-        packageInfo,
-        sourceRow.human_modified === null
-          ? undefined
-          : Boolean(sourceRow.human_modified),
-      )
     : undefined;
 
   // sort by uuid for a deterministic order
@@ -909,7 +894,6 @@ export async function matchAttribution(
         ...matchingAttributions.map(({ uuid }) => uuid),
       ])
     : undefined;
-  let fallbackMatch: { uuid: string; humanModified: boolean } | undefined;
   for (const matchingAttribution of matchingAttributions) {
     const candidateIsAi = matchingAttribution.ai_additional_data !== null;
     if (sourceIsAi !== candidateIsAi) {
@@ -937,50 +921,9 @@ export async function matchAttribution(
       continue;
     }
 
-    const targetHumanModified =
-      matchingAttribution.ai_human_modified === null
-        ? undefined
-        : Boolean(matchingAttribution.ai_human_modified);
-    // Prefer an existing omission so consolidation preserves it without a write.
-    if (targetHumanModified === undefined) {
-      return matchingAttribution.uuid;
-    }
-    const humanModified = mergeHumanModified(
-      effectiveHumanModified,
-      targetHumanModified,
-    );
-    if (
-      humanModified !== targetHumanModified &&
-      matchingAttribution.resource_access !== AttributionResourceAccess.Writable
-    ) {
-      continue;
-    }
-    if (
-      fallbackMatch === undefined ||
-      (fallbackMatch.humanModified && !targetHumanModified)
-    ) {
-      fallbackMatch = {
-        uuid: matchingAttribution.uuid,
-        humanModified: targetHumanModified,
-      };
-    }
+    return matchingAttribution.uuid;
   }
-
-  if (fallbackMatch === undefined) {
-    return undefined;
-  }
-  const humanModified = mergeHumanModified(
-    effectiveHumanModified,
-    fallbackMatch.humanModified,
-  );
-  if (humanModified !== fallbackMatch.humanModified) {
-    await updateAttributionAiHumanModified(
-      dbOrTrx,
-      fallbackMatch.uuid,
-      humanModified,
-    );
-  }
-  return fallbackMatch.uuid;
+  return undefined;
 }
 
 async function matchOrCreateAttribution(
@@ -1012,10 +955,7 @@ async function matchOrCreateAttribution(
       is_external: 0,
     })
     .execute();
-  await createAttributionAiFromSource(trx, packageInfo.id, {
-    ...dataToInsert,
-    id: newUuid,
-  });
+  await copyAttributionAi(trx, packageInfo.id, newUuid);
   return newUuid;
 }
 
@@ -1050,11 +990,7 @@ export async function updateAttribution(
       'attribution.uuid',
       'attribution_ai.attribution_uuid',
     )
-    .select([
-      ...ATTRIBUTION_CONTENT_COLUMNS,
-      'is_external',
-      'attribution_ai.human_modified',
-    ])
+    .select('is_external')
     .select((eb) =>
       eb('attribution_ai.attribution_uuid', 'is not', null).as(
         'has_ai_metadata',
@@ -1085,17 +1021,8 @@ export async function updateAttribution(
     .where('uuid', '=', attributionUuid)
     .execute();
 
-  if (
-    existingAttribution.has_ai_metadata &&
-    existingAttribution.human_modified !== 1
-  ) {
-    const contentChanged = !hasSameAttributionContent(
-      attributionContentFromRow(existingAttribution),
-      packageInfo,
-    );
-    if (contentChanged) {
-      await updateAttributionAiHumanModified(trx, attributionUuid, true);
-    }
+  if (existingAttribution.has_ai_metadata) {
+    await updateAttributionAiModified(trx, attributionUuid, packageInfo);
   }
 }
 
