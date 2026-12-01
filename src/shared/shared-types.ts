@@ -74,11 +74,16 @@ export const AI_FIELD_KEYS = [
 
 export type AiFieldKey = (typeof AI_FIELD_KEYS)[number];
 
-interface AiField {
+export interface AiReviewField {
   value?: string;
   reason?: string;
   details?: string;
   deferred?: boolean;
+}
+
+export type AiReviewFields = Partial<Record<AiFieldKey, AiReviewField>>;
+
+interface AiField extends AiReviewField {
   [key: string]: unknown;
 }
 

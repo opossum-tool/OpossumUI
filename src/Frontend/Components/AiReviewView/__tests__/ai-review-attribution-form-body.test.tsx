@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
 
@@ -84,6 +84,67 @@ async function renderBody(
 }
 
 describe('AI review form rendering', () => {
+  it.each([true, false])(
+    'renders plain reasons and markdown details from the database, editable=%s',
+    async (editable) => {
+      const packageInfo = faker.opossum.packageInfo({
+        firstParty: false,
+        copyright: '',
+      });
+      const nextPackage = faker.opossum.packageInfo({
+        packageName: 'Next package',
+      });
+      const reason = '**Plain text**\nNo confirmed holder.';
+      const details =
+        '## Evidence\n\nChecked the **manifest**.\n\n- [Upstream source](https://example.org/source)';
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields: { copyright: { reason, details, deferred: true } },
+            },
+          },
+          [nextPackage.id]: nextPackage,
+        },
+      });
+      const { rerenderPackage } = await renderBody(packageInfo, {
+        editable,
+        data,
+      });
+      const summary = await screen.findByText(/\*\*Plain text\*\*/);
+      expect(summary.textContent).toBe(reason);
+      expect(
+        screen.queryByRole('heading', { name: 'Evidence' }),
+      ).not.toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: text.aiReviewView.expandField(text.attributionForm.copyright),
+        }),
+      );
+      expect(screen.getAllByText(/\*\*Plain text\*\*/)).toHaveLength(2);
+      expect(screen.getByRole('heading', { name: 'Evidence' })).toBeVisible();
+      expect(
+        screen.getByText('manifest', { selector: 'strong' }),
+      ).toBeVisible();
+      const link = screen.getByRole('link', { name: 'Upstream source' });
+      expect(link).toHaveAttribute('href', 'https://example.org/source');
+      await userEvent.click(link);
+      expect(window.electronAPI.openLink).toHaveBeenCalledWith(
+        'https://example.org/source',
+      );
+      rerenderPackage(nextPackage);
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/\*\*Plain text\*\*/),
+        ).not.toBeInTheDocument(),
+      );
+      expect(
+        screen.queryByRole('heading', { name: 'Evidence' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it('renders package fields in order with neutral review metadata and no read-only editors', async () => {
     await renderBody(
       faker.opossum.packageInfo({

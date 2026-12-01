@@ -14,6 +14,53 @@ import {
 } from './ai-attribution-test-helpers';
 
 describe('AI attribution fields', () => {
+  it('queries the complete normalized review metadata for one attribution without opaque extensions', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source'],
+      attributions: {
+        source: attributionFixture('source', {
+          aiAttributes: {
+            fields: {
+              packageName: {
+                value: 'Original AI name',
+                reason: 'Manifest',
+                details: '**Evidence**',
+                deferred: false,
+                extra: 'opaque',
+              },
+              copyright: { reason: 'No holder found', deferred: true },
+              futureField: { reason: 'Unknown field' },
+            },
+          },
+        }),
+        other: attributionFixture('other', {
+          aiAttributes: { fields: { url: { value: 'https://other.invalid' } } },
+        }),
+        manual: attributionFixture('manual'),
+      },
+      resourceLinks: { '/source': ['source', 'other', 'manual'] },
+    });
+    await expect(
+      queries.getAiReviewFields({ attributionUuid: 'source' }),
+    ).resolves.toEqual({
+      result: {
+        packageName: {
+          value: 'Original AI name',
+          reason: 'Manifest',
+          details: '**Evidence**',
+          deferred: false,
+        },
+        copyright: { reason: 'No holder found', deferred: true },
+      },
+    });
+    await expect(
+      queries.getAiReviewFields({ attributionUuid: 'manual' }),
+    ).resolves.toEqual({ result: {} });
+    await expect(
+      queries.getAiReviewFields({ attributionUuid: 'missing' }),
+    ).resolves.toEqual({ result: {} });
+  });
+
   it('stores all seven fields in queryable columns and round-trips optional and unknown properties', async () => {
     const fields = Object.fromEntries(
       AI_FIELD_KEYS.map((key) => [key, { value: `AI ${key}` }]),
