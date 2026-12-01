@@ -51,6 +51,7 @@ export function AttributionFieldValueEditor({
   const isEditable = Boolean(onEdit);
   const [editor, setEditor] = useState<EditorState>();
   const inputId = useId();
+  const editorId = `${inputId}-editor`;
   const inlineEditorRef = useRef<HTMLElement>(null);
   const inlineTriggerRef = useRef<HTMLButtonElement>(null);
   const restoreInlineFocusRef = useRef(false);
@@ -146,6 +147,9 @@ export function AttributionFieldValueEditor({
       <MuiButtonBase
         type="button"
         aria-label={text.attributionForm.editField(title)}
+        aria-haspopup="dialog"
+        aria-expanded={Boolean(editor)}
+        aria-controls={editor ? editorId : undefined}
         sx={editorClasses.trigger}
         onClick={(event) => {
           event.stopPropagation();
@@ -164,6 +168,7 @@ export function AttributionFieldValueEditor({
       </MuiButtonBase>
       {editor && (
         <FieldPopoverEditor
+          id={editorId}
           attribute={attribute}
           title={title}
           packageInfo={packageInfo}
@@ -179,6 +184,7 @@ export function AttributionFieldValueEditor({
 }
 
 function FieldPopoverEditor({
+  id,
   attribute,
   title,
   packageInfo,
@@ -189,6 +195,7 @@ function FieldPopoverEditor({
   onClose,
 }: Props &
   EditorState & {
+    id: string;
     onClose: () => void;
   }) {
   const inputRef = useRef<HTMLElement | null>(null);
@@ -230,11 +237,17 @@ function FieldPopoverEditor({
           invisible: true,
           'data-testid': 'attribution-field-editor-backdrop',
         }),
-        paper: { sx: editorClasses.panel },
+        paper: {
+          id,
+          role: 'dialog',
+          'aria-labelledby': `${id}-title`,
+          sx: editorClasses.panel,
+        },
         transition: { onEntered: () => inputRef.current?.focus() },
       }}
     >
       <MuiTypography
+        id={`${id}-title`}
         component="label"
         htmlFor={popoverInputId}
         variant="subtitle2"
