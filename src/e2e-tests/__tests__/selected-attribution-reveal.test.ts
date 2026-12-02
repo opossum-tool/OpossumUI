@@ -226,11 +226,17 @@ test.describe('selected manual attribution', () => {
     const scroller = window
       .getByTestId('attributions-panel')
       .locator('[data-virtuoso-scroller]');
-    // Each save above reveals the selected row with a scroll that can still
-    // be in motion here, and leaves the row flush with the viewport's bottom
-    // edge. Wait until the row is fully visible and the scroll is stable, so
-    // the strict assertion below only reacts to real scroll changes.
-    await attributionsPanel.packageCard.assert.isFullyInViewport(target);
+    // One extra save lets the reveal finish re-aligning the selected row:
+    // the alignment target depends on Virtuoso's cached row sizes, which can
+    // disagree with the rendered rows by a couple of pixels for a moment.
+    // After this save the row rests at the alignment target, so the strict
+    // assertion below only reacts to real scroll changes.
+    await attributionDetails.attributionForm.comment.fill('settling comment');
+    await attributionDetails.saveButton.click();
+    await confirmSavePopup.saveGloballyButton.click();
+    await confirmSavePopup.assert.isHidden();
+    await attributionDetails.assert.saveButtonIsDisabled();
+    await attributionsPanel.packageCard.assert.isInViewport(target);
     await waitUntilScrollSettled(window, scroller);
     const scrollTop = await scroller.evaluate((element) => element.scrollTop);
     await attributionDetails.attributionForm.comment.fill('visible comment');
