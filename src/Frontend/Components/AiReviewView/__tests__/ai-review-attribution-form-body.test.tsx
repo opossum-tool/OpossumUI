@@ -20,15 +20,18 @@ import {
 import { getParsedInputFileEnrichedWithTestData } from '../../../test-helpers/general-test-helpers';
 import { renderComponent } from '../../../test-helpers/render';
 import { useConfirmAttributionEdit } from '../../AttributionDetails/use-confirm-attribution-edit';
-import type { AttributionFormBodyProps } from '../../AttributionForm/attribution-form.types';
-import { AiReviewAttributionFormBody } from '../ai-review-attribution-form-body';
+import {
+  AiReviewAttributionFormBody,
+  type AiReviewAttributionFormBodyProps,
+} from '../ai-review-attribution-form-body';
 
 function StatefulBody({
   packageInfo,
+  aiReviewFields,
   onUpdate,
   onEdit,
   confirmEdits = false,
-}: AttributionFormBodyProps & { confirmEdits?: boolean }) {
+}: AiReviewAttributionFormBodyProps & { confirmEdits?: boolean }) {
   const [draft, setDraft] = useState(packageInfo);
   const confirmation = useConfirmAttributionEdit(draft);
   useEffect(() => setDraft(packageInfo), [packageInfo]);
@@ -36,6 +39,7 @@ function StatefulBody({
     <>
       <AiReviewAttributionFormBody
         packageInfo={draft}
+        aiReviewFields={aiReviewFields}
         onEdit={confirmEdits ? confirmation.confirm : onEdit}
         onUpdate={(patch) => {
           setDraft((current) => ({ ...current, ...patch }));
@@ -65,6 +69,9 @@ async function renderBody(
   );
   const props = {
     packageInfo,
+    aiReviewFields:
+      data?.manualAttributions.attributions[packageInfo.id]?.aiAttributes
+        ?.fields,
     onUpdate,
     onEdit: editable ? onEdit : undefined,
     confirmEdits,
@@ -78,6 +85,10 @@ async function renderBody(
         <StatefulBody
           {...props}
           packageInfo={nextPackage}
+          aiReviewFields={
+            data?.manualAttributions.attributions[nextPackage.id]?.aiAttributes
+              ?.fields
+          }
           onEdit={nextEditable ? onEdit : undefined}
         />,
       ),
@@ -166,7 +177,7 @@ describe('AI review form rendering', () => {
   );
 
   it.each([true, false])(
-    'renders plain reasons and markdown details from the database, editable=%s',
+    'renders plain reasons and markdown details from metadata, editable=%s',
     async (editable) => {
       const packageInfo = faker.opossum.packageInfo({
         firstParty: false,

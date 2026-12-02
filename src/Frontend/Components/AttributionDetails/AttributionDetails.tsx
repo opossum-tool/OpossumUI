@@ -8,7 +8,7 @@ import MuiBox from '@mui/material/Box';
 import MuiLinearProgress from '@mui/material/LinearProgress';
 import type { Theme } from '@mui/material/styles';
 import useEventCallback from '@mui/utils/useEventCallback';
-import { type ComponentType, useLayoutEffect, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useState } from 'react';
 
 import { borderMedium } from '../../shared-styles';
 import { setTemporaryDisplayPackageInfo } from '../../state/actions/resource-actions/all-views-simple-actions';
@@ -33,6 +33,7 @@ import { AttributionFormConfirmSavePopup } from '../ConfirmSavePopup/Attribution
 import { ButtonRow } from './ButtonRow/ButtonRow';
 import {
   type AttributionDetailsSelection,
+  type FormDataQuery,
   useAttributionDetailsPresentation,
 } from './use-attribution-details-presentation';
 import { useConfirmAttributionEdit } from './use-confirm-attribution-edit';
@@ -58,17 +59,22 @@ const classes = {
   },
 } satisfies SxProps<Theme>;
 
-export function AttributionDetails({
+export function AttributionDetails<FormData = unknown>({
   selection,
-  FormBody = AuditAttributionFormBody,
+  formDataQuery,
+  renderFormBody,
 }: {
   selection: AttributionDetailsSelection;
-  FormBody?: ComponentType<AttributionFormBodyProps>;
+  formDataQuery?: FormDataQuery<FormData>;
+  renderFormBody?: (
+    props: AttributionFormBodyProps,
+    formData: FormData | undefined,
+  ) => ReactNode;
 }) {
   const dispatch = useAppDispatch();
   const { publishSaveCompletion } = useAttributionSaveReveal();
   const { presentation, isLoading, selectionIsPending, hasMainAttribution } =
-    useAttributionDetailsPresentation(selection);
+    useAttributionDetailsPresentation(selection, formDataQuery);
   const temporaryDisplayPackageInfo = useAppSelector(
     getTemporaryDisplayPackageInfo,
   );
@@ -181,6 +187,12 @@ export function AttributionDetails({
     return null;
   }
 
+  const formBodyProps: AttributionFormBodyProps = {
+    packageInfo: temporaryDisplayPackageInfo,
+    onUpdate: updateDraft,
+    onEdit: isEditable ? confirmAttributionEdit.confirm : undefined,
+  };
+
   return (
     <MuiBox
       aria-label={'attribution column'}
@@ -201,11 +213,11 @@ export function AttributionDetails({
         dimmed={pickerMode.isActive}
         interactionBlocked={isLoading}
       >
-        <FormBody
-          packageInfo={temporaryDisplayPackageInfo}
-          onUpdate={updateDraft}
-          onEdit={isEditable ? confirmAttributionEdit.confirm : undefined}
-        />
+        {renderFormBody ? (
+          renderFormBody(formBodyProps, presentation.formData)
+        ) : (
+          <AuditAttributionFormBody {...formBodyProps} />
+        )}
       </AttributionForm>
       <ButtonRow
         key={selectionIsPending ? 'pending' : 'ready'}
