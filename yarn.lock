@@ -2218,9 +2218,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/plugin-babel@npm:0.3.1":
-  version: 0.3.1
-  resolution: "@rolldown/plugin-babel@npm:0.3.1"
+"@rolldown/plugin-babel@npm:0.3.2":
+  version: 0.3.2
+  resolution: "@rolldown/plugin-babel@npm:0.3.2"
   dependencies:
     artichokie: "npm:^0.4.5"
     picomatch: "npm:^4.0.7"
@@ -2237,7 +2237,7 @@ __metadata:
       optional: true
     vite:
       optional: true
-  checksum: 10/7e6d739cafc15a8b0a482beca8316767edd66e4653eeb8c1fec485a87dd05b6c1859b5a2dd342c6b015dbe4d431ea1c32ca2f83d3dcad84d40c267933b6a84f6
+  checksum: 10/df0c7a7d91d71d58f2be0944554be9e78c4f431599656784d2ec301999e76a9643378e535740ba60231b83d29068b7cac3a452aa57e860518d6c55bfcc44f81a
   languageName: node
   linkType: hard
 
@@ -7380,7 +7380,7 @@ __metadata:
     "@mui/utils": "npm:9.6.0"
     "@playwright/test": "npm:1.65.1"
     "@reduxjs/toolkit": "npm:2.15.0"
-    "@rolldown/plugin-babel": "npm:0.3.1"
+    "@rolldown/plugin-babel": "npm:0.3.2"
     "@tanstack/eslint-plugin-query": "npm:5.108.4"
     "@tanstack/react-query": "npm:5.108.4"
     "@testing-library/dom": "npm:10.4.2"
