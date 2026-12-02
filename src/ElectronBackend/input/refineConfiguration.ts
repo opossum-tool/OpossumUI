@@ -11,7 +11,7 @@ import type {
 } from '../../shared/shared-types';
 
 interface Logger {
-  warn: (message: string) => void;
+  info: (message: string) => void;
 }
 
 function addUnconfiguredClassifications(
@@ -31,7 +31,7 @@ function addUnconfiguredClassifications(
   ).flatMap(getUnconfiguredClassification);
 
   if (unconfiguredClassifications.length) {
-    processingStatusUpdater.warn(
+    processingStatusUpdater.info(
       `Detected configuration values without configuration: ${unconfiguredClassifications.join(', ')}`,
     );
     unconfiguredClassifications.forEach((unconfiguredClassificationId) => {
