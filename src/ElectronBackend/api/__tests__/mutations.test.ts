@@ -389,7 +389,7 @@ describe('attribution resource access', () => {
 
     expect(result.attributions.ai.aiStatus).toEqual({
       deferred: false,
-      humanModified: false,
+      humanModified: true,
     });
   });
 
@@ -401,7 +401,7 @@ describe('attribution resource access', () => {
     },
     {
       name: 'unmodified AI attribution',
-      aiAttributes: { humanModified: false },
+      aiAttributes: { fields: { packageName: { value: 'package' } } },
       expected: { humanModified: false, deferred: false },
     },
     {
@@ -478,7 +478,7 @@ describe('attribution resource access', () => {
       relatedBatch.result.attribution,
     ]) {
       expect(result.aiStatus).toEqual(
-        expected ? { humanModified: false, ...expected } : undefined,
+        expected ? { humanModified: true, ...expected } : undefined,
       );
       expect(result).not.toHaveProperty('aiAttributes');
       expect(Object.hasOwn(result, 'aiStatus')).toBe(expected !== undefined);
@@ -507,7 +507,7 @@ describe('attribution resource access', () => {
     });
     expect(result.packageInfo.aiStatus).toStrictEqual({
       deferred: false,
-      humanModified: false,
+      humanModified: true,
     });
 
     await mutations.updateOrMatchAttributions({
@@ -747,14 +747,16 @@ describe('attribution resource access', () => {
       'aiAttributes',
       {
         nested: { first: 2, second: [true, 'value'] },
-        humanModified: false,
+        fields: {},
+        humanModified: true,
       },
     );
     expect(saveFileArgs.manualAttributions.candidateB).toHaveProperty(
       'aiAttributes',
       {
         nested: { second: [true, 'value'], first: 1 },
-        humanModified: false,
+        fields: {},
+        humanModified: true,
       },
     );
   });
@@ -829,7 +831,7 @@ describe('attribution resource access', () => {
       }).toEqual({
         hasMetadata: sourceMetadata !== undefined,
         metadata: sourceMetadata
-          ? { ...sourceMetadata, humanModified: false }
+          ? { fields: {}, ...sourceMetadata, humanModified: true }
           : undefined,
       });
       const savedSource = saveFileArgs.manualAttributions[
@@ -841,7 +843,7 @@ describe('attribution resource access', () => {
       }).toEqual({
         hasMetadata: sourceMetadata !== undefined,
         metadata: sourceMetadata
-          ? { ...sourceMetadata, humanModified: false }
+          ? { fields: {}, ...sourceMetadata, humanModified: true }
           : undefined,
       });
     },
@@ -934,11 +936,11 @@ describe('attribution resource access', () => {
       );
       expect(saveFileArgs.manualAttributions.targetA).toHaveProperty(
         'aiAttributes',
-        { origin: 'A', humanModified: false },
+        { origin: 'A', fields: {}, humanModified: true },
       );
       expect(saveFileArgs.manualAttributions.targetB).toHaveProperty(
         'aiAttributes',
-        { origin: 'B', humanModified: false },
+        { origin: 'B', fields: {}, humanModified: true },
       );
     },
   );
@@ -974,7 +976,7 @@ describe('attribution resource access', () => {
     expect(saveFileArgs.manualAttributions.target.packageName).toBe('after');
     expect(saveFileArgs.manualAttributions.source).toHaveProperty(
       'aiAttributes',
-      { origin: 'source', humanModified: false },
+      { origin: 'source', fields: {}, humanModified: true },
     );
     expect(saveFileArgs.resourcesToAttributions['/source']).toEqual(['source']);
     expect(saveFileArgs.resourcesToAttributions['/source-also']).toEqual([
@@ -1023,11 +1025,11 @@ describe('attribution resource access', () => {
     expect(saveFileArgs.manualAttributions.target.packageName).toBe('after');
     expect(saveFileArgs.manualAttributions[editedUuid]).toHaveProperty(
       'aiAttributes',
-      { origin: { nested: ['source'] }, humanModified: false },
+      { origin: { nested: ['source'] }, fields: {}, humanModified: true },
     );
     expect(saveFileArgs.manualAttributions.target).toHaveProperty(
       'aiAttributes',
-      { origin: { nested: ['target'] }, humanModified: false },
+      { origin: { nested: ['target'] }, fields: {}, humanModified: true },
     );
     expect(saveFileArgs.resourcesToAttributions['/source']).toEqual([
       editedUuid,
@@ -1074,7 +1076,7 @@ describe('attribution resource access', () => {
     expect(saveFileArgs.manualAttributions.source).toBeUndefined();
     expect(saveFileArgs.manualAttributions.target).toHaveProperty(
       'aiAttributes',
-      { nested: { second: true, first: 1 }, humanModified: false },
+      { nested: { second: true, first: 1 }, fields: {}, humanModified: true },
     );
   });
 });
@@ -1590,11 +1592,11 @@ describe('mixed attribution mutations', () => {
     );
     expect(saveFileArgs.manualAttributions[writableUuid]).toHaveProperty(
       'aiAttributes',
-      { origin: { value: 'source' }, humanModified: false },
+      { origin: { value: 'source' }, fields: {}, humanModified: false },
     );
     expect(saveFileArgs.manualAttributions.replacement).toHaveProperty(
       'aiAttributes',
-      { origin: { value: 'target' }, humanModified: false },
+      { origin: { value: 'target' }, fields: {}, humanModified: false },
     );
   });
 });

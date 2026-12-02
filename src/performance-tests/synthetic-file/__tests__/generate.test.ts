@@ -9,6 +9,7 @@ import type {
   ParsedOpossumInputFile,
   ParsedOpossumOutputFile,
 } from '../../../ElectronBackend/types/types';
+import { isAiAttributionFieldModified } from '../../../shared/ai-review';
 import {
   AI_FIELD_KEYS,
   type RawPackageInfo,
@@ -88,6 +89,16 @@ function getPrimaryCardLabel(packageInfo: RawPackageInfo): string {
   return packageInfo.firstParty
     ? text.packageLists.firstParty
     : `${packageInfo.packageName}, ${packageInfo.packageVersion}`;
+}
+
+function isHumanModified(packageInfo: RawPackageInfo): boolean {
+  return AI_FIELD_KEYS.some((key) =>
+    isAiAttributionFieldModified(
+      packageInfo,
+      key,
+      packageInfo.aiAttributes?.fields?.[key]?.value,
+    ),
+  );
 }
 
 describe('synthetic performance file generator', () => {
@@ -210,17 +221,14 @@ describe('synthetic performance file generator', () => {
     expect(nonDeferredAttributions.length).toBeGreaterThan(
       aiAttributions.length * 0.75,
     );
-    const humanEdited = aiAttributions.find(
-      ({ aiAttributes }) => aiAttributes?.humanModified,
-    );
+    const humanEdited = aiAttributions.find(isHumanModified);
     expect(humanEdited).toBeDefined();
     expect(humanEdited?.aiAttributes?.fields?.licenseName?.value).not.toBe(
       humanEdited?.licenseName,
     );
 
     const firstPartyEdited = aiAttributions.find(
-      ({ firstParty, aiAttributes }) =>
-        firstParty && aiAttributes?.humanModified,
+      (packageInfo) => packageInfo.firstParty && isHumanModified(packageInfo),
     );
     expect(firstPartyEdited).toBeDefined();
     expect(
@@ -239,6 +247,43 @@ describe('synthetic performance file generator', () => {
       deferred: true,
     });
     expect(createSyntheticFileModel(profile)).toEqual(model);
+  });
+
+  it('includes modified, resolved, and deferred unmodified AI attributions', () => {
+    const aiAttributions = Object.values(output.manualAttributions).filter(
+      ({ aiAttributes }) => aiAttributes !== undefined,
+    );
+    const modified = aiAttributions.filter(isHumanModified);
+    expect(modified.length).toBeGreaterThan(aiAttributions.length * 0.1);
+    expect(modified.length).toBeLessThan(aiAttributions.length * 0.3);
+
+    const unmodified = aiAttributions.filter(
+      (packageInfo) => !isHumanModified(packageInfo),
+    );
+    const deferred = unmodified.filter(({ aiAttributes }) =>
+      AI_FIELD_KEYS.some((key) => aiAttributes?.fields?.[key]?.deferred),
+    );
+    expect(deferred.length).toBeGreaterThan(aiAttributions.length * 0.1);
+    expect(deferred.length).toBeLessThan(aiAttributions.length * 0.3);
+    expect(unmodified.length - deferred.length).toBeGreaterThan(
+      aiAttributions.length * 0.5,
+    );
+
+    for (const packageInfo of aiAttributions) {
+      const fieldsWithoutOriginals = AI_FIELD_KEYS.filter(
+        (key) => packageInfo.aiAttributes?.fields?.[key]?.value === undefined,
+      );
+      for (const key of fieldsWithoutOriginals) {
+        expect(isAiAttributionFieldModified(packageInfo, key, undefined)).toBe(
+          false,
+        );
+      }
+    }
+
+    const highFanout =
+      output.manualAttributions[model.scenarios.highFanout.manual.id];
+    expect(isHumanModified(highFanout)).toBe(false);
+    expect(deferred).toContainEqual(highFanout);
   });
 
   it('keeps the expand-and-select attribution contract aligned', () => {

@@ -42,7 +42,10 @@ async function renderAiProject(selectAiBar = true) {
           id: 'a',
           criticality: 0,
           packageName: 'Pending A',
-          aiAttributes: { deferredFields: {} },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'Pending A' } },
+          },
         },
         b: {
           id: 'b',
@@ -66,7 +69,7 @@ async function renderAiProject(selectAiBar = true) {
           id: 'd',
           criticality: 0,
           packageName: 'AI output',
-          aiAttributes: {},
+          aiAttributes: { fields: { packageName: { value: 'AI output' } } },
         },
         e: {
           id: 'e',
@@ -188,7 +191,10 @@ test('reselecting the current pending AI attribution reveals it after switching 
           id: 'pending',
           criticality: 0,
           packageName: 'Pending',
-          aiAttributes: { deferredFields: {} },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'Pending' } },
+          },
         },
       },
       resourcesToManualAttributions: faker.opossum.resourcesToAttributions({
@@ -267,7 +273,7 @@ test('offers a completed AI review bar when no AI attribution is deferred', asyn
           id: 'ai',
           criticality: 0,
           packageName: 'AI output',
-          aiAttributes: {},
+          aiAttributes: { fields: { packageName: { value: 'AI output' } } },
         },
       },
       resourcesToManualAttributions: { '/file.ts': ['ai'] },
@@ -326,7 +332,10 @@ test('reveals a pending attribution beyond the first page when navigating from R
           id: 'target',
           criticality: 0,
           packageName: 'ZZZ pending',
-          aiAttributes: { deferredFields: {} },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'ZZZ pending' } },
+          },
         },
       },
       resourcesToManualAttributions: {

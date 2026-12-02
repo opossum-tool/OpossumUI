@@ -192,7 +192,8 @@ test('treats an empty PURL appendix as equivalent to a missing appendix', () => 
 
 test.each([
   [undefined, undefined, false],
-  ['changed', undefined, false],
+  ['changed', undefined, true],
+  ['', undefined, false],
   [undefined, '', false],
   ['', '', false],
   ['added', '', true],
@@ -207,7 +208,8 @@ test.each([
   [false, true, true],
   [undefined, false, false],
   [undefined, true, true],
-  [true, undefined, false],
+  [true, undefined, true],
+  [false, undefined, false],
 ] as const)(
   'compares AI field %s with original %s: %s',
   (current, original, expected) => {

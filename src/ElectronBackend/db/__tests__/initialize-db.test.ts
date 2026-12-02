@@ -135,13 +135,16 @@ describe('database initialization', () => {
     ).rejects.toThrow();
     await expect(
       getDb()
-        .insertInto('attribution_ai_field')
-        .values({
-          attribution_uuid: 'ai',
-          field_name: 'packageName',
-          additional_data: '{}',
-          modified: 2,
-        })
+        .updateTable('attribution_ai_field')
+        .set({ modified: 2 })
+        .where('attribution_uuid', '=', 'ai')
+        .execute(),
+    ).rejects.toThrow();
+    await expect(
+      getDb()
+        .updateTable('attribution_ai_field')
+        .set({ metadata_present: 2 })
+        .where('attribution_uuid', '=', 'ai')
         .execute(),
     ).rejects.toThrow();
     await expect(
