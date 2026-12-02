@@ -8,7 +8,10 @@ import path from 'path';
 import type { Mock } from 'vitest';
 
 import { AllowedFrontendChannels } from '../../../shared/ipc-channels';
-import { MergeOpossumFilesErrorType } from '../../../shared/shared-types';
+import {
+  MergeOpossumFilesErrorType,
+  type ProgressReporter,
+} from '../../../shared/shared-types';
 import { getMainDbClient } from '../../dbProcess/dbProcessClient';
 import { selectSaveFile } from '../dialogs';
 import { setGlobalBackendState } from '../globalBackendState';
@@ -256,7 +259,7 @@ describe('mergeCurrentOpossumFilesListener', () => {
         ignoreReadonlyResourceOutputConflicts: false,
         deleteSplitFilesAfterMerge: true,
       },
-      expect.any(Function),
+      expect.anything(),
     );
   });
 
@@ -313,7 +316,7 @@ describe('mergeOpossumFilesFromPathsListener', () => {
         ignoreReadonlyResourceOutputConflicts: false,
         deleteSplitFilesAfterMerge: true,
       }),
-      expect.any(Function),
+      expect.anything(),
     );
   });
 
@@ -326,12 +329,9 @@ describe('mergeOpossumFilesFromPathsListener', () => {
       'The .opossum files were merged successfully, but ' +
       'these split files could not be deleted';
     mockMergeOpossumFilesFromPaths.mockImplementation(
-      (
-        _props: unknown,
-        onProgress?: (message: string, level?: 'info' | 'warn') => void,
-      ) => {
-        onProgress?.('Merging readonly rules and attribution data');
-        onProgress?.(warningMessage, 'warn');
+      (_props: unknown, onProgress?: ProgressReporter) => {
+        onProgress?.info('Merging readonly rules and attribution data');
+        onProgress?.warn(warningMessage);
         return Promise.resolve({ status: 'success' });
       },
     );

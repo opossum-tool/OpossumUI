@@ -291,8 +291,11 @@ describe('loadFile', () => {
     await writeOpossumFile({ input, output, path: opossumPath });
 
     const progressMessages: Array<string> = [];
-    const firstLoad = (await loadFile(opossumPath, (message) => {
-      progressMessages.push(message);
+    const firstLoad = (await loadFile(opossumPath, {
+      info: (message) => {
+        progressMessages.push(message);
+      },
+      warn: () => {},
     })) as LoadFileSuccess;
     expect(firstLoad.ok).toBe(true);
     expect(progressMessages).toEqual([

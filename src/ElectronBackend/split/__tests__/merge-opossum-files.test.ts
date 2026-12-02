@@ -486,7 +486,7 @@ describe('mergeOpossumArchives', () => {
     const outputPath = faker.outputPath(`${faker.string.uuid()}.opossum`);
     const progressMessages: Array<{
       message: string;
-      level?: 'info' | 'warn';
+      method: 'info' | 'warn';
     }> = [];
 
     const unlinkSyncSpy = vi.spyOn(fs, 'unlinkSync').mockImplementation(() => {
@@ -500,7 +500,10 @@ describe('mergeOpossumArchives', () => {
           ignoreReadonlyResourceOutputConflicts: false,
           deleteSplitFilesAfterMerge: true,
         },
-        (message, level) => progressMessages.push({ message, level }),
+        {
+          info: (message) => progressMessages.push({ message, method: 'info' }),
+          warn: (message) => progressMessages.push({ message, method: 'warn' }),
+        },
       );
     } finally {
       unlinkSyncSpy.mockRestore();
@@ -509,7 +512,7 @@ describe('mergeOpossumArchives', () => {
     expect(fs.existsSync(outputPath)).toBe(true);
     expect(progressMessages.at(-1)).toEqual({
       message: `The .opossum files were merged successfully, but these split files could not be deleted: '${sourcePath}', '${selectedPath}'`,
-      level: 'warn',
+      method: 'warn',
     });
   });
 
