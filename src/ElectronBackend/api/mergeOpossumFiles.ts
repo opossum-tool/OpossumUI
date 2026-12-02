@@ -7,7 +7,7 @@ import type AdmZip from 'adm-zip';
 import {
   MergeOpossumFilesErrorType,
   type MergeOpossumFilesResult,
-  type ProgressCallback,
+  type ProgressReporter,
 } from '../../shared/shared-types';
 import {
   mergeOpossumArchives,
@@ -36,7 +36,7 @@ export async function mergeOpossumFilesFromPaths(
     ignoreReadonlyResourceOutputConflicts,
     deleteSplitFilesAfterMerge,
   }: MergeOpossumFilesFromPathsParams,
-  onProgress?: ProgressCallback,
+  onProgress?: ProgressReporter,
 ): Promise<MergeOpossumFilesResult> {
   try {
     await mergeOpossumArchives(
@@ -62,10 +62,10 @@ export async function mergeOpossumFiles(
     deleteSplitFilesAfterMerge,
   }: MergeOpossumFilesParams,
   opossumZip: AdmZip,
-  onProgress?: ProgressCallback,
+  onProgress?: ProgressReporter,
 ): Promise<MergeOpossumFilesResult> {
   try {
-    onProgress?.('Saving current .opossum file');
+    onProgress?.info('Saving current .opossum file');
     await saveFile(saveFileParams, opossumZip);
     await mergeOpossumArchives(
       {

@@ -227,9 +227,10 @@ test.describe('selected manual attribution', () => {
       .getByTestId('attributions-panel')
       .locator('[data-virtuoso-scroller]');
     // Each save above reveals the selected row with a scroll that can still
-    // be settling here. Wait until the scroll position is stable before the
-    // final save, so the strict assertion below only reacts to real scroll
-    // changes.
+    // be in motion here, and leaves the row flush with the viewport's bottom
+    // edge. Wait until the row is fully visible and the scroll is stable, so
+    // the strict assertion below only reacts to real scroll changes.
+    await attributionsPanel.packageCard.assert.isFullyInViewport(target);
     await waitUntilScrollSettled(window, scroller);
     const scrollTop = await scroller.evaluate((element) => element.scrollTop);
     await attributionDetails.attributionForm.comment.fill('visible comment');
