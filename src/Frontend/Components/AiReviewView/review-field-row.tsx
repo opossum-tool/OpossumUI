@@ -13,7 +13,6 @@ import MuiTypography from '@mui/material/Typography';
 import { useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 
-import { isAiFieldModified } from '../../../shared/ai-review';
 import type { AiReviewField } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
@@ -58,6 +57,7 @@ export function ReviewFieldRow({
   const [expanded, setExpanded] = useState(false);
   const detailsId = `${sectionId}-${field.key}-details`;
   const currentValue = formProps.packageInfo[field.key];
+  const { state, modified } = getAiReviewState(aiField, currentValue);
   const isEmpty =
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
   const toggle = () => setExpanded((current) => !current);
@@ -128,10 +128,7 @@ export function ReviewFieldRow({
           </MuiIconButton>
         </MuiTableCell>
         <MuiTableCell sx={classes.cell}>
-          <AiReviewStateChip
-            state={getAiReviewState(aiField, currentValue)}
-            modified={isAiFieldModified(currentValue, aiField?.value)}
-          />
+          <AiReviewStateChip state={state} modified={modified} />
         </MuiTableCell>
         <MuiTableCell sx={classes.fieldCell}>{field.label}</MuiTableCell>
         <MuiTableCell sx={classes.cell}>{renderValue()}</MuiTableCell>
