@@ -6,6 +6,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { IpcRendererEvent } from 'electron';
 import { noop } from 'lodash-es';
+import { useState } from 'react';
 
 import { AllowedFrontendChannels } from '../../../../shared/ipc-channels';
 import type { ElectronAPI } from '../../../../shared/shared-types';
@@ -20,6 +21,7 @@ import {
 import { getOpenPopup } from '../../../state/selectors/view-selector';
 import { getParsedInputFileEnrichedWithTestData } from '../../../test-helpers/general-test-helpers';
 import { renderComponent } from '../../../test-helpers/render';
+import { Dialog } from '../../Dialog/dialog';
 import { GlobalPopup } from '../../GlobalPopup/GlobalPopup';
 import { ProcessPopup } from '../ProcessPopup';
 
@@ -71,6 +73,19 @@ function simulateBackendProcessingDone() {
     electronAPI.send(AllowedFrontendChannels.ProcessingStateChanged, {
       type: 'ProcessingDone',
     }),
+  );
+}
+
+function WorkflowDialogs() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>open workflow dialog</button>
+      <button onClick={() => setOpen(false)}>close workflow dialog</button>
+      <Dialog open={open} dialogId="other-workflow-dialog">
+        workflow dialog
+      </Dialog>
+    </>
   );
 }
 
@@ -376,6 +391,57 @@ describe('ProcessPopup', () => {
         closePopup(store.getState().viewState.popupInfo.at(-1)!.id),
       );
     });
+
+    expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
+    expect(screen.getByText(message)).toBeVisible();
+
+    await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
+
+    expect(
+      screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeVisible();
+  });
+
+  it('presents progress on top of an open workflow dialog while processing', async () => {
+    const message = faker.lorem.sentence();
+    await renderComponent(
+      <>
+        <ProcessPopup />
+        <WorkflowDialogs />
+      </>,
+    );
+    await userEvent.click(screen.getByText('open workflow dialog'));
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(message);
+
+    expect(screen.getByText(text.processPopup.title)).toBeVisible();
+    expect(screen.getByText(message)).toBeVisible();
+    expect(screen.getByText('workflow dialog')).toBeVisible();
+  });
+
+  it('yields a finished warning to an open workflow dialog and presents after it closes', async () => {
+    const message = faker.lorem.sentence();
+    await renderComponent(
+      <>
+        <ProcessPopup />
+        <WorkflowDialogs />
+      </>,
+    );
+    await userEvent.click(screen.getByText('open workflow dialog'));
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(message, 'warn');
+    simulateBackendProcessingDone();
+    await waitFor(() =>
+      expect(screen.getByText('workflow dialog')).toBeVisible(),
+    );
+
+    expect(
+      screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeVisible();
+
+    await userEvent.click(screen.getByText('close workflow dialog'));
 
     expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
     expect(screen.getByText(message)).toBeVisible();

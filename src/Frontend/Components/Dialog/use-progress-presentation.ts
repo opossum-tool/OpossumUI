@@ -12,10 +12,14 @@ import {
 export function useProgressPresentation(
   processing: boolean,
   keepOpen = false,
+  ownDialogId?: string,
 ): boolean {
   const { registerActivity, unregisterActivity } = useDialogRegistration();
-  const { referenceDialogOpen } = useDialogRegistrySnapshot();
+  const { referenceDialogOpen, openDialogs } = useDialogRegistrySnapshot();
   const activityId = useId();
+  const otherDialogOpen = openDialogs.some(
+    (openDialog) => openDialog.id !== ownDialogId,
+  );
   const [presented, setPresented] = useState(false);
 
   useEffect(() => {
@@ -31,12 +35,14 @@ export function useProgressPresentation(
     if (referenceDialogOpen) {
       return;
     }
-    if (processing || keepOpen) {
+    if (processing) {
+      setPresented(true);
+    } else if (keepOpen && !otherDialogOpen) {
       setPresented(true);
     } else {
       setPresented(false);
     }
-  }, [keepOpen, processing, referenceDialogOpen]);
+  }, [keepOpen, otherDialogOpen, processing, referenceDialogOpen]);
 
   return (processing || keepOpen) && presented;
 }

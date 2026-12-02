@@ -64,9 +64,6 @@ export class PackageCard {
     isInViewport: async (packageInfo: RawPackageInfo): Promise<void> => {
       await expect(this.node(packageInfo)).toBeInViewport();
     },
-    isFullyInViewport: async (packageInfo: RawPackageInfo): Promise<void> => {
-      await expect(this.node(packageInfo)).toBeInViewport({ ratio: 1 });
-    },
     isNotInViewport: async (packageInfo: RawPackageInfo): Promise<void> => {
       await expect(this.node(packageInfo)).not.toBeInViewport();
     },

@@ -232,7 +232,7 @@ function reportMergeResult(
     result.errorType ===
     MergeOpossumFilesErrorType.ReadonlyResourceOutputConflict
   ) {
-    processingStatusUpdater.info('Readonly resource output conflicts detected');
+    processingStatusUpdater.warn('Readonly resource output conflicts detected');
   } else {
     processingStatusUpdater.error(
       result.errorMessage ?? 'Unexpected internal error while merging',

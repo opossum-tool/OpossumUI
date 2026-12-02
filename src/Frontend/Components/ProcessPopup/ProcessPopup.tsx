@@ -13,6 +13,8 @@ import { Dialog } from '../Dialog/dialog';
 import { useProgressPresentation } from '../Dialog/use-progress-presentation';
 import { DialogContent, GridLogDisplay } from './ProcessPopup.style';
 
+const PROCESS_POPUP_DIALOG_ID = 'process-popup';
+
 export function ProcessPopup() {
   const { processingStatusUpdatedEvents, processing } =
     useProcessingStatusUpdated();
@@ -30,6 +32,7 @@ export function ProcessPopup() {
   const presentProgress = useProgressPresentation(
     processing,
     !processing && hasWarningsOrErrors && !dismissed,
+    PROCESS_POPUP_DIALOG_ID,
   );
   const title = processing
     ? text.processPopup.title
@@ -38,6 +41,7 @@ export function ProcessPopup() {
   return (
     <Dialog
       open={presentProgress}
+      dialogId={PROCESS_POPUP_DIALOG_ID}
       fullWidth
       aria-label={title}
       data-testid={'progress-dialog'}
