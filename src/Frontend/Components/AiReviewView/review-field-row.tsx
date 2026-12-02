@@ -13,6 +13,10 @@ import MuiTypography from '@mui/material/Typography';
 import { useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 
+import {
+  exampleAttributions,
+  exampleResolvedFields,
+} from '../../../shared/ai-review-demo';
 import type { AiReviewField } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
@@ -22,6 +26,7 @@ import { getAiReviewState } from './ai-review-state';
 import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
 import type { ReviewFieldAttribute } from './review-field-input';
+import { useTerminology } from './use-terminology';
 
 export interface ReviewField {
   key: Exclude<ReviewFieldAttribute, 'comment'> | 'firstParty';
@@ -55,9 +60,13 @@ export function ReviewFieldRow({
   aiField?: AiReviewField;
 }) {
   const [expanded, setExpanded] = useState(false);
+  useTerminology();
   const detailsId = `${sectionId}-${field.key}-details`;
   const currentValue = formProps.packageInfo[field.key];
   const { state, modified } = getAiReviewState(aiField, currentValue);
+  const resolvedExample =
+    !!exampleAttributions[formProps.packageInfo.id] &&
+    exampleResolvedFields.includes(field.key);
   const isEmpty =
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
   const toggle = () => setExpanded((current) => !current);
@@ -128,7 +137,10 @@ export function ReviewFieldRow({
           </MuiIconButton>
         </MuiTableCell>
         <MuiTableCell sx={classes.cell}>
-          <AiReviewStateChip state={state} modified={modified} />
+          <AiReviewStateChip
+            state={resolvedExample ? 'resolved' : state}
+            modified={modified}
+          />
         </MuiTableCell>
         <MuiTableCell sx={classes.fieldCell}>{field.label}</MuiTableCell>
         <MuiTableCell sx={classes.cell}>{renderValue()}</MuiTableCell>

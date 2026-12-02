@@ -12,6 +12,7 @@ import MuiRating from '@mui/material/Rating';
 import type { Theme } from '@mui/material/styles';
 import { useMemo } from 'react';
 
+import { aiReviewDemo, terminology } from '../../../../shared/ai-review-demo';
 import { Criticality, type PackageInfo } from '../../../../shared/shared-types';
 import { text } from '../../../../shared/text';
 import { auditingOptionIconSize, OpossumColors } from '../../../shared-styles';
@@ -20,6 +21,7 @@ import { backend } from '../../../util/backendClient';
 import { prettifySource } from '../../../util/prettify-source';
 import { useClassifications } from '../../../util/use-classifications';
 import { useCompareToOriginal } from '../../../util/use-compare-to-original';
+import { useTerminology } from '../../AiReviewView/use-terminology';
 import {
   AiGeneratedIcon,
   ClassificationIcon,
@@ -67,6 +69,8 @@ export function useAuditingOptions({
   isEditable: boolean;
   onUpdate: (patch: AuditingPropertiesPatch) => void;
 }) {
+  const terminologyOption = useTerminology();
+  const wording = terminology[terminologyOption];
   const { data: isPreferenceFeatureEnabled } =
     backend.isPreferenceFeatureEnabled.useQuery();
   const classifications = useClassifications();
@@ -119,8 +123,8 @@ export function useAuditingOptions({
       {
         kind: 'toggle',
         id: 'deferred',
-        label: text.auditingOptions.deferred,
-        tooltip: text.auditingOptions.deferredTooltip,
+        label: wording.open,
+        tooltip: wording.openExplanation,
         icon: (
           <DeferredIcon
             noTooltip
@@ -134,11 +138,11 @@ export function useAuditingOptions({
       {
         kind: 'toggle',
         id: 'human-modified',
-        label: text.auditingOptions.humanModified,
+        label: wording.edited,
         icon: <HumanModifiedIcon noTooltip />,
         selected: !!packageInfo.aiStatus?.humanModified,
         interactive: false,
-        chipSx: aiAttributionChipClass,
+        chipSx: { backgroundColor: aiReviewDemo.humanStateColor },
       },
       {
         kind: 'toggle',
@@ -302,6 +306,7 @@ export function useAuditingOptions({
       },
     ],
     [
+      wording,
       prettySources,
       classifications,
       compareToOriginal,

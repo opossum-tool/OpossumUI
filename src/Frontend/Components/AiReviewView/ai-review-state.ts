@@ -5,7 +5,8 @@
 import { isAiFieldModified } from '../../../shared/ai-review';
 import type { AiFieldValue, AiReviewField } from '../../../shared/shared-types';
 
-export type AiReviewState = 'aiGenerated' | 'modified' | 'deferred';
+export type AiReviewState =
+  'aiGenerated' | 'modified' | 'deferred' | 'resolved';
 
 export function getAiReviewState(
   field?: AiReviewField,

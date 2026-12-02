@@ -8,6 +8,12 @@ import {
   AI_REVIEW_FILTERS,
   type AiReviewFilter,
 } from '../../../shared/ai-review';
+import {
+  exampleAttributions,
+  exampleFields,
+  setTerminologyOption,
+  type TerminologyOption,
+} from '../../../shared/ai-review-demo';
 import type {
   AttributionResultSetCriteria,
   SortOption,
@@ -25,12 +31,14 @@ import {
 import { backend } from '../../util/backendClient';
 import { useAttributionPages } from '../../util/use-attribution-pages';
 import { useDebouncedInput } from '../../util/use-debounced-input';
+import { AttributionForm } from '../AttributionForm/AttributionForm';
 import { AttributionsList } from '../AttributionPanels/AttributionsPanel/AttributionsList/AttributionsList';
 import { SearchablePanel } from '../ResizePanels/searchable-panel';
 import { useLinkedResourcesPanel } from '../ResourceBrowser/use-linked-resources-panel';
 import { SortButton } from '../SortButton/SortButton';
 import { WorkspaceLayout } from '../workspace-layout/workspace-layout';
 import { AiReviewAttributionDetails } from './ai-review-attribution-details';
+import { AiReviewAttributionFormBody } from './ai-review-attribution-form-body';
 import {
   aiReviewSortButtonStyle,
   AttributionsColumn,
@@ -40,9 +48,18 @@ import {
   FilterPills,
   LinkedResourcesColumn,
 } from './AiReviewView.style';
+import { ExampleAttributionButtons } from './example-attribution-buttons';
 import { useAiReviewSelection } from './use-ai-review-selection';
+import { useTerminology } from './use-terminology';
 
 export const AiReviewView: React.FC = () => {
+  useTerminology();
+  const [selectedExampleId, setSelectedExampleId] = useState<
+    string | undefined
+  >('example-questions');
+  const selectedExample = selectedExampleId
+    ? exampleAttributions[selectedExampleId]
+    : undefined;
   const dispatch = useAppDispatch();
   const selectedAttributionId = useAppSelector(getSelectedAttributionId);
   const isPackageInfoDirty = useAppSelector(getIsPackageInfoDirty);
@@ -168,28 +185,77 @@ export const AiReviewView: React.FC = () => {
               <AttributionsList
                 density="comfortable"
                 showCount={false}
-                activeAttributionIds={attributionIds}
-                attributions={attributionPages.attributions}
+                activeAttributionIds={[
+                  ...Object.keys(exampleAttributions),
+                  ...(attributionIds ?? []),
+                ]}
+                attributions={{
+                  ...exampleAttributions,
+                  ...attributionPages.attributions,
+                }}
                 contentHeight={'100%'}
                 loading={attributionPages.loading}
                 loadingMore={attributionPages.isFetchingNextPage}
                 loadMoreError={attributionPages.nextPageError}
-                fetchNextPage={attributionPages.fetchNextPage}
-                selectedAttributionId={selectedAttributionId}
-                totalAttributionCount={totalAttributionCount}
-                resultSetKey={attributionPages.resultSetKey}
-                onSelect={(attribution) =>
-                  dispatch(
-                    changeSelectedAttributionOrOpenUnsavedPopup(attribution),
+                fetchNextPage={(index) =>
+                  attributionPages.fetchNextPage(
+                    index === undefined
+                      ? undefined
+                      : Math.max(
+                          0,
+                          index - Object.keys(exampleAttributions).length,
+                        ),
                   )
                 }
+                selectedAttributionId={
+                  selectedExampleId ?? selectedAttributionId
+                }
+                totalAttributionCount={
+                  totalAttributionCount === undefined
+                    ? undefined
+                    : totalAttributionCount +
+                      Object.keys(exampleAttributions).length
+                }
+                resultSetKey={attributionPages.resultSetKey}
+                onSelect={(attribution) => {
+                  if (exampleAttributions[attribution.id]) {
+                    setSelectedExampleId(attribution.id);
+                    setTerminologyOption(
+                      attribution.id.replace(
+                        'example-',
+                        '',
+                      ) as TerminologyOption,
+                    );
+                    return;
+                  }
+                  setSelectedExampleId(undefined);
+                  setTerminologyOption('questions');
+                  dispatch(
+                    changeSelectedAttributionOrOpenUnsavedPopup(attribution),
+                  );
+                }}
               />
             </div>
           </SearchablePanel>
         </AttributionsColumn>
       }
       details={
-        showEmptyState ? (
+        selectedExample ? (
+          <>
+            <AttributionForm
+              key={selectedExample.id}
+              packageInfo={selectedExample}
+              onUpdate={() => {}}
+            >
+              <AiReviewAttributionFormBody
+                packageInfo={selectedExample}
+                aiReviewFields={exampleFields}
+                onUpdate={() => {}}
+              />
+            </AttributionForm>
+            <ExampleAttributionButtons />
+          </>
+        ) : showEmptyState ? (
           <EmptyState>
             {debouncedSearch || reviewFilter !== 'all'
               ? text.aiReviewView.noMatchingAttributions
