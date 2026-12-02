@@ -21,11 +21,107 @@ async function fieldRows(id = 'ai') {
     .selectFrom('attribution_ai_field')
     .selectAll()
     .where('attribution_uuid', '=', id)
+    .where('metadata_present', '=', 1)
     .orderBy('field_name')
     .execute();
 }
 
 describe('derived AI field modification', () => {
+  it.each(AI_FIELD_KEYS)(
+    'tracks additions and reversions of omitted %s metadata across copies and reloads',
+    async (key) => {
+      const empty = key === 'firstParty' ? false : '';
+      const added = key === 'firstParty' ? true : 'human-added';
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a', '/copy'],
+        attributions: {
+          ai: attributionFixture('ai', { aiAttributes: {} }),
+        },
+        resourceLinks: { '/a': ['ai'] },
+      });
+      for (const value of [added, empty, added]) {
+        await mutations.updateAttributions({
+          attributions: { ai: attributionFixture('ai', { [key]: value }) },
+        });
+        const row = await getDb()
+          .selectFrom('attribution_ai_field')
+          .selectAll()
+          .where('attribution_uuid', '=', 'ai')
+          .where('field_name', '=', key)
+          .executeTakeFirstOrThrow();
+        expect(row).toMatchObject({
+          metadata_present: 0,
+          value: null,
+          modified: Number(value === added),
+        });
+        expect(
+          (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+            .packageInfo.aiStatus?.humanModified,
+        ).toBe(value === added);
+      }
+      await mutations.createOrMatchAttributions({
+        resourcePath: '/copy',
+        attributions: {
+          copy: attributionFixture('ai', { [key]: added, comment: 'copy' }),
+        },
+      });
+      const [copy] = await linkedAttributionIds('/copy');
+      expect(copy).not.toBe('ai');
+      const { result: saved } = await getSaveFileArgs();
+      for (const id of ['ai', copy]) {
+        expect(saved.manualAttributions[id].aiAttributes).toHaveProperty(
+          'fields',
+          {},
+        );
+        // Reload must reconstruct the status without the legacy aggregate flag.
+        delete saved.manualAttributions[id].aiAttributes!.humanModified;
+      }
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a', '/copy'],
+        attributions: saved.manualAttributions,
+        resourceLinks: saved.resourcesToAttributions,
+      });
+      for (const id of ['ai', copy]) {
+        const { result } = await queries.getAttributionData({
+          attributionUuid: id,
+        });
+        expect(result.packageInfo.aiStatus?.humanModified).toBe(true);
+        await expect(
+          queries.getAiReviewFields({ attributionUuid: id }),
+        ).resolves.toEqual({ result: {} });
+      }
+    },
+  );
+
+  it.each([{}, { reason: 'No value found', deferred: true }])(
+    'preserves explicit metadata without an original value: %j',
+    async (field) => {
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a'],
+        attributions: {
+          ai: attributionFixture('ai', {
+            packageName: 'human-added',
+            aiAttributes: { fields: { packageName: field } },
+          }),
+        },
+        resourceLinks: { '/a': ['ai'] },
+      });
+      expect((await fieldRows())[0]).toMatchObject({
+        metadata_present: 1,
+        modified: 1,
+        value: null,
+      });
+      const { result: saved } = await getSaveFileArgs();
+      expect(saved.manualAttributions.ai.aiAttributes?.fields).toEqual({
+        packageName: field,
+      });
+      await mutations.updateAttributions({
+        attributions: { ai: attributionFixture('ai') },
+      });
+      expect((await fieldRows())[0].modified).toBe(0);
+    },
+  );
+
   it.each([false, true])(
     'tracks changes and reversions against original firstParty=%s, including save/reload',
     async (original) => {
@@ -118,6 +214,7 @@ describe('derived AI field modification', () => {
           fields: {
             [key]: { value: 'original', reason: 'AI evidence' },
             packageName: { value: 'original' },
+            firstParty: { value: true },
           },
         },
       });
@@ -241,7 +338,7 @@ describe('derived AI field modification', () => {
   );
 
   it.each([undefined, false, true])(
-    'ignores imported humanModified=%s and unknown originals',
+    'ignores imported humanModified=%s and compares missing originals against empty values',
     async (humanModified) => {
       await initializeAiAttributionFixture({
         resourcePaths: ['/a'],
@@ -270,13 +367,13 @@ describe('derived AI field modification', () => {
       });
       expect(await fieldRows()).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ field_name: 'packageName', modified: 0 }),
+          expect.objectContaining({ field_name: 'packageName', modified: 1 }),
           expect.objectContaining({ field_name: 'url', modified: 0 }),
         ]),
       );
       const { result: saved } = await getSaveFileArgs();
       expect(saved.manualAttributions.ai.aiAttributes?.humanModified).toBe(
-        false,
+        true,
       );
     },
   );

@@ -19,6 +19,7 @@ import {
 import { getParsedInputFileEnrichedWithTestData } from '../Frontend/test-helpers/general-test-helpers';
 import { Criticality, RawCriticality } from '../shared/shared-types';
 import { text } from '../shared/text';
+import { getAiOriginalFields } from '../testing/ai-attribution';
 import { faker } from '../testing/Faker';
 import { renderApp } from '../testing/render-app';
 import {
@@ -150,6 +151,12 @@ const [nonDeferredUnmodifiedId, nonDeferredUnmodifiedPackageInfo] =
 const [nonAiId, nonAiPackageInfo] = faker.opossum.rawAttribution({
   packageName: 'non-ai-attribution',
 });
+deferredUnmodifiedPackageInfo.aiAttributes!.fields = getAiOriginalFields(
+  deferredUnmodifiedPackageInfo,
+);
+nonDeferredUnmodifiedPackageInfo.aiAttributes!.fields = getAiOriginalFields(
+  nonDeferredUnmodifiedPackageInfo,
+);
 const notDeferredModifiedAttributions = [
   deferredUnmodifiedPackageInfo,
   nonDeferredModifiedPackageInfo,

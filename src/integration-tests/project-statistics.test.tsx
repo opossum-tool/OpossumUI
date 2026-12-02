@@ -13,6 +13,7 @@ import { deserializeAttributions } from '../ElectronBackend/input/parseInputData
 import { getParsedInputFileEnrichedWithTestData } from '../Frontend/test-helpers/general-test-helpers';
 import { Criticality, RawCriticality } from '../shared/shared-types';
 import { text } from '../shared/text';
+import { getAiOriginalFields } from '../testing/ai-attribution';
 import { faker } from '../testing/Faker';
 import { renderApp } from '../testing/render-app';
 import {
@@ -121,6 +122,11 @@ describe('project statistics', () => {
     criticality: RawCriticality[Criticality.Medium],
     packageName: 'Ordinary',
   });
+
+  deferredPackageInfo.aiAttributes!.fields =
+    getAiOriginalFields(deferredPackageInfo);
+  aiOutputPackageInfo.aiAttributes!.fields =
+    getAiOriginalFields(aiOutputPackageInfo);
 
   const aiStatisticsData = getParsedInputFileEnrichedWithTestData({
     config: faker.opossum.inputData().config,

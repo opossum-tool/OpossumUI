@@ -120,6 +120,8 @@ export const comments: Record<string, Record<string, string>> = {
       'Original AI value; firstParty booleans are stored as true/false text',
     modified:
       'Derived comparison of the current attribution field with its original AI value',
+    metadata_present:
+      'Whether field metadata was explicitly provided; synthesized empty baselines are omitted on export',
     reason: 'Plain-text explanation, including the deferral reason',
     details: 'Markdown details',
     additional_data: 'Unknown field properties preserved as JSON',
@@ -896,6 +898,9 @@ async function initializeAttributionAiTable(
         ),
     )
     .addColumn('value', 'text')
+    .addColumn('metadata_present', 'integer', (col) =>
+      col.notNull().check(sql`metadata_present IN (0, 1)`),
+    )
     .addColumn('modified', 'integer', (col) =>
       col
         .notNull()
@@ -953,13 +958,12 @@ async function initializeAttributionAiTable(
       });
       for (const fieldName of AI_FIELD_KEYS) {
         const field = fields?.[fieldName];
-        if (field === undefined) {
-          continue;
-        }
-        const { value, reason, details, deferred, ...additionalData } = field;
+        const { value, reason, details, deferred, ...additionalData } =
+          field ?? {};
         insertField({
           attribution_uuid: uuid,
           field_name: fieldName,
+          metadata_present: Number(field !== undefined),
           value: value === undefined ? null : String(value),
           modified: Number(
             isAiAttributionFieldModified(attribution, fieldName, value),

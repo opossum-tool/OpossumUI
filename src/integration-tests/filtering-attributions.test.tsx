@@ -8,6 +8,7 @@ import { deserializeAttributions } from '../ElectronBackend/input/parseInputData
 import { MANUAL_ATTRIBUTION_FILTERS_AUDIT } from '../Frontend/state/variables/use-filters';
 import { getParsedInputFileEnrichedWithTestData } from '../Frontend/test-helpers/general-test-helpers';
 import { text } from '../shared/text';
+import { getAiOriginalFields } from '../testing/ai-attribution';
 import { faker } from '../testing/Faker';
 import { getFilterExcludedAttributionsFixture } from '../testing/filter-excluded-attributions';
 import { renderApp } from '../testing/render-app';
@@ -551,6 +552,9 @@ describe('filtering attributions', () => {
     const [unmodifiedId, unmodifiedAttribution] = faker.opossum.rawAttribution({
       aiAttributes: { humanModified: false },
     });
+    unmodifiedAttribution.aiAttributes!.fields = getAiOriginalFields(
+      unmodifiedAttribution,
+    );
     const [otherId, otherAttribution] = faker.opossum.rawAttribution();
     const resourceName = faker.opossum.resourceNames({ count: 1 })[0];
     const filePath = faker.opossum.filePath(resourceName);
@@ -615,6 +619,10 @@ describe('filtering attributions', () => {
       aiAttributes: { model: 'some-model' },
     });
     const [otherId, otherAttribution] = faker.opossum.rawAttribution();
+    deferredAttribution.aiAttributes!.fields =
+      getAiOriginalFields(deferredAttribution);
+    plainAiAttribution.aiAttributes!.fields =
+      getAiOriginalFields(plainAiAttribution);
     const resourceName = faker.opossum.resourceNames({ count: 1 })[0];
     const filePath = faker.opossum.filePath(resourceName);
 
@@ -678,6 +686,8 @@ describe('filtering attributions', () => {
       },
     });
     const [plainId, plainAttribution] = faker.opossum.rawAttribution();
+    deferredAttribution.aiAttributes!.fields =
+      getAiOriginalFields(deferredAttribution);
 
     await renderApp({
       data: getParsedInputFileEnrichedWithTestData({

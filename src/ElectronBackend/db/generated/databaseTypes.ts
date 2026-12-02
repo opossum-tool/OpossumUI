@@ -99,6 +99,10 @@ export interface AttributionAiField {
   details: string | null;
   field_name: string;
   /**
+   * Whether field metadata was explicitly provided; synthesized empty baselines are omitted on export
+   */
+  metadata_present: number;
+  /**
    * Derived comparison of the current attribution field with its original AI value
    */
   modified: Generated<number>;

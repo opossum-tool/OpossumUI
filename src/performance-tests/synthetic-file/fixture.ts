@@ -131,24 +131,23 @@ function addSyntheticAiMetadata(
   // Defer roughly one fifth of AI attributions, rather than a field in every one.
   const isDeferred = isHighFanout || index % 5 === 0;
   for (const [fieldIndex, key] of fieldKeys.entries()) {
+    const omitOriginal = !isHighFanout && key === 'url' && index % 5 <= 1;
+    if (omitOriginal) {
+      info[key] = '';
+    }
     const storedValue = info[key] as string;
     const variant = (index + fieldIndex) % 5;
     fields[key] = {
-      ...(variant === 2 || variant === 3 ? {} : { value: storedValue }),
+      ...(omitOriginal ? {} : { value: storedValue }),
       ...(variant === 0 ? { deferred: false } : {}),
-      ...(isDeferred && (variant === 1 || variant === 2)
+      ...(isDeferred && (variant === 1 || variant === 2 || omitOriginal)
         ? { deferred: true }
         : {}),
       // Most AI fields have explanations, including non-deferred fields.
       ...(variant !== 4
         ? {
             reason: getSyntheticAiReason(index, key),
-            details: getSyntheticAiDetails(
-              index,
-              fieldIndex,
-              key,
-              variant === 2 ? '' : storedValue,
-            ),
+            details: getSyntheticAiDetails(index, fieldIndex, key, storedValue),
           }
         : {}),
     };

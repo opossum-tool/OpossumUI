@@ -276,6 +276,7 @@ export const queries = {
       .selectFrom('attribution_ai_field')
       .select(['field_name', 'value', 'reason', 'details', 'deferred'])
       .where('attribution_uuid', '=', attributionUuid)
+      .where('metadata_present', '=', 1)
       .execute();
     const result: AiReviewFields = {};
     for (const row of rows) {

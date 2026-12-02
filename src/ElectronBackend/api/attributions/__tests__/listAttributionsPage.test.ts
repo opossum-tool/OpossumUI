@@ -573,7 +573,7 @@ describe('listAttributionsPage', () => {
           id: 'unmodified',
           criticality: Criticality.None,
           packageName: 'c-unmodified',
-          aiAttributes: { humanModified: false },
+          aiAttributes: { fields: { packageName: { value: 'c-unmodified' } } },
         },
         plain: {
           id: 'plain',
