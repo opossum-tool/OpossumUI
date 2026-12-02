@@ -49,6 +49,7 @@ export async function getAiFieldsByAttribution(
   const rows = await db
     .selectFrom('attribution_ai_field')
     .selectAll()
+    .where('metadata_present', '=', 1)
     .$if(uuids !== undefined, (query) =>
       query.where('attribution_uuid', 'in', jsonArraySelection(uuids!)),
     )
@@ -236,6 +237,7 @@ async function copyAttributionAiFields(
     .columns([
       'attribution_uuid',
       'field_name',
+      'metadata_present',
       'value',
       'reason',
       'details',
@@ -248,6 +250,7 @@ async function copyAttributionAiFields(
         .select([
           eb.val(targetUuid).as('attribution_uuid'),
           'field_name',
+          'metadata_present',
           'value',
           'reason',
           'details',

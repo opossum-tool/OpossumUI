@@ -102,6 +102,7 @@ describe('AI attribution fields', () => {
     expect(rows).toContainEqual({
       attribution_uuid: 'source',
       field_name: 'copyright',
+      metadata_present: 1,
       modified: 0,
       value: null,
       deferred: 1,
@@ -112,6 +113,7 @@ describe('AI attribution fields', () => {
     expect(rows).toContainEqual({
       attribution_uuid: 'source',
       field_name: 'licenseName',
+      metadata_present: 1,
       modified: 1,
       value: 'MIT',
       deferred: 0,
@@ -135,7 +137,7 @@ describe('AI attribution fields', () => {
     ).toEqual([]);
   });
 
-  it('preserves unknown-only fields without creating review rows or deferrals', async () => {
+  it('preserves unknown-only fields with implicit empty baselines and no deferrals', async () => {
     const metadata: AiAttributes = {
       fields: { futureField: { deferred: true, nested: [1, null] } },
     };
@@ -146,9 +148,14 @@ describe('AI attribution fields', () => {
       },
       resourceLinks: { '/source': ['source'] },
     });
+    const rows = await getDb()
+      .selectFrom('attribution_ai_field')
+      .selectAll()
+      .execute();
+    expect(rows).toHaveLength(AI_FIELD_KEYS.length);
     expect(
-      await getDb().selectFrom('attribution_ai_field').selectAll().execute(),
-    ).toEqual([]);
+      rows.every((row) => row.metadata_present === 0 && row.modified === 0),
+    ).toBe(true);
     const { result } = await getSaveFileArgs();
     expect(result.manualAttributions.source.aiAttributes).toEqual({
       ...metadata,
@@ -190,7 +197,8 @@ describe('AI attribution fields', () => {
         resourcePaths: ['/source'],
         attributions: {
           source: attributionFixture('source', {
-            licenseName: 'MIT',
+            licenseName: metadata.fields?.licenseName?.value as
+              string | undefined,
             aiAttributes: metadata,
           }),
         },
@@ -217,6 +225,35 @@ describe('AI attribution fields', () => {
     const { result } = await getSaveFileArgs();
     expect(result.manualAttributions.source.aiAttributes).toEqual({
       humanModified: false,
+    });
+  });
+
+  it('keeps omitted and explicitly empty metadata distinct when matching', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source', '/target', '/copy'],
+      attributions: {
+        source: attributionFixture('source', { aiAttributes: {} }),
+        target: attributionFixture('target', {
+          packageName: 'human-added',
+          aiAttributes: { fields: { packageName: {} } },
+        }),
+      },
+      resourceLinks: { '/source': ['source'], '/target': ['target'] },
+    });
+    await mutations.createOrMatchAttributions({
+      resourcePath: '/copy',
+      attributions: {
+        copy: attributionFixture('source', { packageName: 'human-added' }),
+      },
+    });
+    const [copy] = await linkedAttributionIds('/copy');
+    expect(copy).not.toBe('target');
+    const { result } = await getSaveFileArgs();
+    expect(result.manualAttributions[copy].aiAttributes).not.toHaveProperty(
+      'fields',
+    );
+    expect(result.manualAttributions.target.aiAttributes?.fields).toEqual({
+      packageName: {},
     });
   });
 

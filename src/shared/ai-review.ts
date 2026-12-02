@@ -21,15 +21,14 @@ export type AiReviewFilter = (typeof AI_REVIEW_FILTERS)[number];
 
 export type AiReviewCounts = Record<AiReviewFilter, number>;
 
-/** Missing originals are unknown. Missing current values mean empty text or third-party. */
+/** Missing values mean empty text or third-party, including omitted AI metadata. */
 export function isAiFieldModified(
   current: AiFieldValue | undefined,
   original: AiFieldValue | undefined,
 ): boolean {
-  return (
-    original !== undefined &&
-    (current ?? (typeof original === 'boolean' ? false : '')) !== original
-  );
+  const empty =
+    typeof current === 'boolean' || typeof original === 'boolean' ? false : '';
+  return (current ?? empty) !== (original ?? empty);
 }
 
 /** Legal fields are not applicable to first-party attributions. */

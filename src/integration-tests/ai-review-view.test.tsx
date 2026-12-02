@@ -26,6 +26,7 @@ import type { State } from '../Frontend/types/types';
 import { ATTRIBUTION_PAGE_SIZE } from '../Frontend/util/attribution-page-query';
 import type { PackageInfo } from '../shared/shared-types';
 import { text } from '../shared/text';
+import { getAiOriginalFields } from '../testing/ai-attribution';
 import { unexpectedBackendCall } from '../testing/backend-integration';
 import { faker } from '../testing/Faker';
 import { renderApp } from '../testing/render-app';
@@ -99,7 +100,10 @@ const [secondAiId, secondAiPackage] = faker.opossum.rawAttribution({
 const data = getParsedInputFileEnrichedWithTestData({
   resources: { [resourceName]: 1 },
   manualAttributions: deserializeAttributions({
-    [aiId]: { ...aiPackage, aiAttributes: {} },
+    [aiId]: {
+      ...aiPackage,
+      aiAttributes: { fields: getAiOriginalFields(aiPackage) },
+    },
     [manualId]: manualPackage,
     [secondAiId]: secondAiPackage,
   }),
@@ -403,7 +407,7 @@ describe('AI Review view', () => {
       ...data.manualAttributions.attributions[aiId],
       aiAttributes: {
         deferredFields: { licenseName: {} },
-        fields: { url: { value: aiPackage.url ?? '' } },
+        fields: getAiOriginalFields(aiPackage),
       },
     };
     await renderApp({
