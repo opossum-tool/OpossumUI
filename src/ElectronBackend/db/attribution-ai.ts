@@ -200,7 +200,7 @@ export async function copyAttributionAi(
   sourceUuid: string,
   targetUuid: string,
 ) {
-  await trx
+  const result = await trx
     .insertInto('attribution_ai')
     .columns(['attribution_uuid', 'additional_data', 'deferred_fields'])
     .expression((eb) =>
@@ -213,7 +213,10 @@ export async function copyAttributionAi(
         ])
         .where('attribution_uuid', '=', sourceUuid),
     )
-    .execute();
+    .executeTakeFirstOrThrow();
+  if (!result.numInsertedOrUpdatedRows) {
+    return;
+  }
   await copyAttributionAiFields(trx, sourceUuid, targetUuid);
   const target = await trx
     .selectFrom('attribution')
