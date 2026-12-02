@@ -3,7 +3,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { act, screen } from '@testing-library/react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { assert } from 'vitest';
 
 import { DEFAULT_PANEL_SIZES } from '../../../../shared/shared-constants';
 import { setUserSetting } from '../../../state/actions/user-settings-actions/user-settings-actions';
@@ -17,15 +18,29 @@ vi.mock('../../ResizableBox/ResizableBox', () => ({
   )),
 }));
 
+function getPanelProps(content: ReactNode) {
+  const panelProps = vi
+    .mocked(ResizableBox)
+    .mock.calls.map(([props]) => props)
+    .find((props) => props.children === content);
+  assert.isDefined(
+    panelProps,
+    'No resizable panel found for the supplied content',
+  );
+  return panelProps;
+}
+
 describe('WorkspaceLayout', () => {
   it.each(['audit', 'ai-review'] as const)(
     'keeps %s columns in workspace order with directly bounded resizing',
     async (mode) => {
+      const resourcesContent = <div>Resources</div>;
+      const attributionsContent = <div>Attributions</div>;
       await renderComponent(
         <WorkspaceLayout
           mode={mode}
-          resources={<div>Resources</div>}
-          attributions={<div>Attributions</div>}
+          resources={resourcesContent}
+          attributions={attributionsContent}
           details={<div>Details</div>}
         />,
       );
@@ -43,9 +58,9 @@ describe('WorkspaceLayout', () => {
           : [attributions, details, resources],
       );
       /* eslint-enable testing-library/no-node-access */
-      const calls = vi.mocked(ResizableBox).mock.calls;
-      const [first, second] = calls.slice(-2).map(([props]) => props);
-      for (const props of [first, second]) {
+      const resourcesProps = getPanelProps(resourcesContent);
+      const attributionsProps = getPanelProps(attributionsContent);
+      for (const props of [resourcesProps, attributionsProps]) {
         expect(props).toMatchObject({
           minWidth: '10%',
           maxWidth: '40%',
@@ -53,21 +68,21 @@ describe('WorkspaceLayout', () => {
           boundsByDirection: true,
         });
       }
-      expect(first.enable).toEqual({ right: true });
-      expect(second.enable).toEqual(
+      expect(attributionsProps.enable).toEqual({ right: true });
+      expect(resourcesProps.enable).toEqual(
         mode === 'audit' ? { right: true } : { left: true },
       );
     },
   );
 
   it.each([
-    ['audit', 'resourceBrowserWidth', 0, 'right'],
-    ['audit', 'packageListsWidth', 1, 'right'],
-    ['ai-review', 'aiReviewResourceBrowserWidth', 1, 'left'],
-    ['ai-review', 'aiReviewPackageListsWidth', 0, 'right'],
+    ['audit', 'resourceBrowserWidth', 'Resources', 'right'],
+    ['audit', 'packageListsWidth', 'Attributions', 'right'],
+    ['ai-review', 'aiReviewResourceBrowserWidth', 'Resources', 'left'],
+    ['ai-review', 'aiReviewPackageListsWidth', 'Attributions', 'right'],
   ] as const)(
     'saves the rendered %s %s without changing other panel sizes',
-    async (mode, widthSetting, index, direction) => {
+    async (mode, widthSetting, content, direction) => {
       const { store } = await renderComponent(
         <WorkspaceLayout
           mode={mode}
@@ -76,7 +91,7 @@ describe('WorkspaceLayout', () => {
           details="Details"
         />,
       );
-      const props = vi.mocked(ResizableBox).mock.calls.slice(-2)[index][0];
+      const props = getPanelProps(content);
       const panel = document.createElement('div');
       vi.spyOn(panel, 'offsetWidth', 'get').mockReturnValue(420);
 
@@ -113,7 +128,7 @@ describe('WorkspaceLayout', () => {
     expect(screen.getByText('No attributions to review')).toBeVisible();
   });
 
-  it('constrains an oversized saved preference without overwriting it', async () => {
+  it('passes an oversized saved preference and width limits to the resizable without overwriting it', async () => {
     await renderComponent(
       <WorkspaceLayout
         mode="ai-review"
@@ -132,7 +147,7 @@ describe('WorkspaceLayout', () => {
         ],
       },
     );
-    expect(vi.mocked(ResizableBox).mock.lastCall?.[0]).toMatchObject({
+    expect(getPanelProps('Resources')).toMatchObject({
       size: { width: 5000 },
       minWidth: '10%',
       maxWidth: '40%',
