@@ -102,7 +102,7 @@ export async function loadFile(
   const configuration = refineConfiguration(
     parsedInputData.config,
     externalAttributions,
-    { warn: (msg: string) => reportProgress(msg, 'warn') },
+    { info: (msg: string) => reportProgress(msg) },
   );
 
   // When no output exists yet we build it in memory only. The file itself is

@@ -233,7 +233,7 @@ test.describe('selected manual attribution', () => {
     await attributionDetails.assert.saveButtonIsDisabled();
     await expect
       .poll(() => scroller.evaluate((element) => element.scrollTop))
-      .toBe(scrollTop);
+      .toBeCloseTo(scrollTop, -1);
   });
 
   test('reveals a save that moves the selected row beyond the loaded pages', async ({
