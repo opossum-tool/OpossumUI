@@ -128,6 +128,7 @@ export const PackageCard = memo(
         aria-label={`package card ${packageLabels[0]}`}
         data-picker-source={cardConfig?.pickerSource ? 'true' : undefined}
         tabIndex={onClick ? 0 : undefined}
+        onClick={onClick}
         onKeyDown={
           onClick
             ? (event) => {
@@ -148,7 +149,10 @@ export const PackageCard = memo(
         }}
       >
         {checkbox && (
-          <MuiBox sx={classes.selectionControl}>
+          <MuiBox
+            sx={classes.selectionControl}
+            onClick={(event) => event.stopPropagation()}
+          >
             {packageInfo.resourceAccess === 'readonly' ? (
               <ReadonlyIcon
                 label={readonlyIconLabel}
@@ -163,7 +167,7 @@ export const PackageCard = memo(
             )}
           </MuiBox>
         )}
-        <MuiBox sx={classes.innerRoot} onClick={onClick}>
+        <MuiBox sx={classes.innerRoot}>
           {showCount && packageInfo.count !== undefined && (
             <MuiTooltip
               title={

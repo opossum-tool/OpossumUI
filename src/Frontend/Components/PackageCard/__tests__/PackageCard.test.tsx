@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { Criticality, RawCriticality } from '../../../../shared/shared-types';
 import { faker } from '../../../../testing/Faker';
@@ -13,6 +14,40 @@ import { renderComponent } from '../../../test-helpers/render';
 import { getPackageCardListItemHeight, PackageCard } from '../PackageCard';
 
 describe('The PackageCard', () => {
+  it.each(['compact', 'comfortable'] as const)(
+    'selects the whole card at %s density while keeping checkbox clicks independent',
+    async (density) => {
+      const onClick = vi.fn();
+      const onChange = vi.fn();
+      await renderComponent(
+        <PackageCard
+          packageInfo={faker.opossum.packageInfo({
+            packageName: 'Example',
+            packageVersion: '1.0',
+          })}
+          density={density}
+          onClick={onClick}
+          checkbox={{ checked: false, onChange }}
+        />,
+      );
+      const card = screen.getByLabelText('package card Example, 1.0');
+
+      await userEvent.click(card);
+      expect(onClick).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(screen.getByText('Example, 1.0'));
+      expect(onClick).toHaveBeenCalledTimes(2);
+
+      await userEvent.click(screen.getByRole('checkbox'));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onClick).toHaveBeenCalledTimes(2);
+
+      card.focus();
+      await userEvent.keyboard('{Enter}');
+      expect(onClick).toHaveBeenCalledTimes(3);
+    },
+  );
+
   it('keeps list item heights consistent with configured card heights', async () => {
     const packageInfo = faker.opossum.packageInfo({
       packageName: 'Example',
