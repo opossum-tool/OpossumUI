@@ -12,11 +12,9 @@ import MuiTableContainer from '@mui/material/TableContainer';
 import MuiTableHead from '@mui/material/TableHead';
 import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
-import { skipToken } from '@tanstack/react-query';
 
 import type { AiReviewFields } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
-import { backend } from '../../util/backendClient';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import {
   PACKAGE_FIELD_KEYS,
@@ -104,11 +102,14 @@ function ReviewSection({
   );
 }
 
-export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
-  const { packageInfo } = props;
-  const { data: aiFields } = backend.getAiReviewFields.useQuery(
-    packageInfo.id ? { attributionUuid: packageInfo.id } : skipToken,
-  );
+export interface AiReviewAttributionFormBodyProps extends AttributionFormBodyProps {
+  aiReviewFields?: AiReviewFields;
+}
+
+export function AiReviewAttributionFormBody(
+  props: AiReviewAttributionFormBodyProps,
+) {
+  const { packageInfo, aiReviewFields: aiFields } = props;
   return (
     <MuiStack key={packageInfo.id} spacing={3}>
       <ReviewSection
