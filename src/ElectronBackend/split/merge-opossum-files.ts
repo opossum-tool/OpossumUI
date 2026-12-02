@@ -88,9 +88,11 @@ export async function mergeOpossumArchives(
       }
     });
     if (failedDeletionPaths.length > 0) {
-      onProgress?.warn(
-        `The .opossum files were merged successfully, but these split files could not be deleted: ${failedDeletionPaths.map((failedDeletionPath) => `'${failedDeletionPath}'`).join(', ')}`,
-      );
+      for (const failedDeletionPath of failedDeletionPaths) {
+        onProgress?.warn(
+          `${failedDeletionPath}: This split file could not be deleted, although the .opossum files were merged successfully.`,
+        );
+      }
     }
   }
 }

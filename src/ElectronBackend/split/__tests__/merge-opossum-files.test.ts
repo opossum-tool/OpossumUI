@@ -510,10 +510,14 @@ describe('mergeOpossumArchives', () => {
     }
 
     expect(fs.existsSync(outputPath)).toBe(true);
-    expect(progressMessages.at(-1)).toEqual({
-      message: `The .opossum files were merged successfully, but these split files could not be deleted: '${sourcePath}', '${selectedPath}'`,
-      method: 'warn',
-    });
+    expect(
+      progressMessages
+        .filter(({ method }) => method === 'warn')
+        .map(({ message }) => message),
+    ).toEqual([
+      `${sourcePath}: This split file could not be deleted, although the .opossum files were merged successfully.`,
+      `${selectedPath}: This split file could not be deleted, although the .opossum files were merged successfully.`,
+    ]);
   });
 
   it('keeps the split files when deletion is disabled', async () => {
