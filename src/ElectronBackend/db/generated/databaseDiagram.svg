@@ -324,7 +324,7 @@
 </a>
 </g>
 <polygon fill="none" stroke="black" points="152.95,-1122.2 152.95,-1145 225.04,-1145 225.04,-1122.2 152.95,-1122.2"/>
-<text xml:space="preserve" text-anchor="start" x="155.95" y="-1128" font-family="Times,serif" font-size="14.00">INTEGER?</text>
+<text xml:space="preserve" text-anchor="start" x="155.95" y="-1128" font-family="Times,serif" font-size="14.00">INTEGER</text>
 <polygon fill="none" stroke="black" points="8,-1099.4 8,-1122.2 31.5,-1122.2 31.5,-1099.4 8,-1099.4"/>
 <g id="a_node3_15"><a xlink:title="Unknown field properties preserved as JSON">
 <polygon fill="none" stroke="black" points="31.5,-1099.4 31.5,-1122.2 152.95,-1122.2 152.95,-1099.4 31.5,-1099.4"/>

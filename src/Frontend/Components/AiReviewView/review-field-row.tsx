@@ -187,10 +187,10 @@ export function ReviewFieldRow({
                     onClick={() => {
                       void formProps.onEdit?.(() => {
                         const nextReviews = { ...reviews };
-                        if (isReviewed && aiField.reviewed === undefined) {
+                        if (isReviewed) {
                           delete nextReviews[field.key];
                         } else {
-                          nextReviews[field.key] = !isReviewed;
+                          nextReviews[field.key] = true;
                         }
                         formProps.onUpdate({
                           aiFieldReviews: nextReviews,

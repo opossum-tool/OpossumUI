@@ -59,7 +59,7 @@ export async function getAiFieldsByAttribution(
       ...(row.reason === null ? {} : { reason: row.reason }),
       ...(row.details === null ? {} : { details: row.details }),
       ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
-      ...(row.reviewed === null ? {} : { reviewed: Boolean(row.reviewed) }),
+      ...(row.reviewed === 1 ? { reviewed: true } : {}),
     };
     fields.set(row.attribution_uuid, attributionFields);
   }
@@ -92,13 +92,7 @@ export function getAiDeferredExpression(
       'attribution_ai.attribution_uuid',
     );
   return eb.or([
-    eb.exists(
-      fields
-        .where('deferred', '=', 1)
-        .where((eb) =>
-          eb.or([eb('reviewed', 'is', null), eb('reviewed', '=', 0)]),
-        ),
-    ),
+    eb.exists(fields.where('deferred', '=', 1).where('reviewed', '=', 0)),
     eb('attribution_ai.deferred_fields', 'is not', null),
   ]);
 }
@@ -280,23 +274,22 @@ export async function updateAttributionAiReview(
     .where('attribution_uuid', '=', attributionUuid)
     .execute();
   for (const field of fields) {
+    const fieldName = field.field_name as AiReviewSupportedField;
     const modified = Number(
       isAiAttributionFieldModified(
         content,
-        field.field_name as AiReviewSupportedField,
+        fieldName,
         aiFieldValueFromRow(field),
       ),
     );
-    const review =
-      content.aiFieldReviews?.[field.field_name as AiReviewSupportedField];
-    const reviewed =
+    let reviewed = field.reviewed;
+    if (
       content.aiFieldReviews !== undefined &&
       field.metadata_present &&
       field.deferred === 1
-        ? review === undefined
-          ? null
-          : Number(review)
-        : field.reviewed;
+    ) {
+      reviewed = content.aiFieldReviews[fieldName] ? 1 : 0;
+    }
     if (modified !== field.modified || reviewed !== field.reviewed) {
       await trx
         .updateTable('attribution_ai_field')

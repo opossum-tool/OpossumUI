@@ -69,7 +69,7 @@ describe('deferred fields', () => {
     },
   );
 
-  it.each([true, false, undefined])(
+  it.each([true, undefined] as const)(
     'saves reviewed=%s from the attribution draft while preserving original metadata',
     async (reviewed) => {
       const field = {
@@ -210,44 +210,103 @@ describe('deferred fields', () => {
     },
   );
 
-  it('matches against the reviewed metadata instead of the original deferral', async () => {
-    const field = { value: 'original', reason: 'Check upstream' };
-    await initializeAiAttributionFixture({
-      resourcePaths: ['/source', '/target'],
-      attributions: {
-        source: attributionFixture('source', {
-          packageName: 'original',
-          aiAttributes: {
-            fields: { packageName: { ...field, deferred: true } },
-          },
-        }),
-        target: attributionFixture('target', {
-          packageName: 'original',
-          aiAttributes: {
-            fields: {
-              packageName: { ...field, deferred: true, reviewed: true },
-            },
-          },
-        }),
-      },
-      resourceLinks: { '/source': ['source'], '/target': ['target'] },
-    });
-    await mutations.updateOrMatchAttributions({
-      attributions: {
-        source: {
-          ...attributionFixture('source', {
+  it.each(['global', 'local', 'mixed'] as const)(
+    'preserves saved reviews during a %s edit without review changes',
+    async (mode) => {
+      const field = {
+        value: 'original',
+        deferred: true,
+        reviewed: true,
+        reason: 'Check upstream',
+        details: '**Evidence**',
+      };
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/source', '/other'],
+        attributions: {
+          shared: attributionFixture('shared', {
             packageName: 'original',
+            aiAttributes: { fields: { packageName: field } },
           }),
-          aiFieldReviews: { packageName: true },
         },
-      },
-    });
-    expect(await linkedAttributionIds('/source')).toEqual(['target']);
-    expect(
-      (await queries.getAttributionData({ attributionUuid: 'target' })).result
-        .packageInfo.aiStatus,
-    ).toEqual({ deferred: false, humanModified: false });
-  });
+        resourceLinks: { '/source': ['shared'], '/other': ['shared'] },
+        readonlyRules:
+          mode === 'mixed' ? [{ path: '/other', readonly: true }] : [],
+      });
+      const attributions = {
+        shared: attributionFixture('shared', {
+          packageName: 'original',
+          comment: 'Edited without changing reviews',
+        }),
+      };
+      if (mode === 'local') {
+        await mutations.modifyOrMatchOnlyOnOneResource({
+          resourcePath: '/source',
+          attributions,
+        });
+      } else {
+        await mutations.updateOrMatchAttributions({ attributions });
+      }
+
+      const [savedId] = await linkedAttributionIds('/source');
+      const { result: saved } = await getSaveFileArgs();
+      expect(saved.manualAttributions[savedId].comment).toBe(
+        'Edited without changing reviews',
+      );
+      expect(saved.manualAttributions[savedId].aiAttributes?.fields).toEqual({
+        packageName: field,
+      });
+    },
+  );
+
+  it.each([true, undefined] as const)(
+    'matches against the draft reviewed=%s instead of the saved review flag',
+    async (reviewed) => {
+      const field = {
+        value: 'original',
+        reason: 'Check upstream',
+        deferred: true,
+      };
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/source', '/target'],
+        attributions: {
+          source: attributionFixture('source', {
+            packageName: 'original',
+            aiAttributes: {
+              fields: { packageName: { ...field, reviewed: !reviewed } },
+            },
+          }),
+          target: attributionFixture('target', {
+            packageName: 'original',
+            aiAttributes: {
+              fields: {
+                packageName: {
+                  ...field,
+                  reviewed: reviewed ?? false,
+                },
+              },
+            },
+          }),
+        },
+        resourceLinks: { '/source': ['source'], '/target': ['target'] },
+      });
+      await mutations.updateOrMatchAttributions({
+        attributions: {
+          source: {
+            ...attributionFixture('source', {
+              packageName: 'original',
+            }),
+            aiFieldReviews:
+              reviewed === undefined ? {} : { packageName: reviewed },
+          },
+        },
+      });
+      expect(await linkedAttributionIds('/source')).toEqual(['target']);
+      expect(
+        (await queries.getAttributionData({ attributionUuid: 'target' })).result
+          .packageInfo.aiStatus,
+      ).toEqual({ deferred: reviewed !== true, humanModified: false });
+    },
+  );
 
   it.each([
     {
