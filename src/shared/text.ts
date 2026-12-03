@@ -218,7 +218,7 @@ export const text = {
     reason: 'Reason',
     details: 'Details',
     markReviewed: 'Mark as reviewed',
-    undoReview: 'Mark as needing review',
+    undoReview: 'Undo review',
     expandDetails: 'Expand field details',
     statusFilters: 'AI review status filters',
     filters: {

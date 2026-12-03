@@ -173,12 +173,18 @@ export function ReviewFieldRow({
                 >
                   {renderValue(true)}
                 </MuiBox>
-                {aiField?.deferred && !aiField.reviewed && formProps.onEdit && (
+                {aiField?.deferred && formProps.onEdit && (
                   <MuiButton
                     size="small"
-                    variant="outlined"
+                    variant={isReviewed ? 'text' : 'contained'}
+                    disableElevation
                     startIcon={isReviewed ? <UndoIcon /> : <CheckIcon />}
-                    sx={{ flexShrink: 0 }}
+                    sx={[
+                      classes.reviewAction,
+                      isReviewed
+                        ? classes.undoReviewAction
+                        : classes.markReviewedAction,
+                    ]}
                     onClick={() => {
                       void formProps.onEdit?.(() => {
                         const nextReviews = { ...reviews };
@@ -193,9 +199,11 @@ export function ReviewFieldRow({
                       });
                     }}
                   >
-                    {isReviewed
-                      ? text.aiReviewView.undoReview
-                      : text.aiReviewView.markReviewed}
+                    <MuiBox component="span" sx={classes.reviewActionLabel}>
+                      {isReviewed
+                        ? text.aiReviewView.undoReview
+                        : text.aiReviewView.markReviewed}
+                    </MuiBox>
                   </MuiButton>
                 )}
               </MuiBox>

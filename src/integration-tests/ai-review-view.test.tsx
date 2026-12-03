@@ -270,13 +270,9 @@ describe('AI Review view', () => {
     expect(getIsPackageInfoDirty(store.getState())).toBe(false);
     await review();
     await saveChangesInAttributionColumn();
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('button', {
-          name: text.aiReviewView.undoReview,
-        }),
-      ).not.toBeInTheDocument(),
-    );
+    expect(
+      screen.getByRole('button', { name: text.aiReviewView.undoReview }),
+    ).toBeVisible();
     expect(
       (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
         .result,
@@ -323,6 +319,54 @@ describe('AI Review view', () => {
     expect(
       pills.getByRole('button', { name: 'No human review needed 1' }),
     ).toBeVisible();
+  });
+
+  it('undoes a saved review through the draft workflow and saves the restored deferral', async () => {
+    const reviewData = structuredClone(data);
+    const field = {
+      value: aiPackage.packageName,
+      deferred: true,
+      reviewed: true,
+      reason: 'Check upstream',
+      details: 'Supporting **evidence**.',
+    };
+    reviewData.manualAttributions.attributions[aiId].aiAttributes = {
+      fields: { packageName: field },
+    };
+    const { store } = await renderApp({
+      data: reviewData,
+      actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
+    });
+    await expectAttributionDetailsReady();
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.undoReview }),
+    );
+    expect(getIsPackageInfoDirty(store.getState())).toBe(true);
+    expect(
+      screen.getByRole('button', { name: text.aiReviewView.markReviewed }),
+    ).toBeVisible();
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result.packageName,
+    ).toEqual(field);
+
+    await saveChangesInAttributionColumn();
+
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result.packageName,
+    ).toEqual({ ...field, reviewed: false });
+    expect(
+      (await executeCommand('getAttributionData', { attributionUuid: aiId }))
+        .result.packageInfo.aiStatus?.deferred,
+    ).toBe(true);
+    expect(screen.getByText('evidence', { selector: 'strong' })).toBeVisible();
   });
 
   it('hides details when review metadata fails instead of showing incorrect field states', async () => {
