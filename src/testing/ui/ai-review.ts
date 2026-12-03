@@ -5,6 +5,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import type { AiReviewFilter } from '../../shared/ai-review';
 import { text } from '../../shared/text';
 import { SETTLED_TIMEOUT } from './common';
 
@@ -60,6 +61,45 @@ export async function editAiReviewComment(comment: string): Promise<void> {
       screen.queryByRole('textbox', { name: 'Comment' }),
     ).not.toBeInTheDocument(),
   );
+}
+
+export async function editAiReviewUrl(url: string): Promise<void> {
+  await userEvent.click(
+    within(screen.getByLabelText('attribution column')).getByRole('button', {
+      name: text.attributionForm.editField(
+        text.attributionColumn.upstreamAddress,
+      ),
+    }),
+  );
+  const input = within(screen.getByRole('dialog')).getByRole('combobox');
+  await userEvent.clear(input);
+  await userEvent.type(input, url);
+  await userEvent.keyboard('{Escape}');
+}
+
+export async function expectAiReviewStateNotShown(
+  label: string,
+): Promise<void> {
+  await waitFor(() => {
+    expect(
+      within(screen.getByLabelText('attribution column')).queryByText(label),
+    ).not.toBeInTheDocument();
+  }, SETTLED_TIMEOUT);
+}
+
+export async function expectAiReviewFilterCount(
+  filter: AiReviewFilter,
+  count: number,
+): Promise<void> {
+  await waitFor(() => {
+    expect(
+      within(
+        screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
+      ).getByRole('button', {
+        name: `${text.aiReviewView.filters[filter]} ${count}`,
+      }),
+    ).toBeVisible();
+  }, SETTLED_TIMEOUT);
 }
 
 export async function expectAiReviewPackageName(

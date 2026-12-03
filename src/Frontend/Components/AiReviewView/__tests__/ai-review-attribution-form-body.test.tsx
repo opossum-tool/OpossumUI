@@ -97,7 +97,7 @@ async function renderBody(
 
 describe('AI review form rendering', () => {
   it.each<{
-    field: AiReviewField;
+    field: AiReviewField<'packageName'>;
     currentValue: string;
     label: string;
     tooltip: string;
