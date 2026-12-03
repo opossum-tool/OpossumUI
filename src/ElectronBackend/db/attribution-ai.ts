@@ -18,8 +18,8 @@ import {
 import type { AttributionContent } from '../../shared/attribution-comparison';
 import type {
   AiAttributes,
-  AiFieldKey,
   AiReviewField,
+  AiReviewSupportedField,
   CommonPackageInfo,
   PackageInfo,
 } from '../../shared/shared-types';
@@ -44,7 +44,7 @@ function aiOriginalContentFromRow(
     Selectable<AttributionAi>,
     (typeof AI_ORIGINAL_CONTENT_COLUMNS)[number]
   >,
-): Pick<CommonPackageInfo, AiFieldKey> {
+): Pick<CommonPackageInfo, AiReviewSupportedField> {
   return {
     packageName: row.original_package_name ?? undefined,
     packageNamespace: row.original_package_namespace ?? undefined,
@@ -97,7 +97,7 @@ export async function getAiFieldsByAttribution(
       continue;
     }
     const attributionFields = fields.get(row.attribution_uuid) ?? {};
-    const addField = <K extends AiFieldKey>(key: K) => {
+    const addField = <K extends AiReviewSupportedField>(key: K) => {
       const field: AiReviewField<K> & Record<string, unknown> = {
         ...(includeExtensions
           ? (JSON.parse(row.additional_data) as Record<string, unknown>)
@@ -364,7 +364,8 @@ export async function updateAttributionAiReview(
         aiOriginalContentFromRow(field)[field.field_name],
       ),
     );
-    const review = content.aiFieldReviews?.[field.field_name as AiFieldKey];
+    const review =
+      content.aiFieldReviews?.[field.field_name as AiReviewSupportedField];
     const reviewed =
       content.aiFieldReviews !== undefined &&
       field.metadata_present &&

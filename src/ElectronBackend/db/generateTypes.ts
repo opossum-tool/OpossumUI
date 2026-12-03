@@ -17,11 +17,11 @@ export async function generateTypes(
     db,
     dialect: new CodegenDialect(),
     customImports: {
-      AiFieldKey: '../../../shared/shared-types',
+      AiReviewSupportedField: '../../../shared/shared-types',
     },
     overrides: {
       columns: {
-        'attribution_ai_field.field_name': 'AiFieldKey',
+        'attribution_ai_field.field_name': 'AiReviewSupportedField',
       },
     },
   });

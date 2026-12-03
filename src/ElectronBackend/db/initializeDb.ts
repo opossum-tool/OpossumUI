@@ -14,7 +14,7 @@ import {
 
 import { isAiAttributionFieldModified } from '../../shared/ai-review';
 import {
-  AI_FIELD_KEYS,
+  AI_REVIEW_SUPPORTED_FIELDS,
   type BaseUrlsForSources,
   Criticality,
   type ExternalAttributionSources,
@@ -906,7 +906,7 @@ async function initializeAttributionAiTable(
       col
         .notNull()
         .check(
-          sql`field_name IN (${sql.join(AI_FIELD_KEYS.map((key) => sql.lit(key)))})`,
+          sql`field_name IN (${sql.join(AI_REVIEW_SUPPORTED_FIELDS.map((key) => sql.lit(key)))})`,
         ),
     )
     .addColumn('metadata_present', 'integer', (col) =>
@@ -941,7 +941,7 @@ async function initializeAttributionAiTable(
   const insertAi = createPreparedInserter<AttributionAiInsertRow>((row) =>
     trx.insertInto('attribution_ai').values(row),
   );
-  const knownFieldNames = new Set<string>(AI_FIELD_KEYS);
+  const knownFieldNames = new Set<string>(AI_REVIEW_SUPPORTED_FIELDS);
   for (const [uuid, attribution] of Object.entries(
     manualAttributions.attributions,
   )) {
@@ -984,7 +984,7 @@ async function initializeAttributionAiTable(
       if (fields === undefined) {
         continue;
       }
-      for (const fieldName of AI_FIELD_KEYS) {
+      for (const fieldName of AI_REVIEW_SUPPORTED_FIELDS) {
         const field = fields?.[fieldName];
         const {
           value,
