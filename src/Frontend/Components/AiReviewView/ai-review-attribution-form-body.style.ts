@@ -112,7 +112,40 @@ export const aiReviewBodyClasses = {
   valueRow: {
     display: 'flex',
     flexWrap: 'wrap',
-    alignItems: 'flex-start',
-    gap: 2,
+    alignItems: 'center',
+    gap: Sizing.SmallGap,
+  },
+  reviewAction: {
+    flexShrink: 0,
+    minWidth: 0,
+    alignItems: 'center',
+    gap: Sizing.Tiny,
+    borderRadius: 4,
+    px: Sizing.SmallGap,
+    py: Sizing.Tiny,
+    textTransform: 'none',
+    transition: 'none',
+    '& .MuiButton-startIcon': {
+      margin: 0,
+      alignItems: 'center',
+    },
+  },
+  markReviewedAction: {
+    backgroundColor: OpossumColors.darkBlue,
+    color: OpossumColors.white,
+    '&:hover': {
+      backgroundColor: OpossumColors.darkBlue,
+      filter: 'brightness(0.9)',
+    },
+  },
+  undoReviewAction: {
+    color: 'text.secondary',
+    '&:hover': {
+      backgroundColor: OpossumColors.lightestBlue,
+    },
+  },
+  reviewActionLabel: {
+    textBoxTrim: 'trim-both',
+    textBoxEdge: 'cap alphabetic',
   },
 } satisfies Record<string, SxProps<Theme>>;
