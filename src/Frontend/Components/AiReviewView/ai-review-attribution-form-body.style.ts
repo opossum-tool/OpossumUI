@@ -25,7 +25,7 @@ export const aiReviewBodyClasses = {
     display: 'grid',
     gridTemplateColumns: [
       '[expand] max-content', // Expand button: fit the control.
-      '[state] 7rem', // State: room for an icon and short labels.
+      '[state] 11rem', // Keep states aligned with room for "Needs human review".
       '[field] min(25%, 14rem)', // Field: proportional, capped for the static labels.
       '[value] minmax(0, 1fr)', // Value: half the remaining space, allowing truncation.
       '[reason] minmax(0, 1fr)', // Reason: the other half.

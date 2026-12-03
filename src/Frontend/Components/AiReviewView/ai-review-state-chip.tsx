@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import CheckIcon from '@mui/icons-material/Check';
 import MuiChip, { type ChipProps } from '@mui/material/Chip';
 import MuiTooltip from '@mui/material/Tooltip';
 
@@ -25,12 +24,20 @@ const statePresentation = {
   modified: {
     label: text.aiReviewView.modified,
     icon: <HumanModifiedIcon noTooltip />,
-    sx: { backgroundColor: OpossumColors.lightBlue },
+    sx: { backgroundColor: OpossumColors.lavender },
   },
   reviewed: {
     label: text.aiReviewView.reviewed,
-    icon: <CheckIcon />,
-    sx: { backgroundColor: OpossumColors.pastelLightGreen },
+    icon: (
+      <AiGeneratedIcon
+        noTooltip
+        sx={{ color: `${OpossumColors.white} !important` }}
+      />
+    ),
+    sx: {
+      backgroundColor: OpossumColors.darkBlue,
+      color: OpossumColors.white,
+    },
   },
 } satisfies Record<AiReviewState, Pick<ChipProps, 'label' | 'icon' | 'sx'>>;
 
@@ -53,8 +60,15 @@ export function AiReviewStateChip({
         size="small"
         {...statePresentation[state]}
         icon={
-          modified && state !== 'reviewed' ? (
-            <HumanModifiedIcon noTooltip />
+          modified ? (
+            <HumanModifiedIcon
+              noTooltip
+              sx={
+                state === 'reviewed'
+                  ? { color: `${OpossumColors.white} !important` }
+                  : undefined
+              }
+            />
           ) : (
             statePresentation[state].icon
           )

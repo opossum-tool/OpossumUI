@@ -630,7 +630,7 @@ describe('AttributionForm', () => {
         id: 'human-modified',
         aiStatus: { humanModified: true, deferred: false },
         iconLabel: 'Human-modified AI icon',
-        backgroundColor: OpossumColors.lightBlue,
+        backgroundColor: OpossumColors.lavender,
         iconColor: OpossumColors.darkBlue,
       },
       {
