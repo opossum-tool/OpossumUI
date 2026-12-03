@@ -54,6 +54,8 @@ export const PACKAGE_FIELD_KEYS = [
   'url',
 ] as const satisfies ReadonlyArray<PackageAutocompleteAttribute>;
 
+export type PackageFieldAttribute = (typeof PACKAGE_FIELD_KEYS)[number];
+
 export const PACKAGE_FIELD_METADATA: Record<
   PackageAutocompleteAttribute,
   { label: string }
@@ -66,15 +68,12 @@ export const PACKAGE_FIELD_METADATA: Record<
   licenseName: { label: text.attributionColumn.licenseExpression },
 };
 
-export function isPackageFieldKey(
-  key: string,
-): key is (typeof PACKAGE_FIELD_KEYS)[number] {
-  return PACKAGE_FIELD_KEYS.includes(
-    key as (typeof PACKAGE_FIELD_KEYS)[number],
-  );
+export function isPackageFieldKey(key: string): key is PackageFieldAttribute {
+  return PACKAGE_FIELD_KEYS.some((field) => field === key);
 }
 
 interface Props {
+  id?: string;
   title: string;
   attribute: PackageAutocompleteAttribute;
   packageInfo: PackageInfo;
@@ -87,6 +86,11 @@ interface Props {
   onEdit?: Confirm;
   color?: TextFieldProps['color'];
   focused?: boolean;
+  openOnFocus?: boolean;
+  inputRef?: React.Ref<HTMLInputElement>;
+  autoFocus?: boolean;
+  hideTitle?: boolean;
+  inlineSuggestions?: boolean;
   disableCloseOnSelect?: boolean;
   inputDataTestId?: string;
   sx?: SxProps;
@@ -100,6 +104,7 @@ const AddIconButton = styled(MuiIconButton)({
 });
 
 export function PackageAutocomplete({
+  id,
   attribute,
   title,
   packageInfo,
@@ -112,6 +117,11 @@ export function PackageAutocomplete({
   onEdit,
   color,
   focused,
+  openOnFocus,
+  inputRef,
+  autoFocus,
+  hideTitle = false,
+  inlineSuggestions = false,
   disableCloseOnSelect,
   inputDataTestId,
   sx,
@@ -155,6 +165,13 @@ export function PackageAutocomplete({
   const errorMessage = getPackageAttributeInvalidError(attribute, packageInfo);
   const inputProps = useMemo(() => ({ color, focused }), [color, focused]);
   const packageInfoRef = useRef(packageInfo);
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   useEffect(() => {
     packageInfoRef.current = packageInfo;
   });
@@ -168,11 +185,13 @@ export function PackageAutocomplete({
     ) {
       return;
     }
-    const update = () =>
-      onUpdate({
+    const update = () => {
+      const patch = {
         [attribute]: value[attribute],
         ...(attribute === 'licenseName' ? { licenseText: '' } : null),
-      });
+      };
+      onUpdate(patch);
+    };
     if (onEdit) {
       await onEdit(update);
     } else {
@@ -196,8 +215,9 @@ export function PackageAutocomplete({
       const merged: PackageInfo = { ...packageInfo, ...option };
       const enrich = async () => {
         const enriched = (await enrichPackageInfo(merged)) || merged;
-        if (packageInfoRef.current.id === originId) {
-          onUpdate(toPackagePatch(enriched));
+        if (isMountedRef.current && packageInfoRef.current.id === originId) {
+          const patch = toPackagePatch(enriched);
+          onUpdate(patch);
         }
         closePopper();
       };
@@ -221,10 +241,15 @@ export function PackageAutocomplete({
       }}
     >
       <PackageAutocompleteInput
+        id={id}
         title={title}
         disabled={disabled}
         readOnly={readOnly}
         inputProps={inputProps}
+        inputRef={inputRef}
+        autoFocus={autoFocus}
+        hideTitle={hideTitle}
+        inlineSuggestions={inlineSuggestions}
         inputDataTestId={inputDataTestId}
         highlighting={highlighting}
         options={options}
@@ -234,6 +259,7 @@ export function PackageAutocomplete({
         onSelection={onSelection}
         onInput={onInput}
         onSuggestionEnrich={onSuggestionEnrich}
+        openOnFocus={openOnFocus}
         endAdornment={endAdornment}
         disableCloseOnSelect={disableCloseOnSelect}
       />
@@ -247,6 +273,7 @@ export function PackageAutocomplete({
 
 const PackageAutocompleteInput = memo(
   ({
+    id,
     attribute,
     title,
     disabled,
@@ -256,12 +283,17 @@ const PackageAutocompleteInput = memo(
     forceTop,
     value,
     inputProps,
+    inputRef,
+    autoFocus,
+    hideTitle,
+    inlineSuggestions,
     inputDataTestId,
     endAdornment,
     disableCloseOnSelect,
     onSelection,
     onInput,
     onSuggestionEnrich,
+    openOnFocus,
   }: Omit<
     Props,
     | 'packageInfo'
@@ -290,10 +322,16 @@ const PackageAutocompleteInput = memo(
   }) => {
     return (
       <Autocomplete<PackageInfo, false, true, true>
-        title={title}
+        id={id}
+        title={hideTitle ? undefined : title}
+        aria-label={hideTitle ? title : undefined}
+        inlineSuggestions={inlineSuggestions}
+        inputRef={inputRef}
+        autoFocus={autoFocus}
         disabled={disabled}
         readOnly={readOnly}
         autoHighlight
+        openOnFocus={openOnFocus}
         disableClearable
         freeSolo
         inputValue={value}

@@ -56,8 +56,8 @@ import {
 import { getParsedInputFileEnrichedWithTestData } from '../../../test-helpers/general-test-helpers';
 import { renderComponent } from '../../../test-helpers/render';
 import { backend } from '../../../util/backendClient';
+import { AuditAttributionDetails as AttributionDetails } from '../../AuditView/audit-attribution-details';
 import { toast } from '../../Toaster';
-import { AttributionDetails } from '../AttributionDetails';
 
 function makeComparisonPackage(
   overrides: Partial<PackageInfo> = {},

@@ -19,6 +19,11 @@ import { SpdxValidationDisplay } from './SpdxValidationDisplay';
 export type LicensePatch = Pick<PackageInfo, 'licenseName' | 'licenseText'>;
 
 interface LicenseAutocompleteProps {
+  id?: string;
+  inputRef?: React.Ref<HTMLInputElement>;
+  autoFocus?: boolean;
+  hideTitle?: boolean;
+  inlineSuggestions?: boolean;
   licenseName: PackageInfo['licenseName'];
   licenseText: PackageInfo['licenseText'];
   onUpdate: (patch: LicensePatch) => void;
@@ -33,6 +38,11 @@ interface LicenseAutocompleteProps {
 }
 
 export function LicenseSubPanelAutocomplete({
+  id,
+  inputRef,
+  autoFocus,
+  hideTitle = false,
+  inlineSuggestions = false,
   licenseName,
   licenseText,
   onUpdate,
@@ -175,9 +185,16 @@ export function LicenseSubPanelAutocomplete({
       data-testid="license-sub-panel"
     >
       <Autocomplete<LicenseOption, false, true, true>
+        id={id}
+        inputRef={inputRef}
+        autoFocus={autoFocus}
+        inlineSuggestions={inlineSuggestions}
         value={''}
         options={licenseOptions}
-        title={text.attributionColumn.licenseExpression}
+        title={hideTitle ? undefined : text.attributionColumn.licenseExpression}
+        aria-label={
+          hideTitle ? text.attributionColumn.licenseExpression : undefined
+        }
         disabled={disabled}
         readOnly={readOnly}
         highlighting={
@@ -211,16 +228,18 @@ export function LicenseSubPanelAutocomplete({
           secondary: (option) =>
             typeof option === 'string' ? null : option.fullName,
         }}
-        onChange={(_, value) =>
-          typeof value !== 'string' &&
-          isEditable &&
-          onUpdate({
+        onChange={(_, value) => {
+          if (typeof value === 'string' || !isEditable) {
+            return;
+          }
+          const patch = {
             licenseName: value.replaceEntireSearch
               ? value.shortName
               : `${splitAtLastExpression(licenseName)[0]}${value.shortName}`,
             licenseText: '',
-          })
-        }
+          };
+          onUpdate(patch);
+        }}
         onInputChange={(event, value, reason) =>
           event &&
           reason === 'input' &&

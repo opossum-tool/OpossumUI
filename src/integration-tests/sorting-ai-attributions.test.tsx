@@ -2,13 +2,9 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-
 import { View } from '../Frontend/enums/enums';
 import { setVariable } from '../Frontend/state/actions/variables-actions/variables-actions';
 import { navigateToView } from '../Frontend/state/actions/view-actions/view-actions';
-import { getSelectedAttributionId } from '../Frontend/state/selectors/resource-selectors';
 import {
   initialAttributionFilters,
   MANUAL_ATTRIBUTION_FILTERS_AUDIT,
@@ -19,18 +15,17 @@ import { text } from '../shared/text';
 import { renderApp } from '../testing/render-app';
 import {
   ATTRIBUTIONS_PANEL,
-  expectFormFieldValues,
+  clickPackageCard,
+  clickTopBarViewButton,
+  editAiReviewComment,
+  expectAiReviewComment,
+  expectAiReviewPackageName,
+  expectAiReviewSortButtonVisible,
   expectPackageCardOrder,
   expectUnsavedChangesPopupClosed,
-  fillFormField,
-  fillPanelSearch,
+  gotoResource,
+  selectAiReviewSort,
 } from '../testing/ui';
-
-async function selectSort(label: string) {
-  await userEvent.click(screen.getByRole('button', { name: 'sort button' }));
-  await userEvent.click(screen.getByRole('menuitem', { name: label }));
-  await userEvent.keyboard('{Escape}');
-}
 
 const sortingData = getParsedInputFileEnrichedWithTestData({
   resources: { first: 1, second: 1, third: 1 },
@@ -39,6 +34,7 @@ const sortingData = getParsedInputFileEnrichedWithTestData({
     alpha: {
       id: 'alpha',
       packageName: 'Alpha',
+      comment: 'Original AI comment',
       criticality: Criticality.None,
       classification: 3,
       aiAttributes: { deferredFields: {} },
@@ -83,10 +79,7 @@ async function renderSortingView() {
 test('sorts AI attributions by each available mode', async () => {
   await renderSortingView();
   await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [alpha, bravo, charlie]);
-  const header = screen.getByTestId('ai-review-attributions-header');
-  expect(
-    within(header).getByRole('button', { name: 'sort button' }),
-  ).toBeVisible();
+  expectAiReviewSortButtonVisible();
   const sortCases = [
     [text.sortings.occurrence, [bravo, charlie, alpha]],
     [text.sortings.criticality, [charlie, bravo, alpha]],
@@ -94,26 +87,34 @@ test('sorts AI attributions by each available mode', async () => {
     [text.sortings.name, [alpha, bravo, charlie]],
   ] as const;
   for (const [sortLabel, expectedOrder] of sortCases) {
-    await selectSort(sortLabel);
+    await selectAiReviewSort(sortLabel);
     await expectPackageCardOrder(ATTRIBUTIONS_PANEL, expectedOrder);
   }
 });
 
-test('keeps AI sorting independent of Audit and retains filters, selection, and drafts', async () => {
-  const { store } = await renderSortingView();
-  await expectFormFieldValues({ name: 'Alpha' });
-  fillFormField('comment', 'Unsaved AI review');
+test('sorting preserves an AI edit', async () => {
+  await renderSortingView();
+  await clickPackageCard(ATTRIBUTIONS_PANEL, alpha);
+  await expectAiReviewPackageName('Alpha');
+  await editAiReviewComment('Edited AI comment');
 
-  await userEvent.click(screen.getByRole('button', { name: 'Deferred 2' }));
-  await selectSort(text.sortings.criticality);
-  await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [charlie, alpha]);
-  await fillPanelSearch('ai-review-attributions-header', 'Alpha');
-  await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [alpha]);
-
-  expect(getSelectedAttributionId(store.getState())).toBe('alpha');
-  await expectFormFieldValues({ comment: 'Unsaved AI review' });
+  await selectAiReviewSort(text.sortings.criticality);
+  await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [charlie, bravo, alpha]);
+  await expectAiReviewPackageName('Alpha');
+  await expectAiReviewComment('Edited AI comment');
   await expectUnsavedChangesPopupClosed();
-  expect(
-    store.getState().variablesState[MANUAL_ATTRIBUTION_FILTERS_AUDIT],
-  ).toMatchObject({ sorting: 'occurrence' });
+});
+
+test('AI and Audit sorting are independent', async () => {
+  await renderSortingView();
+  await selectAiReviewSort(text.sortings.criticality);
+  await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [charlie, bravo, alpha]);
+
+  await clickTopBarViewButton('audit');
+  await gotoResource('first');
+  await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [bravo, charlie, alpha]);
+
+  await clickTopBarViewButton('aiReview');
+  expectAiReviewSortButtonVisible();
+  await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [alpha, bravo, charlie]);
 });

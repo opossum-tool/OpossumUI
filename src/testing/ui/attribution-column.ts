@@ -29,13 +29,31 @@ const FIELD_LABELS: Record<AttributionColumnField, string> = {
   version: text.attributionColumn.packageVersion,
   purl: text.attributionColumn.purl,
   url: text.attributionColumn.upstreamAddress,
-  comment: text.diffPopup.comment,
-  copyright: text.diffPopup.copyright,
+  comment: text.attributionForm.comment,
+  copyright: text.attributionForm.copyright,
   licenseExpression: text.attributionColumn.licenseExpression,
 };
 
 function getAttributionColumn(): HTMLElement {
   return screen.getByLabelText('attribution column');
+}
+
+export async function expectAttributionDetailsLoading(): Promise<void> {
+  await waitFor(() =>
+    expect(getAttributionColumn()).toHaveAttribute('aria-busy', 'true'),
+  );
+  expect(screen.getByTestId('attribution-form-wrapper')).toHaveAttribute(
+    'inert',
+  );
+}
+
+export async function expectAttributionDetailsReady(): Promise<void> {
+  await waitFor(() =>
+    expect(getAttributionColumn()).toHaveAttribute('aria-busy', 'false'),
+  );
+  expect(screen.getByTestId('attribution-form-wrapper')).not.toHaveAttribute(
+    'inert',
+  );
 }
 
 function queryFormField(
@@ -136,7 +154,7 @@ async function expectAttributionFormConfidenceIs(
 
 function getAttributionTypeGroup(): HTMLElement {
   return within(getAttributionColumn()).getByRole('group', {
-    name: text.diffPopup.attributionType,
+    name: text.attributionForm.attributionType,
   });
 }
 

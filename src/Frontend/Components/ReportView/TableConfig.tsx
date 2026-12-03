@@ -13,6 +13,7 @@ import type {
   EphemeralPackageInfoProps,
   PackageInfo,
 } from '../../../shared/shared-types';
+import { text } from '../../../shared/text';
 import { useAppSelector } from '../../state/hooks';
 import { getSelectedAttributionId } from '../../state/selectors/resource-selectors';
 
@@ -62,7 +63,7 @@ export const tableConfigs: Array<TableConfig> = [
   },
   {
     attributionProperty: 'url',
-    displayName: 'Upstream Address',
+    displayName: text.attributionColumn.upstreamAddress,
     width: COLUMN_WIDTHS_IN_THEME_UNITS.medium,
   },
   {

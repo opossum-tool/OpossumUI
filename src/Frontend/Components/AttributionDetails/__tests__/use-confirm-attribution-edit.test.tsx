@@ -34,6 +34,15 @@ function TestComponent({
   );
 }
 
+function preferredDraft(original: PackageInfo): PackageInfo {
+  return {
+    ...original,
+    id: faker.string.uuid(),
+    originalAttributionId: original.id,
+    originalAttributionWasPreferred: true,
+  };
+}
+
 describe('useConfirmAttributionEdit', () => {
   it('runs edits without a dialog when no warning is required', async () => {
     const onEdit = vi.fn();
@@ -54,12 +63,7 @@ describe('useConfirmAttributionEdit', () => {
 
   it('waits for confirmation before editing a previously preferred attribution', async () => {
     const original = faker.opossum.packageInfo();
-    const draft = {
-      ...original,
-      id: faker.string.uuid(),
-      originalAttributionId: original.id,
-      originalAttributionWasPreferred: true,
-    };
+    const draft = preferredDraft(original);
     const onEdit = vi.fn();
     await renderComponent(
       <TestComponent packageInfo={draft} onEdit={onEdit} />,
