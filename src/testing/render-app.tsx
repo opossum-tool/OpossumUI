@@ -5,6 +5,8 @@
 import { render, waitFor } from '@testing-library/react';
 import type { IpcRendererEvent } from 'electron';
 import { Resizable } from 're-resizable';
+import type { ComponentProps } from 'react';
+import type * as Recharts from 'recharts';
 
 import { App } from '../Frontend/Components/App/App';
 import { Toaster } from '../Frontend/Components/Toaster/Toaster';
@@ -21,6 +23,19 @@ import type { ParsedFileContent, UserSettings } from '../shared/shared-types';
 import { setUpUpdates, type UpdatesFixture } from './updates';
 
 type IpcListener = (event: IpcRendererEvent, ...args: Array<unknown>) => void;
+
+// Happy DOM cannot lay out responsive charts. Fix only their container size;
+// render the real chart, labels, legends, and activation handlers. Real chart
+// layout and slice clicks are covered by the Electron E2E tests.
+vi.mock('recharts', async (importOriginal) => {
+  const recharts = await importOriginal<typeof Recharts>();
+  return {
+    ...recharts,
+    ResponsiveContainer: (
+      props: ComponentProps<typeof recharts.ResponsiveContainer>,
+    ) => <recharts.ResponsiveContainer {...props} width={800} height={600} />,
+  };
+});
 
 // Happy-dom does not lay out elements, so app code cannot measure the DOM
 // (frontend-setup stubs getBoundingClientRect for MUI positioning). Emulate
