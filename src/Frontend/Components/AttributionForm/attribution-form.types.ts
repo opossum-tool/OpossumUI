@@ -8,7 +8,10 @@ import type { Confirm } from '../ConfirmationDialog/ConfirmationDialog';
 import type { AuditingProperty } from './AuditingOptions/AuditingOptions.types';
 
 export type PackagePatch = Partial<
-  Pick<PackageInfo, keyof AttributionContent | AuditingProperty>
+  Pick<
+    PackageInfo,
+    keyof AttributionContent | AuditingProperty | 'aiFieldReviews'
+  >
 >;
 
 export interface AttributionFormBodyProps {

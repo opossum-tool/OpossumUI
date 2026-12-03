@@ -82,6 +82,7 @@ export interface AiReviewField {
   reason?: string;
   details?: string;
   deferred?: boolean;
+  reviewed?: boolean;
 }
 
 export type AiReviewFields = Partial<Record<AiFieldKey, AiReviewField>>;
@@ -104,6 +105,8 @@ type Never<T, K extends keyof T> = Expand<
 >;
 
 export interface EphemeralPackageInfoProps {
+  /** Complete editable review state when present; missing entries omit the flag. */
+  aiFieldReviews?: Partial<Record<AiFieldKey, boolean>>;
   count?: number;
   writableLinkedResourceCount?: number;
   id: string;

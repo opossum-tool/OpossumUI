@@ -235,7 +235,12 @@ describe('parseOpossumFile', () => {
       const output = structuredClone(correctOutput);
       const aiAttributes = {
         fields: {
-          firstParty: { value, reason: 'Ownership evidence', deferred: true },
+          firstParty: {
+            value,
+            reason: 'Ownership evidence',
+            deferred: true,
+            reviewed: true,
+          },
         },
       };
       output.manualAttributions[testUuid].aiAttributes = aiAttributes;
@@ -251,11 +256,40 @@ describe('parseOpossumFile', () => {
   );
 
   it.each([
+    { deferred: true, reviewed: true },
+    { deferred: true, reviewed: false },
+    { deferred: false, reviewed: false },
+    { reviewed: false },
+    { deferred: false },
+    {},
+  ])('preserves valid deferral and review flags: %j', async (flags) => {
+    const output = structuredClone(correctOutput);
+    const aiAttributes = {
+      fields: { packageName: { value: 'package', ...flags } },
+    };
+    output.manualAttributions[testUuid].aiAttributes = aiAttributes;
+    const path = faker.outputPath(`${faker.string.uuid()}.opossum`);
+    await writeOpossumFile({ input: correctInput, output, path });
+    const parsed = (await parseOpossumFile(
+      path,
+    )) as ParsedOpossumInputAndOutput;
+    expect(parsed.output?.manualAttributions[testUuid].aiAttributes).toEqual(
+      aiAttributes,
+    );
+  });
+
+  it.each([
     { fields: null },
     { fields: [] },
     { fields: { licenseName: 'MIT' } },
     { fields: { licenseName: { value: false } } },
     { fields: { copyright: { deferred: 'yes' } } },
+    { fields: { copyright: { reviewed: 'yes' } } },
+    { fields: { copyright: { reviewed: null } } },
+    { fields: { copyright: { reviewed: true } } },
+    { fields: { copyright: { deferred: false, reviewed: true } } },
+    { fields: { firstParty: { reviewed: true } } },
+    { fields: { firstParty: { deferred: false, reviewed: true } } },
     { fields: { url: { reason: null } } },
     { fields: { packageName: { details: [] } } },
     { fields: { firstParty: { value: 'true' } } },

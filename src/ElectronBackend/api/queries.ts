@@ -274,7 +274,14 @@ export const queries = {
   }): Promise<{ result: AiReviewFields }> {
     const rows = await getDb()
       .selectFrom('attribution_ai_field')
-      .select(['field_name', 'value', 'reason', 'details', 'deferred'])
+      .select([
+        'field_name',
+        'value',
+        'reason',
+        'details',
+        'deferred',
+        'reviewed',
+      ])
       .where('attribution_uuid', '=', attributionUuid)
       .where('metadata_present', '=', 1)
       .execute();
@@ -285,6 +292,7 @@ export const queries = {
         ...(row.reason === null ? {} : { reason: row.reason }),
         ...(row.details === null ? {} : { details: row.details }),
         ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
+        ...(row.reviewed === null ? {} : { reviewed: Boolean(row.reviewed) }),
       };
     }
     return { result };
@@ -294,11 +302,29 @@ export const queries = {
     const result = await selectAttributionsWithAiStatus(getDb())
       .where('attribution.uuid', '=', props.attributionUuid)
       .executeTakeFirstOrThrow();
+    const reviews =
+      result.ai_attribution_uuid === null
+        ? undefined
+        : await getDb()
+            .selectFrom('attribution_ai_field')
+            .select(['field_name', 'reviewed'])
+            .where('attribution_uuid', '=', props.attributionUuid)
+            .where('metadata_present', '=', 1)
+            .where('reviewed', 'is not', null)
+            .execute();
 
     return {
       result: {
         packageInfo: {
           ...packageInfoWithAiStatusFromRow(result),
+          ...(reviews && {
+            aiFieldReviews: Object.fromEntries(
+              reviews.map(({ field_name, reviewed }) => [
+                field_name,
+                Boolean(reviewed),
+              ]),
+            ),
+          }),
           resourceAccess:
             result.resource_access === AttributionResourceAccess.Mixed
               ? 'mixed'

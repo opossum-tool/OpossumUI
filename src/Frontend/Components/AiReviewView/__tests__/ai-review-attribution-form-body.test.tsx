@@ -115,7 +115,7 @@ describe('AI review form rendering', () => {
                 packageNamespace: {},
                 packageVersion: { deferred: false },
                 url: { deferred: true },
-                copyright: { deferred: false },
+                copyright: { deferred: true, reviewed: true },
                 licenseName: { deferred: true },
               },
             },
@@ -155,7 +155,10 @@ describe('AI review form rendering', () => {
         expectFieldState(text.attributionColumn.packageVersion, modified);
         expectFieldState(text.attributionColumn.packageType, modified);
         expectFieldState(text.attributionColumn.upstreamAddress, deferred);
-        expectFieldState(text.attributionForm.copyright, modified);
+        expectFieldState(
+          text.attributionForm.copyright,
+          text.aiReviewView.reviewed,
+        );
         expectFieldState(text.attributionColumn.licenseExpression, deferred);
         expectFieldState(text.attributionForm.attributionType, aiGenerated);
       });
@@ -215,6 +218,13 @@ describe('AI review form rendering', () => {
         }),
       );
       expect(screen.getAllByText(/\*\*Plain text\*\*/)).toHaveLength(2);
+      expect(
+        Boolean(
+          screen.queryByRole('button', {
+            name: text.aiReviewView.markReviewed,
+          }),
+        ),
+      ).toBe(editable);
       expect(screen.getByRole('heading', { name: 'Evidence' })).toBeVisible();
       expect(
         screen.getByText('manifest', { selector: 'strong' }),

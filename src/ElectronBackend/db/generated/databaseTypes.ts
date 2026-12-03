@@ -111,6 +111,10 @@ export interface AttributionAiField {
    */
   reason: string | null;
   /**
+   * Human review of an AI deferral; the original deferred flag is preserved
+   */
+  reviewed: number | null;
+  /**
    * Original AI value; firstParty booleans are stored as true/false text
    */
   value: string | null;

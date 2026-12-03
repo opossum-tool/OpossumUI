@@ -73,11 +73,17 @@ describe('AI attribution fields', () => {
         ...fields,
         copyright: {
           deferred: true,
+          reviewed: true,
           reason: 'No confirmed holder',
           details: '**Sources**',
           future: { nested: true },
         },
-        licenseName: { value: 'MIT', deferred: false, reason: '' },
+        licenseName: {
+          value: 'MIT',
+          deferred: false,
+          reviewed: false,
+          reason: '',
+        },
         url: { details: 'Only a note' },
         futureField: { value: 'kept', extra: [1, true] },
         futureScalar: 'also kept',
@@ -106,6 +112,7 @@ describe('AI attribution fields', () => {
       modified: 0,
       value: null,
       deferred: 1,
+      reviewed: 1,
       reason: 'No confirmed holder',
       details: '**Sources**',
       additional_data: '{"future":{"nested":true}}',
@@ -117,6 +124,7 @@ describe('AI attribution fields', () => {
       modified: 1,
       value: 'MIT',
       deferred: 0,
+      reviewed: 0,
       reason: '',
       details: null,
       additional_data: '{}',
@@ -175,6 +183,32 @@ describe('AI attribution fields', () => {
     {
       metadata: { fields: { licenseName: { deferred: false } } },
       deferred: false,
+    },
+    {
+      metadata: { fields: { licenseName: { deferred: true, reviewed: true } } },
+      deferred: false,
+    },
+    {
+      metadata: {
+        fields: { licenseName: { deferred: true, reviewed: false } },
+      },
+      deferred: true,
+    },
+    {
+      metadata: {
+        fields: {
+          licenseName: { deferred: true, reviewed: true },
+          copyright: { deferred: true },
+        },
+      },
+      deferred: true,
+    },
+    {
+      metadata: {
+        fields: { licenseName: { deferred: true, reviewed: true } },
+        deferredFields: {},
+      },
+      deferred: true,
     },
     {
       metadata: { fields: { licenseName: { reason: 'A note' } } },

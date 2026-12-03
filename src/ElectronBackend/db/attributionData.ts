@@ -51,6 +51,7 @@ const knownKeys = new Set<string>([
   'id',
   'aiAttributes',
   'aiStatus',
+  'aiFieldReviews',
   'source',
   'originalAttributionSource',
   'resourceAccess',

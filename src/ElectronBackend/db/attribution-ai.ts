@@ -22,11 +22,7 @@ import type {
   AiFieldValue,
   PackageInfo,
 } from '../../shared/shared-types';
-import {
-  ATTRIBUTION_CONTENT_COLUMNS,
-  attributionContentFromRow,
-  packageInfoFromAttributionRow,
-} from './attributionData';
+import { packageInfoFromAttributionRow } from './attributionData';
 import type { Attribution, DB } from './generated/databaseTypes';
 import { jsonArraySelection } from './json-array-selection';
 
@@ -63,6 +59,7 @@ export async function getAiFieldsByAttribution(
       ...(row.reason === null ? {} : { reason: row.reason }),
       ...(row.details === null ? {} : { details: row.details }),
       ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
+      ...(row.reviewed === null ? {} : { reviewed: Boolean(row.reviewed) }),
     };
     fields.set(row.attribution_uuid, attributionFields);
   }
@@ -95,7 +92,13 @@ export function getAiDeferredExpression(
       'attribution_ai.attribution_uuid',
     );
   return eb.or([
-    eb.exists(fields.where('deferred', '=', 1)),
+    eb.exists(
+      fields
+        .where('deferred', '=', 1)
+        .where((eb) =>
+          eb.or([eb('reviewed', 'is', null), eb('reviewed', '=', 0)]),
+        ),
+    ),
     eb('attribution_ai.deferred_fields', 'is not', null),
   ]);
 }
@@ -218,16 +221,6 @@ export async function copyAttributionAi(
     return;
   }
   await copyAttributionAiFields(trx, sourceUuid, targetUuid);
-  const target = await trx
-    .selectFrom('attribution')
-    .select(ATTRIBUTION_CONTENT_COLUMNS)
-    .where('uuid', '=', targetUuid)
-    .executeTakeFirstOrThrow();
-  await updateAttributionAiModified(
-    trx,
-    targetUuid,
-    attributionContentFromRow(target),
-  );
 }
 
 async function copyAttributionAiFields(
@@ -241,10 +234,12 @@ async function copyAttributionAiFields(
       'attribution_uuid',
       'field_name',
       'metadata_present',
+      'modified',
       'value',
       'reason',
       'details',
       'deferred',
+      'reviewed',
       'additional_data',
     ])
     .expression((eb) =>
@@ -254,10 +249,12 @@ async function copyAttributionAiFields(
           eb.val(targetUuid).as('attribution_uuid'),
           'field_name',
           'metadata_present',
+          'modified',
           'value',
           'reason',
           'details',
           'deferred',
+          'reviewed',
           'additional_data',
         ])
         .where('attribution_uuid', '=', sourceUuid),
@@ -265,14 +262,21 @@ async function copyAttributionAiFields(
     .execute();
 }
 
-export async function updateAttributionAiModified(
+export async function updateAttributionAiReview(
   trx: Kysely<DB>,
   attributionUuid: string,
-  content: AttributionContent,
+  content: AttributionContent & Pick<PackageInfo, 'aiFieldReviews'>,
 ) {
   const fields = await trx
     .selectFrom('attribution_ai_field')
-    .select(['field_name', 'value', 'modified'])
+    .select([
+      'field_name',
+      'value',
+      'modified',
+      'reviewed',
+      'metadata_present',
+      'deferred',
+    ])
     .where('attribution_uuid', '=', attributionUuid)
     .execute();
   for (const field of fields) {
@@ -283,10 +287,19 @@ export async function updateAttributionAiModified(
         aiFieldValueFromRow(field),
       ),
     );
-    if (modified !== field.modified) {
+    const review = content.aiFieldReviews?.[field.field_name as AiFieldKey];
+    const reviewed =
+      content.aiFieldReviews !== undefined &&
+      field.metadata_present &&
+      field.deferred === 1
+        ? review === undefined
+          ? null
+          : Number(review)
+        : field.reviewed;
+    if (modified !== field.modified || reviewed !== field.reviewed) {
       await trx
         .updateTable('attribution_ai_field')
-        .set({ modified })
+        .set({ modified, reviewed })
         .where('attribution_uuid', '=', attributionUuid)
         .where('field_name', '=', field.field_name)
         .execute();
