@@ -7444,7 +7444,7 @@ __metadata:
     react-markdown: "npm:10.1.0"
     react-redux: "npm:9.3.1"
     react-virtuoso: "npm:4.18.24"
-    recharts: "npm:3.11.1"
+    recharts: "npm:3.11.3"
     rolldown: "npm:1.3.4"
     spdx-license-ids: "npm:3.0.24"
     stream-json: "npm:3.9.0"
@@ -8279,12 +8279,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"recharts@npm:3.11.1":
-  version: 3.11.1
-  resolution: "recharts@npm:3.11.1"
+"recharts@npm:3.11.3":
+  version: 3.11.3
+  resolution: "recharts@npm:3.11.3"
   dependencies:
     "@reduxjs/toolkit": "npm:^1.9.0 || 2.x.x"
-    clsx: "npm:^2.1.1"
     decimal.js-light: "npm:^2.5.1"
     es-toolkit: "npm:^1.39.3"
     eventemitter3: "npm:^5.0.1"
@@ -8293,7 +8292,7 @@ __metadata:
     reselect: "npm:5.2.0"
     tiny-invariant: "npm:^1.3.3"
     use-sync-external-store: "npm:^1.2.2"
-    victory-vendor: "npm:^37.0.2"
+    victory-vendor: "npm:^38.1.1"
   peerDependencies:
     "@types/react": "*"
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -8302,7 +8301,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10/75ac8d4ec628119d0eb91947f133533ebf1bb5e092f392ebc246ba2dfe39911eed6efc953947bdc8b40a843e4cbebe624834578a5e8d59d2868af31351d85247
+  checksum: 10/50adee8c1585e102772fb2859d70a2ec71cee289ea1dcc5a7cf19ffc594af9291d0323a7aed1844c98ebc17853c47a021355c05b966b36e96b3d6af019415628
   languageName: node
   linkType: hard
 
@@ -9410,9 +9409,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"victory-vendor@npm:^37.0.2":
-  version: 37.4.1
-  resolution: "victory-vendor@npm:37.4.1"
+"victory-vendor@npm:^38.1.1":
+  version: 38.1.1
+  resolution: "victory-vendor@npm:38.1.1"
   dependencies:
     "@types/d3-array": "npm:^3.0.3"
     "@types/d3-ease": "npm:^3.0.0"
@@ -9428,7 +9427,7 @@ __metadata:
     d3-shape: "npm:^3.1.0"
     d3-time: "npm:^3.0.0"
     d3-timer: "npm:^3.0.1"
-  checksum: 10/3862d8f6edf1a7c6c13a2fff90cbaf2d92084213f765a62c7d1bf3d31779cbe12c163c8b066cefef863907030933e9bfe5efe204dd02171b5fb8b5d4054e6a97
+  checksum: 10/880f98df9a4695a2852f4679373fafe5cb4ac5b72cf4bb3d19b7c15b5bc5f50810419e99be22e76d130d154f8e6ede34060931a9ec793925d3bcee144d42db31
   languageName: node
   linkType: hard
 
