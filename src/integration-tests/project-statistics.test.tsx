@@ -5,9 +5,7 @@
 /* eslint-disable testing-library/no-node-access -- recharts renders bars and
    tooltips with classes that are only reachable via DOM queries */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { ComponentProps } from 'react';
-import type * as Recharts from 'recharts';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { deserializeAttributions } from '../ElectronBackend/input/parseInputData';
 import { getParsedInputFileEnrichedWithTestData } from '../Frontend/test-helpers/general-test-helpers';
@@ -38,18 +36,6 @@ import {
   saveChangesInAttributionColumn,
   SIGNALS_PANEL,
 } from '../testing/ui';
-
-// Happy DOM cannot lay out responsive charts. Fix only their container size;
-// render the real chart, labels, legends, and activation handlers.
-vi.mock('recharts', async (importOriginal) => {
-  const recharts = await importOriginal<typeof Recharts>();
-  return {
-    ...recharts,
-    ResponsiveContainer: (
-      props: ComponentProps<typeof recharts.ResponsiveContainer>,
-    ) => <recharts.ResponsiveContainer {...props} width={800} height={600} />,
-  };
-});
 
 const [resourceName1] = faker.opossum.resourceNames({ count: 1 });
 const [attributionId1, packageInfo1] = faker.opossum.rawAttribution({
