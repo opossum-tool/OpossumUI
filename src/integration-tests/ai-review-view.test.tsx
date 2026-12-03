@@ -318,10 +318,10 @@ describe('AI Review view', () => {
       screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
     );
     expect(
-      await pills.findByRole('button', { name: 'Deferred 1' }),
+      await pills.findByRole('button', { name: 'Needs human review 1' }),
     ).toBeVisible();
     expect(
-      pills.getByRole('button', { name: 'Fully resolved 1' }),
+      pills.getByRole('button', { name: 'No human review needed 1' }),
     ).toBeVisible();
   });
 
@@ -517,7 +517,9 @@ describe('AI Review view', () => {
     const all = await pills.findByRole('button', { name: 'All 2' });
     expect(all).toHaveAttribute('aria-pressed', 'true');
 
-    await userEvent.click(pills.getByRole('button', { name: 'Deferred 1' }));
+    await userEvent.click(
+      pills.getByRole('button', { name: 'Needs human review 1' }),
+    );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
       [secondAiPackage],
@@ -525,29 +527,25 @@ describe('AI Review view', () => {
     );
     await expectAiReviewDetailsMatchesPackageInfo(secondAiPackage);
     expect(all).toHaveAttribute('aria-pressed', 'false');
-    expect(pills.getByRole('button', { name: 'Deferred 1' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     expect(
-      pills.getByRole('button', { name: 'Fully resolved 1' }),
+      pills.getByRole('button', { name: 'Needs human review 1' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      pills.getByRole('button', { name: 'No human review needed 1' }),
     ).toBeVisible();
 
-    await userEvent.click(
-      pills.getByRole('button', { name: 'Human modified 1' }),
-    );
+    await userEvent.click(pills.getByRole('button', { name: 'Modified 1' }));
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
       [secondAiPackage],
       [aiPackage],
     );
-    expect(pills.getByRole('button', { name: 'Deferred 1' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(
+      pills.getByRole('button', { name: 'Needs human review 1' }),
+    ).toHaveAttribute('aria-pressed', 'false');
 
     await userEvent.click(
-      pills.getByRole('button', { name: 'Fully resolved 1' }),
+      pills.getByRole('button', { name: 'No human review needed 1' }),
     );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
@@ -574,14 +572,13 @@ describe('AI Review view', () => {
       screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
     );
     await userEvent.click(
-      await pills.findByRole('button', { name: 'Deferred 1' }),
+      await pills.findByRole('button', { name: 'Needs human review 1' }),
     );
     await fillPanelSearch('ai-review-attributions-header', 'AI package');
     expect(await pills.findByRole('button', { name: 'All 1' })).toBeVisible();
-    expect(pills.getByRole('button', { name: 'Deferred 0' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(
+      pills.getByRole('button', { name: 'Needs human review 0' }),
+    ).toHaveAttribute('aria-pressed', 'true');
     await expectTextVisible(text.aiReviewView.noMatchingAttributions);
     await clearPanelSearch('ai-review-attributions-header');
     await expectPackageCards(
@@ -617,9 +614,11 @@ describe('AI Review view', () => {
       screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
     );
     expect(
-      await pills.findByRole('button', { name: 'Human modified 1' }),
+      await pills.findByRole('button', { name: 'Modified 1' }),
     ).toBeVisible();
-    expect(pills.getByRole('button', { name: 'Deferred 2' })).toBeVisible();
+    expect(
+      pills.getByRole('button', { name: 'Needs human review 2' }),
+    ).toBeVisible();
     await userEvent.click(
       screen.getByRole('button', {
         name: text.attributionForm.editField(
@@ -633,13 +632,17 @@ describe('AI Review view', () => {
     await userEvent.keyboard('{Escape}');
     await saveChangesInAttributionColumn();
     expect(
-      await pills.findByRole('button', { name: 'Human modified 2' }),
+      await pills.findByRole('button', { name: 'Modified 2' }),
     ).toBeVisible();
-    expect(pills.getByRole('button', { name: 'Deferred 2' })).toBeVisible();
     expect(
-      pills.getByRole('button', { name: 'Fully resolved 0' }),
+      pills.getByRole('button', { name: 'Needs human review 2' }),
     ).toBeVisible();
-    await userEvent.click(pills.getByRole('button', { name: 'Deferred 2' }));
+    expect(
+      pills.getByRole('button', { name: 'No human review needed 0' }),
+    ).toBeVisible();
+    await userEvent.click(
+      pills.getByRole('button', { name: 'Needs human review 2' }),
+    );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
       [aiPackage, secondAiPackage],
@@ -658,7 +661,7 @@ describe('AI Review view', () => {
       screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
     );
     await userEvent.click(
-      await pills.findByRole('button', { name: 'Deferred 1' }),
+      await pills.findByRole('button', { name: 'Needs human review 1' }),
     );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
