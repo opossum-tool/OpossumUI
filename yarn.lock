@@ -2021,13 +2021,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reduxjs/toolkit@npm:2.15.0, @reduxjs/toolkit@npm:^1.9.0 || 2.x.x":
-  version: 2.15.0
-  resolution: "@reduxjs/toolkit@npm:2.15.0"
+"@reduxjs/toolkit@npm:2.16.0, @reduxjs/toolkit@npm:^1.9.0 || 2.x.x":
+  version: 2.16.0
+  resolution: "@reduxjs/toolkit@npm:2.16.0"
   dependencies:
     "@standard-schema/spec": "npm:^1.0.0"
     "@standard-schema/utils": "npm:^0.3.0"
-    immer: "npm:^11.2.9"
+    immer: "npm:^11.2.14"
     redux: "npm:^5.0.1"
     redux-thunk: "npm:^3.1.0"
     reselect: "npm:^5.1.0"
@@ -2042,7 +2042,7 @@ __metadata:
       optional: true
     react-redux:
       optional: true
-  checksum: 10/d91848d5271a829ddaccb71657f885c378fb3a1dce2fe92e3e605e588770329f10433c4fc52a23e2dd0b19d9b38deb083bb7bdca15523108e3d0f4c69949029e
+  checksum: 10/0f2be2108d97f3469818c722aa100f7b43090659d2069ed5cc99a2d644d7082e715f15336b70c1741b3df01b911b00d05a8c94797ab3a48e655616660dbd5682
   languageName: node
   linkType: hard
 
@@ -5819,10 +5819,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"immer@npm:^11.1.8, immer@npm:^11.2.9":
-  version: 11.2.13
-  resolution: "immer@npm:11.2.13"
-  checksum: 10/fd860750291def3974d996554108708c098b71561edfe7c8f946cd2471191fbb4cc1ad7825f86b40fa9c20e9df235686401cc1524ab657ccc3735aac56177de6
+"immer@npm:^11.1.8, immer@npm:^11.2.14":
+  version: 11.2.14
+  resolution: "immer@npm:11.2.14"
+  checksum: 10/9f6f47ddc16bff6b2e227525844a317642b792d41c561e841198e892d57d000efac96e9da143e4ae2eae2d9ac1acb86923e5faa91fb7b943c043857bd3e88098
   languageName: node
   linkType: hard
 
@@ -7375,7 +7375,7 @@ __metadata:
     "@mui/system": "npm:9.6.0"
     "@mui/utils": "npm:9.6.0"
     "@playwright/test": "npm:1.65.1"
-    "@reduxjs/toolkit": "npm:2.15.0"
+    "@reduxjs/toolkit": "npm:2.16.0"
     "@rolldown/plugin-babel": "npm:0.3.2"
     "@tanstack/eslint-plugin-query": "npm:5.108.4"
     "@tanstack/react-query": "npm:5.108.4"
