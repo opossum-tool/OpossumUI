@@ -70,6 +70,7 @@ export type AttributionWithAiStatus = Selectable<Attribution> & {
   ai_attribution_uuid: string | null;
   ai_human_modified: SqlBool;
   ai_deferred: SqlBool;
+  ai_is_legacy: SqlBool;
 };
 
 function getAttributionAiQuery(eb: ExpressionBuilder<DB, 'attribution'>) {
@@ -173,6 +174,22 @@ export function selectAttributionsWithAiStatus(db: Kysely<DB>) {
     .selectAll('attribution')
     .select('attribution_ai.attribution_uuid as ai_attribution_uuid')
     .select((eb) => isAiHumanModified(eb).as('ai_human_modified'))
+    .select((eb) =>
+      eb
+        .not(
+          eb.exists(
+            eb
+              .selectFrom('attribution_ai_field')
+              .select('attribution_uuid')
+              .whereRef(
+                'attribution_ai_field.attribution_uuid',
+                '=',
+                'attribution.uuid',
+              ),
+          ),
+        )
+        .as('ai_is_legacy'),
+    )
     .select((eb) => getAiDeferredExpression(eb).as('ai_deferred'));
 }
 
@@ -187,6 +204,9 @@ export function packageInfoWithAiStatusFromRow(
           aiStatus: {
             humanModified: Boolean(row.ai_human_modified),
             deferred: Boolean(row.ai_deferred),
+            ...(row.ai_is_legacy && {
+              isLegacy: true,
+            }),
           },
         }),
   };

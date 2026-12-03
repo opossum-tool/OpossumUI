@@ -957,13 +957,17 @@ async function initializeAttributionAiTable(
         attribution_uuid: uuid,
         additional_data: JSON.stringify({
           ...additionalData,
-          ...(Object.keys(unknownFields).length
-            ? { fields: unknownFields }
-            : {}),
+          // Even an empty fields object opts in to new-style tracking and
+          // must survive saving and reopening.
+          ...(fields !== undefined ? { fields: unknownFields } : {}),
         }),
         deferred_fields:
           deferredFields === undefined ? null : JSON.stringify(deferredFields),
       });
+      // Legacy metadata supplies no original values to compare against.
+      if (fields === undefined) {
+        continue;
+      }
       for (const fieldName of AI_REVIEW_SUPPORTED_FIELDS) {
         const field = fields?.[fieldName];
         const {

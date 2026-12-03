@@ -296,7 +296,7 @@ describe('AI attribution fields', () => {
   );
 
   it.each([undefined, {}])(
-    'writes empty fields on save: %j',
+    'preserves absent versus empty fields on save: %j',
     async (fields) => {
       await initializeAiAttributionFixture({
         resourcePaths: ['/source'],
@@ -307,7 +307,7 @@ describe('AI attribution fields', () => {
       });
       const { result } = await getSaveFileArgs();
       expect(result.manualAttributions.source.aiAttributes).toEqual({
-        fields: {},
+        ...(fields === undefined ? {} : { fields }),
         humanModified: false,
       });
     },
@@ -334,9 +334,8 @@ describe('AI attribution fields', () => {
     const [copy] = await linkedAttributionIds('/copy');
     expect(copy).not.toBe('target');
     const { result } = await getSaveFileArgs();
-    expect(result.manualAttributions[copy].aiAttributes).toHaveProperty(
+    expect(result.manualAttributions[copy].aiAttributes).not.toHaveProperty(
       'fields',
-      {},
     );
     expect(result.manualAttributions.target.aiAttributes?.fields).toEqual({
       packageName: {},

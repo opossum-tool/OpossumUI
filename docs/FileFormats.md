@@ -71,9 +71,11 @@ Entries in `manualAttributions` can contain an optional `aiAttributes` object wi
 
 Modification status is derived by comparing the current top-level values with their original AI values. An omitted field entry or an omitted `value` establishes an empty original value (`false` for `firstParty`), so entering a value counts as a modification. Empty and missing current text values are equivalent. Legal fields are excluded from modification tracking for first-party attributions.
 
+AI attributions without `fields` have no known original values, so modification tracking is unavailable, regardless of whether `deferredFields` is present. Their imported `humanModified` flag is ignored, edits do not produce AI modification indicators, and `humanModified` is exported as `false`. Saving keeps `fields` absent. If `fields` is present, even as `{}`, the field-level modification rules apply regardless of whether `deferredFields` is also present.
+
 Producers should initially write each nonempty AI value both at the top level and in its field metadata, including unconfirmed guesses marked as deferred. Subsequent differences represent human edits; reverting all differences clears modification status. Comments are not tracked as AI fields.
 
-Omitted field metadata remains omitted when saving, even after human edits. Explicitly provided field entries, including empty objects, are preserved. An empty `fields` object may be omitted on save.
+Omitted field metadata remains omitted when saving, even after human edits. Explicitly provided field entries, including empty objects, are preserved. An empty `fields` object is retained to distinguish new-style tracking from legacy metadata.
 
 Additional properties in `aiAttributes` are preserved when loading and saving the file.
 

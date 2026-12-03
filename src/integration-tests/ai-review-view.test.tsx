@@ -41,8 +41,11 @@ import {
   clickTopBarViewButton,
   CONFIRMATION_DIALOG_LABEL,
   editAiReviewComment,
+  editAiReviewUrl,
   expandAiReviewField,
   expectAiReviewActionShown,
+  expectAiReviewFilterCount,
+  expectAiReviewStateNotShown,
   expectAttributionDetailsLoading,
   expectAttributionDetailsReady,
   expectAttributionSaveButtonIsEnabled,
@@ -227,6 +230,37 @@ async function expectAuditSelectionComplete(store: {
 }
 
 describe('AI Review view', () => {
+  it.each([undefined, { license: 'Check upstream' }])(
+    'keeps legacy modification tracking unavailable while preserving draft dirty state: %j',
+    async (deferredFields) => {
+      const legacyData = structuredClone(data);
+      legacyData.manualAttributions.attributions[aiId].aiAttributes = {
+        deferredFields,
+        humanModified: true,
+      };
+      await renderApp({
+        data: legacyData,
+        actions: [
+          setSelectedAttributionId(aiId),
+          navigateToView(View.AiReview),
+        ],
+      });
+      await expectAttributionDetailsReady();
+      await expectAiReviewStateNotShown(text.aiReviewView.modified);
+      await expectAttributionSaveButtonIsEnabled(false);
+
+      await editAiReviewUrl('https://legacy-edited.example');
+      await expectAttributionSaveButtonIsEnabled(true);
+      await expectAiReviewStateNotShown(text.aiReviewView.modified);
+
+      await saveChangesInAttributionColumn();
+      await expectAttributionSaveButtonIsEnabled(false);
+      await expectAiReviewStateNotShown(text.aiReviewView.modified);
+      // Only the other, new-style attribution is counted as modified.
+      await expectAiReviewFilterCount('humanModified', 1);
+    },
+  );
+
   it.each([
     { reviewFlags: { reviewed: true }, action: 'undo' },
     { reviewFlags: {}, action: 'review' },
@@ -729,17 +763,7 @@ describe('AI Review view', () => {
     expect(
       pills.getByRole('button', { name: 'Needs human review 2' }),
     ).toBeVisible();
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: text.attributionForm.editField(
-          text.attributionColumn.upstreamAddress,
-        ),
-      }),
-    );
-    const input = within(screen.getByRole('dialog')).getByRole('combobox');
-    await userEvent.clear(input);
-    await userEvent.type(input, 'https://human-reviewed.example');
-    await userEvent.keyboard('{Escape}');
+    await editAiReviewUrl('https://human-reviewed.example');
     await saveChangesInAttributionColumn();
     expect(
       await pills.findByRole('button', { name: 'Modified 2' }),

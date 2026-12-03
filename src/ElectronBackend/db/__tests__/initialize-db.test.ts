@@ -62,6 +62,7 @@ describe('database initialization', () => {
               aiAttributes: {
                 humanModified: true,
                 arbitrary: { nested: [1, true] },
+                fields: {},
               },
             },
           },
@@ -101,7 +102,7 @@ describe('database initialization', () => {
         .where('attribution_uuid', '=', 'ai')
         .executeTakeFirstOrThrow(),
     ).resolves.toEqual({
-      additional_data: '{"arbitrary":{"nested":[1,true]}}',
+      additional_data: '{"arbitrary":{"nested":[1,true]},"fields":{}}',
     });
     await expect(
       getDb()

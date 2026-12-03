@@ -156,6 +156,7 @@ export type AiReviewSupportedField =
 export interface AiAttributionStatus {
   deferred: boolean;
   humanModified?: boolean;
+  isLegacy?: boolean;
 }
 
 export interface PersistedPackageInfo extends CommonPackageInfo {

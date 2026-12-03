@@ -68,6 +68,7 @@ export function ReviewFieldRow({
   const { state, modified } = getAiReviewState(
     { ...aiField, reviewed: isReviewed },
     currentValue,
+    formProps.packageInfo.aiStatus?.isLegacy,
   );
   const isEmpty =
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
