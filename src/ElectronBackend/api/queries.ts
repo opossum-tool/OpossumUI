@@ -10,8 +10,8 @@ import type {
   AttributionValueFilters,
 } from '../../shared/attribution-filters';
 import type {
-  AiFieldKey,
   AiReviewFields,
+  AiReviewSupportedField,
   ExternalAttributionSources,
   LicenseOption,
   PackageInfo,
@@ -287,7 +287,7 @@ export const queries = {
       .execute();
     const result: AiReviewFields = {};
     for (const row of rows) {
-      result[row.field_name as AiFieldKey] = {
+      result[row.field_name as AiReviewSupportedField] = {
         ...(row.value === null ? {} : { value: aiFieldValueFromRow(row) }),
         ...(row.reason === null ? {} : { reason: row.reason }),
         ...(row.details === null ? {} : { details: row.details }),

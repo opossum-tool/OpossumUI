@@ -3,7 +3,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 /* eslint-disable @typescript-eslint/no-magic-numbers */
-import { AI_FIELD_KEYS, type RawPackageInfo } from '../../shared/shared-types';
+import {
+  AI_REVIEW_SUPPORTED_FIELDS,
+  type RawPackageInfo,
+} from '../../shared/shared-types';
 import type { SyntheticFileProfile } from './profiles';
 import {
   getSyntheticFileName,
@@ -114,7 +117,7 @@ function addSyntheticAiMetadata(
   index: number,
   isHighFanout: boolean,
 ): void {
-  const fieldKeys = AI_FIELD_KEYS.filter(
+  const fieldKeys = AI_REVIEW_SUPPORTED_FIELDS.filter(
     (key) => typeof info[key] === 'string',
   );
   const fields: NonNullable<RawPackageInfo['aiAttributes']>['fields'] = {};

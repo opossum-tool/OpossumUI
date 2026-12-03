@@ -2,7 +2,10 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { AI_FIELD_KEYS, type AiAttributes } from '../../../shared/shared-types';
+import {
+  AI_REVIEW_SUPPORTED_FIELDS,
+  type AiAttributes,
+} from '../../../shared/shared-types';
 import { getDb } from '../../db/db';
 import { getSaveFileArgs } from '../getSaveFileArgs';
 import { mutations } from '../mutations';
@@ -63,7 +66,7 @@ describe('AI attribution fields', () => {
 
   it('stores all AI fields in queryable columns and round-trips optional and unknown properties', async () => {
     const fields = Object.fromEntries(
-      AI_FIELD_KEYS.map((key) => [
+      AI_REVIEW_SUPPORTED_FIELDS.map((key) => [
         key,
         { value: key === 'firstParty' ? false : `AI ${key}` },
       ]),
@@ -104,7 +107,7 @@ describe('AI attribution fields', () => {
       .selectFrom('attribution_ai_field')
       .selectAll()
       .execute();
-    expect(rows).toHaveLength(AI_FIELD_KEYS.length);
+    expect(rows).toHaveLength(AI_REVIEW_SUPPORTED_FIELDS.length);
     expect(rows).toContainEqual({
       attribution_uuid: 'source',
       field_name: 'copyright',
@@ -145,14 +148,24 @@ describe('AI attribution fields', () => {
     ).toEqual([]);
   });
 
-  it('preserves unknown-only fields with implicit empty baselines and no deferrals', async () => {
+  it('preserves unsupported fields as opaque metadata without tracking modifications or deferrals', async () => {
     const metadata: AiAttributes = {
-      fields: { futureField: { deferred: true, nested: [1, null] } },
+      fields: {
+        futureField: { deferred: true, nested: [1, null] },
+        packagePURLAppendix: { value: 'original appendix', deferred: true },
+        licenseText: { value: 'original license text', deferred: true },
+        comment: { value: 'original comment', deferred: true },
+      },
     };
     await initializeAiAttributionFixture({
       resourcePaths: ['/source'],
       attributions: {
-        source: attributionFixture('source', { aiAttributes: metadata }),
+        source: attributionFixture('source', {
+          packagePURLAppendix: 'changed appendix',
+          licenseText: 'changed license text',
+          comment: 'changed comment',
+          aiAttributes: metadata,
+        }),
       },
       resourceLinks: { '/source': ['source'] },
     });
@@ -160,7 +173,7 @@ describe('AI attribution fields', () => {
       .selectFrom('attribution_ai_field')
       .selectAll()
       .execute();
-    expect(rows).toHaveLength(AI_FIELD_KEYS.length);
+    expect(rows).toHaveLength(AI_REVIEW_SUPPORTED_FIELDS.length);
     expect(
       rows.every((row) => row.metadata_present === 0 && row.modified === 0),
     ).toBe(true);

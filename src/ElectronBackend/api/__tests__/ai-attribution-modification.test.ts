@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { sql } from 'kysely';
 
-import { AI_FIELD_KEYS } from '../../../shared/shared-types';
+import { AI_REVIEW_SUPPORTED_FIELDS } from '../../../shared/shared-types';
 import { getDb } from '../../db/db';
 import { getSaveFileArgs } from '../getSaveFileArgs';
 import { mutations } from '../mutations';
@@ -27,7 +27,7 @@ async function fieldRows(id = 'ai') {
 }
 
 describe('derived AI field modification', () => {
-  it.each(AI_FIELD_KEYS)(
+  it.each(AI_REVIEW_SUPPORTED_FIELDS)(
     'tracks additions and reversions of omitted %s metadata across copies and reloads',
     async (key) => {
       const empty = key === 'firstParty' ? false : '';
@@ -289,7 +289,7 @@ describe('derived AI field modification', () => {
     ).toBe(true);
   });
 
-  it.each(AI_FIELD_KEYS.filter((key) => key !== 'firstParty'))(
+  it.each(AI_REVIEW_SUPPORTED_FIELDS.filter((key) => key !== 'firstParty'))(
     'updates and reverts %s without changing AI evidence or deferral',
     async (key) => {
       const original = 'original';

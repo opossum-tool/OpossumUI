@@ -11,7 +11,7 @@ import type {
 } from '../../../ElectronBackend/types/types';
 import { isAiAttributionFieldModified } from '../../../shared/ai-review';
 import {
-  AI_FIELD_KEYS,
+  AI_REVIEW_SUPPORTED_FIELDS,
   type RawPackageInfo,
   type Resources,
 } from '../../../shared/shared-types';
@@ -92,7 +92,7 @@ function getPrimaryCardLabel(packageInfo: RawPackageInfo): string {
 }
 
 function isHumanModified(packageInfo: RawPackageInfo): boolean {
-  return AI_FIELD_KEYS.some((key) =>
+  return AI_REVIEW_SUPPORTED_FIELDS.some((key) =>
     isAiAttributionFieldModified(
       packageInfo,
       key,
@@ -216,7 +216,9 @@ describe('synthetic performance file generator', () => {
     expect(explainedFieldCount).toBeLessThan(fieldData.length);
     const nonDeferredAttributions = aiAttributions.filter(
       ({ aiAttributes }) =>
-        !AI_FIELD_KEYS.some((key) => aiAttributes?.fields?.[key]?.deferred),
+        !AI_REVIEW_SUPPORTED_FIELDS.some(
+          (key) => aiAttributes?.fields?.[key]?.deferred,
+        ),
     );
     expect(nonDeferredAttributions.length).toBeGreaterThan(
       aiAttributions.length * 0.75,
@@ -261,7 +263,9 @@ describe('synthetic performance file generator', () => {
       (packageInfo) => !isHumanModified(packageInfo),
     );
     const deferred = unmodified.filter(({ aiAttributes }) =>
-      AI_FIELD_KEYS.some((key) => aiAttributes?.fields?.[key]?.deferred),
+      AI_REVIEW_SUPPORTED_FIELDS.some(
+        (key) => aiAttributes?.fields?.[key]?.deferred,
+      ),
     );
     expect(deferred.length).toBeGreaterThan(aiAttributions.length * 0.1);
     expect(deferred.length).toBeLessThan(aiAttributions.length * 0.3);
@@ -270,7 +274,7 @@ describe('synthetic performance file generator', () => {
     );
 
     for (const packageInfo of aiAttributions) {
-      const fieldsWithoutOriginals = AI_FIELD_KEYS.filter(
+      const fieldsWithoutOriginals = AI_REVIEW_SUPPORTED_FIELDS.filter(
         (key) => packageInfo.aiAttributes?.fields?.[key]?.value === undefined,
       );
       for (const key of fieldsWithoutOriginals) {

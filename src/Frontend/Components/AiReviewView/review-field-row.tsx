@@ -16,7 +16,10 @@ import MuiTypography from '@mui/material/Typography';
 import { useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 
-import type { AiReviewField } from '../../../shared/shared-types';
+import type {
+  AiReviewField,
+  AiReviewSupportedField,
+} from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import { AttributionTypeField } from '../AttributionForm/attribution-type-field';
@@ -24,10 +27,9 @@ import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-bod
 import { getAiReviewState } from './ai-review-state';
 import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
-import type { ReviewFieldAttribute } from './review-field-input';
 
 export interface ReviewField {
-  key: Exclude<ReviewFieldAttribute, 'comment'> | 'firstParty';
+  key: AiReviewSupportedField;
   label: string;
 }
 

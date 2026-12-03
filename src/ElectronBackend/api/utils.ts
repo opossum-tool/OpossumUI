@@ -23,7 +23,7 @@ import {
   THIRD_PARTY_KEYS,
 } from '../../shared/attribution-comparison';
 import {
-  AI_FIELD_KEYS,
+  AI_REVIEW_SUPPORTED_FIELDS,
   type Attributions,
   type PackageInfo,
 } from '../../shared/shared-types';
@@ -900,7 +900,7 @@ export async function matchAttribution(
     : undefined;
   const sourceFields = structuredClone(aiFields?.get(packageInfo.id));
   if (packageInfo.aiFieldReviews !== undefined) {
-    for (const key of AI_FIELD_KEYS) {
+    for (const key of AI_REVIEW_SUPPORTED_FIELDS) {
       const field = sourceFields?.[key];
       if (field?.deferred) {
         const reviewed = packageInfo.aiFieldReviews[key];

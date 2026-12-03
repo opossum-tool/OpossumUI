@@ -11,6 +11,7 @@ import type {
   CommandParams,
   CommandReturn,
 } from '../ElectronBackend/api/commands';
+import type { AttributionContent } from './attribution-comparison';
 import type {
   AttributionFilterKey,
   AttributionValueFilters,
@@ -62,19 +63,6 @@ export interface Source {
 export type Relation = 'resource' | 'children' | 'parents' | 'unrelated';
 type AttributionResourceAccess = 'readonly' | 'writable' | 'mixed';
 
-export const AI_FIELD_KEYS = [
-  'packageName',
-  'packageNamespace',
-  'packageType',
-  'packageVersion',
-  'url',
-  'licenseName',
-  'copyright',
-  'firstParty',
-] as const;
-
-export type AiFieldKey = (typeof AI_FIELD_KEYS)[number];
-
 export type AiFieldValue = string | boolean;
 
 export interface AiReviewField {
@@ -85,14 +73,17 @@ export interface AiReviewField {
   reviewed?: boolean;
 }
 
-export type AiReviewFields = Partial<Record<AiFieldKey, AiReviewField>>;
+export type AiReviewFields = Partial<
+  Record<AiReviewSupportedField, AiReviewField>
+>;
 
 interface AiField extends AiReviewField {
   [key: string]: unknown;
 }
 
 export interface AiAttributes {
-  fields?: Partial<Record<AiFieldKey, AiField>> & Record<string, unknown>;
+  fields?: Partial<Record<keyof AttributionContent, AiField>> &
+    Record<string, unknown>;
   humanModified?: boolean;
   deferredFields?: Record<string, unknown>;
   [key: string]: unknown;
@@ -106,7 +97,7 @@ type Never<T, K extends keyof T> = Expand<
 
 export interface EphemeralPackageInfoProps {
   /** Complete editable review state when present; missing entries omit the flag. */
-  aiFieldReviews?: Partial<Record<AiFieldKey, boolean>>;
+  aiFieldReviews?: Partial<Record<AiReviewSupportedField, boolean>>;
   count?: number;
   writableLinkedResourceCount?: number;
   id: string;
@@ -147,6 +138,20 @@ export interface CommonPackageInfo extends EphemeralPackageInfoProps {
   url?: string;
   wasPreferred?: boolean;
 }
+
+export const AI_REVIEW_SUPPORTED_FIELDS = [
+  'packageName',
+  'packageNamespace',
+  'packageType',
+  'packageVersion',
+  'url',
+  'licenseName',
+  'copyright',
+  'firstParty',
+] as const satisfies ReadonlyArray<keyof CommonPackageInfo>;
+
+export type AiReviewSupportedField =
+  (typeof AI_REVIEW_SUPPORTED_FIELDS)[number];
 
 export interface AiAttributionStatus {
   deferred: boolean;
