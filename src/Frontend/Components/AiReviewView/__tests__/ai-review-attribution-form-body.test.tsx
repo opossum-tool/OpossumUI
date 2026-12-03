@@ -96,6 +96,86 @@ async function renderBody(
 }
 
 describe('AI review form rendering', () => {
+  it.each<{
+    field: AiReviewField;
+    currentValue: string;
+    label: string;
+    tooltip: string;
+    iconLabel: string;
+  }>([
+    {
+      field: { value: 'AI value' },
+      currentValue: 'AI value',
+      label: text.aiReviewView.aiGenerated,
+      tooltip: text.aiReviewView.stateTooltips.aiGenerated,
+      iconLabel: 'AI generated icon',
+    },
+    {
+      field: { value: 'AI value' },
+      currentValue: 'Human value',
+      label: text.aiReviewView.modified,
+      tooltip: text.aiReviewView.stateTooltips.modified,
+      iconLabel: 'Human-modified AI icon',
+    },
+    {
+      field: { value: 'AI value', deferred: true },
+      currentValue: 'AI value',
+      label: text.auditingOptions.deferred,
+      tooltip: text.aiReviewView.stateTooltips.deferred,
+      iconLabel: 'AI generated icon',
+    },
+    {
+      field: { value: 'AI value', deferred: true },
+      currentValue: 'Human value',
+      label: text.auditingOptions.deferred,
+      tooltip: text.aiReviewView.stateTooltips.deferredModified,
+      iconLabel: 'Human-modified AI icon',
+    },
+    {
+      field: { value: 'AI value', deferred: true, reviewed: true },
+      currentValue: 'AI value',
+      label: text.aiReviewView.reviewed,
+      tooltip: text.aiReviewView.stateTooltips.reviewed,
+      iconLabel: 'AI generated icon',
+    },
+    {
+      field: { value: 'AI value', deferred: true, reviewed: true },
+      currentValue: 'Human value',
+      label: text.aiReviewView.reviewed,
+      tooltip: text.aiReviewView.stateTooltips.reviewedModified,
+      iconLabel: 'Human-modified AI icon',
+    },
+  ])(
+    'shows $label with the correct icon and tooltip for "$currentValue" and $field',
+    async ({ field, currentValue, label, tooltip, iconLabel }) => {
+      const packageInfo = faker.opossum.packageInfo({
+        packageName: currentValue,
+      });
+      await renderBody(packageInfo, {
+        data: getParsedInputFileEnrichedWithTestData({
+          manualAttributions: {
+            [packageInfo.id]: {
+              ...packageInfo,
+              aiAttributes: { fields: { packageName: { ...field } } },
+            },
+          },
+        }),
+      });
+      const row = screen.getAllByRole('row').find((row) =>
+        within(row).queryByRole('button', {
+          name: text.aiReviewView.expandField(
+            text.attributionColumn.packageName,
+          ),
+        }),
+      );
+      const chipLabel = within(row!).getByText(label);
+      expect(chipLabel).toBeVisible();
+      expect(within(row!).getByLabelText(iconLabel)).toBeVisible();
+      await userEvent.hover(chipLabel);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(tooltip);
+    },
+  );
+
   it.each([true, false])(
     'shows per-field review states and updates them when changing attributions, editable=%s',
     async (editable) => {
