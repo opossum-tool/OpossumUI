@@ -283,11 +283,29 @@ export const queries = {
     const result = await selectAttributionsWithAiStatus(getDb())
       .where('attribution.uuid', '=', props.attributionUuid)
       .executeTakeFirstOrThrow();
+    const reviews =
+      result.ai_attribution_uuid === null
+        ? undefined
+        : await getDb()
+            .selectFrom('attribution_ai_field')
+            .select(['field_name', 'reviewed'])
+            .where('attribution_uuid', '=', props.attributionUuid)
+            .where('metadata_present', '=', 1)
+            .where('reviewed', 'is not', null)
+            .execute();
 
     return {
       result: {
         packageInfo: {
           ...packageInfoWithAiStatusFromRow(result),
+          ...(reviews && {
+            aiFieldReviews: Object.fromEntries(
+              reviews.map(({ field_name, reviewed }) => [
+                field_name,
+                Boolean(reviewed),
+              ]),
+            ),
+          }),
           resourceAccess:
             result.resource_access === AttributionResourceAccess.Mixed
               ? 'mixed'

@@ -124,6 +124,8 @@ export const comments: Record<string, Record<string, string>> = {
       'Whether field metadata was explicitly provided; synthesized empty baselines are omitted on export',
     reason: 'Plain-text explanation, including the deferral reason',
     details: 'Markdown details',
+    reviewed:
+      'Human review of an AI deferral; the original deferred flag is preserved',
     additional_data: 'Unknown field properties preserved as JSON',
   },
   resource: {
@@ -921,6 +923,9 @@ async function initializeAttributionAiTable(
     .addColumn('deferred', 'integer', (col) =>
       col.check(sql`deferred IN (0, 1)`),
     )
+    .addColumn('reviewed', 'integer', (col) =>
+      col.check(sql`reviewed IN (0, 1)`),
+    )
     .addColumn('additional_data', 'text', (col) =>
       col.notNull().check(jsonConstraint(sql.ref('additional_data'), 'object')),
     )
@@ -981,8 +986,14 @@ async function initializeAttributionAiTable(
       }
       for (const fieldName of AI_FIELD_KEYS) {
         const field = fields?.[fieldName];
-        const { value, reason, details, deferred, ...additionalData } =
-          field ?? {};
+        const {
+          value,
+          reason,
+          details,
+          deferred,
+          reviewed,
+          ...additionalData
+        } = field ?? {};
         insertField({
           attribution_uuid: uuid,
           field_name: fieldName,
@@ -993,6 +1004,7 @@ async function initializeAttributionAiTable(
           reason: reason ?? null,
           details: details ?? null,
           deferred: deferred === undefined ? null : Number(deferred),
+          reviewed: reviewed === undefined ? null : Number(reviewed),
           additional_data: JSON.stringify(additionalData),
         });
       }

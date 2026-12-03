@@ -109,4 +109,10 @@ export const aiReviewBodyClasses = {
     overflowWrap: 'anywhere',
     whiteSpace: 'pre-wrap',
   },
+  valueRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: 2,
+  },
 } satisfies Record<string, SxProps<Theme>>;

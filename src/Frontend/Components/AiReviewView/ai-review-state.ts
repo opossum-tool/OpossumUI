@@ -5,7 +5,8 @@
 import { isAiFieldModified } from '../../../shared/ai-review';
 import type { AiFieldValue, AiReviewField } from '../../../shared/shared-types';
 
-export type AiReviewState = 'aiGenerated' | 'modified' | 'deferred';
+export type AiReviewState =
+  'aiGenerated' | 'modified' | 'deferred' | 'reviewed';
 
 export function getAiReviewState(
   field?: AiReviewField,
@@ -13,10 +14,12 @@ export function getAiReviewState(
   isLegacy = false,
 ): { state: AiReviewState; modified: boolean } {
   const modified = !isLegacy && isAiFieldModified(currentValue, field?.value);
-  const state = field?.deferred
-    ? 'deferred'
-    : modified
-      ? 'modified'
-      : 'aiGenerated';
+  const state = field?.reviewed
+    ? 'reviewed'
+    : field?.deferred
+      ? 'deferred'
+      : modified
+        ? 'modified'
+        : 'aiGenerated';
   return { state, modified };
 }

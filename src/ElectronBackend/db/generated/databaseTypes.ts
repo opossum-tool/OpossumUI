@@ -122,6 +122,10 @@ export interface AttributionAiField {
    * Plain-text explanation, including the deferral reason
    */
   reason: string | null;
+  /**
+   * Human review of an AI deferral; the original deferred flag is preserved
+   */
+  reviewed: number | null;
 }
 
 export interface Classification {

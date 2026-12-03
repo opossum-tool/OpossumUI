@@ -79,9 +79,12 @@ export function isEqualToManualAttribution(
   a: CommonPackageInfo,
   b: CommonPackageInfo,
 ): boolean {
-  return isEqual(
-    filterManualComparableAttributes(a),
-    filterManualComparableAttributes(b),
+  return (
+    isEqual(a.aiFieldReviews ?? {}, b.aiFieldReviews ?? {}) &&
+    isEqual(
+      filterManualComparableAttributes(a),
+      filterManualComparableAttributes(b),
+    )
   );
 }
 

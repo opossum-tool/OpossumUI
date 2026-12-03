@@ -9,7 +9,16 @@
       "properties": {
         "reason": { "type": "string" },
         "details": { "type": "string" },
-        "deferred": { "type": "boolean" }
+        "deferred": { "type": "boolean" },
+        "reviewed": { "type": "boolean" }
+      },
+      "if": {
+        "required": ["reviewed"],
+        "properties": { "reviewed": { "const": true } }
+      },
+      "then": {
+        "required": ["deferred"],
+        "properties": { "deferred": { "const": true } }
       },
       "additionalProperties": true
     },

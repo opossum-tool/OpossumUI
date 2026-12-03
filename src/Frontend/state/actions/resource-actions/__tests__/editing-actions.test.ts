@@ -88,4 +88,25 @@ describe('acceptSavedPackageInfoEditing', () => {
       expect(getIsPackageInfoDirty(store.getState())).toBe(true);
     },
   );
+
+  it('accepts saved field review state as part of the draft', () => {
+    const { store, attribution, submittedPackageInfo, resourceId } =
+      createDirtyStore();
+    const reviewedPackageInfo = {
+      ...submittedPackageInfo,
+      aiFieldReviews: { packageName: true },
+    };
+    store.dispatch(setTemporaryDisplayPackageInfo(reviewedPackageInfo));
+    store.dispatch(
+      acceptSavedPackageInfoEditing({
+        attributionId: attribution.id,
+        resourceId,
+        submittedPackageInfo: reviewedPackageInfo,
+      }),
+    );
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    expect(getTemporaryDisplayPackageInfo(store.getState())).toEqual(
+      reviewedPackageInfo,
+    );
+  });
 });

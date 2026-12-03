@@ -22,11 +22,15 @@ import {
   hasSameAttributionContent,
   THIRD_PARTY_KEYS,
 } from '../../shared/attribution-comparison';
-import type { Attributions, PackageInfo } from '../../shared/shared-types';
+import {
+  AI_FIELD_KEYS,
+  type Attributions,
+  type PackageInfo,
+} from '../../shared/shared-types';
 import {
   getAiFieldsByAttribution,
   initializeAttributionAiFromSource,
-  updateAttributionAiModified,
+  updateAttributionAiReview,
 } from '../db/attribution-ai';
 import {
   ATTRIBUTION_CONTENT_COLUMNS,
@@ -894,6 +898,20 @@ export async function matchAttribution(
         ...matchingAttributions.map(({ uuid }) => uuid),
       ])
     : undefined;
+  const sourceFields = structuredClone(aiFields?.get(packageInfo.id));
+  if (packageInfo.aiFieldReviews !== undefined) {
+    for (const key of AI_FIELD_KEYS) {
+      const field = sourceFields?.[key];
+      if (field?.deferred) {
+        const reviewed = packageInfo.aiFieldReviews[key];
+        if (reviewed === undefined) {
+          delete field.reviewed;
+        } else {
+          field.reviewed = reviewed;
+        }
+      }
+    }
+  }
   for (const matchingAttribution of matchingAttributions) {
     const candidateIsAi = matchingAttribution.ai_additional_data !== null;
     if (sourceIsAi !== candidateIsAi) {
@@ -904,7 +922,7 @@ export async function matchAttribution(
     }
     if (
       !isDeepStrictEqual(
-        aiFields?.get(packageInfo.id),
+        sourceFields,
         aiFields?.get(matchingAttribution.uuid),
       ) ||
       !isDeepStrictEqual(
@@ -956,6 +974,7 @@ async function matchOrCreateAttribution(
     })
     .execute();
   await initializeAttributionAiFromSource(trx, packageInfo.id, newUuid);
+  await updateAttributionAiReview(trx, newUuid, packageInfo);
   return newUuid;
 }
 
@@ -1022,7 +1041,7 @@ export async function updateAttribution(
     .execute();
 
   if (existingAttribution.has_ai_metadata) {
-    await updateAttributionAiModified(trx, attributionUuid, packageInfo);
+    await updateAttributionAiReview(trx, attributionUuid, packageInfo);
   }
 }
 

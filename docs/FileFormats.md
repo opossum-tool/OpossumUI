@@ -66,6 +66,7 @@ Entries in `manualAttributions` can contain an optional `aiAttributes` object wi
   - `reason`: an optional plain-text explanation, including the reason for a deferral.
   - `details`: optional Markdown evidence and explanations.
   - `deferred`: an optional boolean indicating that the field requires human review.
+  - `reviewed`: an optional boolean recording human review of a deferred field.
 - `humanModified`: a derived boolean written on export for compatibility. Its imported value is ignored.
 - `deferredFields`: a legacy object containing metadata about fields requiring human review. Its presence, even as an empty object, still marks the attribution as deferred.
 

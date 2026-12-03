@@ -34,6 +34,7 @@ import {
   ATTRIBUTIONS_PANEL,
   clearPanelSearch,
   clearTreeSearch,
+  clickAttributionColumnButton,
   clickPackageCard,
   clickTopBarViewButton,
   editAiReviewComment,
@@ -218,6 +219,112 @@ async function expectAuditSelectionComplete(store: {
 }
 
 describe('AI Review view', () => {
+  it('reviews expanded fields through the draft workflow without changing AI values or evidence', async () => {
+    const reviewData = structuredClone(data);
+    const fields = {
+      packageName: {
+        value: aiPackage.packageName,
+        deferred: true,
+        reason: 'Check upstream',
+        details: 'Supporting **evidence**.',
+      },
+      packageVersion: { value: aiPackage.packageVersion, deferred: true },
+    };
+    reviewData.manualAttributions.attributions[aiId].aiAttributes = { fields };
+    const { store } = await renderApp({
+      data: reviewData,
+      actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
+    });
+    await expectAttributionDetailsReady();
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
+      }),
+    );
+    const review = () =>
+      userEvent.click(
+        screen.getByRole('button', { name: text.aiReviewView.markReviewed }),
+      );
+    await review();
+    expect(getIsPackageInfoDirty(store.getState())).toBe(true);
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({ packageName: true });
+    expect(screen.getByText(text.aiReviewView.reviewed)).toBeVisible();
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result.packageName?.deferred,
+    ).toBe(true);
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.undoReview }),
+    );
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({});
+    expect(
+      screen.queryByText(text.aiReviewView.reviewed),
+    ).not.toBeInTheDocument();
+    await review();
+    await clickAttributionColumnButton('revert');
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    await review();
+    await saveChangesInAttributionColumn();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', {
+          name: text.aiReviewView.undoReview,
+        }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result,
+    ).toEqual({
+      ...fields,
+      packageName: { ...fields.packageName, reviewed: true },
+    });
+    expect(screen.getByText(text.aiReviewView.reviewed)).toBeVisible();
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({ packageName: true });
+    expect(getTemporaryDisplayPackageInfo(store.getState()).packageName).toBe(
+      aiPackage.packageName,
+    );
+    expect(screen.getByText('evidence', { selector: 'strong' })).toBeVisible();
+    // Reviewing the last field updates the attribution-level status and counts.
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(
+          text.attributionColumn.packageVersion,
+        ),
+      }),
+    );
+    await review();
+    await saveChangesInAttributionColumn();
+    expect(screen.getAllByText(text.aiReviewView.reviewed)).toHaveLength(2);
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result,
+    ).toEqual({
+      packageName: { ...fields.packageName, reviewed: true },
+      packageVersion: { ...fields.packageVersion, reviewed: true },
+    });
+    expect(
+      (await executeCommand('getAttributionData', { attributionUuid: aiId }))
+        .result.packageInfo.aiStatus?.deferred,
+    ).toBe(false);
+    const pills = within(
+      screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
+    );
+    expect(
+      await pills.findByRole('button', { name: 'Deferred 1' }),
+    ).toBeVisible();
+    expect(
+      pills.getByRole('button', { name: 'Fully resolved 1' }),
+    ).toBeVisible();
+  });
+
   it('hides details when review metadata fails instead of showing incorrect field states', async () => {
     await renderApp({
       data,
