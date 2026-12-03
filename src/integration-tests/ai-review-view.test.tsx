@@ -321,6 +321,40 @@ describe('AI Review view', () => {
     ).toBeVisible();
   });
 
+  it('returns to a clean draft after reviewing and undoing a legacy reviewed=false field', async () => {
+    const reviewData = structuredClone(data);
+    reviewData.manualAttributions.attributions[aiId].aiAttributes = {
+      fields: {
+        packageName: {
+          value: aiPackage.packageName,
+          deferred: true,
+          reviewed: false,
+        },
+      },
+    };
+    const { store } = await renderApp({
+      data: reviewData,
+      actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
+    });
+    await expectAttributionDetailsReady();
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.markReviewed }),
+    );
+    expect(getIsPackageInfoDirty(store.getState())).toBe(true);
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.undoReview }),
+    );
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({});
+  });
+
   it('undoes a saved review through the draft workflow and saves the restored deferral', async () => {
     const reviewData = structuredClone(data);
     const field = {
@@ -361,7 +395,12 @@ describe('AI Review view', () => {
     expect(
       (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
         .result.packageName,
-    ).toEqual({ ...field, reviewed: false });
+    ).toEqual({
+      value: field.value,
+      deferred: field.deferred,
+      reason: field.reason,
+      details: field.details,
+    });
     expect(
       (await executeCommand('getAttributionData', { attributionUuid: aiId }))
         .result.packageInfo.aiStatus?.deferred,

@@ -125,7 +125,7 @@ export interface AttributionAiField {
   /**
    * Human review of an AI deferral; the original deferred flag is preserved
    */
-  reviewed: number | null;
+  reviewed: Generated<number>;
 }
 
 export interface Classification {

@@ -102,8 +102,8 @@ type Never<T, K extends keyof T> = Expand<
 >;
 
 export interface EphemeralPackageInfoProps {
-  /** Complete editable review state when present; missing entries omit the flag. */
-  aiFieldReviews?: Partial<Record<AiReviewSupportedField, boolean>>;
+  /** Reviewed fields; when supplied, replaces the existing review flags. */
+  aiFieldReviews?: Partial<Record<AiReviewSupportedField, true>>;
   count?: number;
   writableLinkedResourceCount?: number;
   id: string;

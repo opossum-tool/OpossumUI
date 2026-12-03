@@ -903,11 +903,10 @@ export async function matchAttribution(
     for (const key of AI_REVIEW_SUPPORTED_FIELDS) {
       const field = sourceFields?.[key];
       if (field?.deferred) {
-        const reviewed = packageInfo.aiFieldReviews[key];
-        if (reviewed === undefined) {
-          delete field.reviewed;
+        if (packageInfo.aiFieldReviews[key]) {
+          field.reviewed = true;
         } else {
-          field.reviewed = reviewed;
+          delete field.reviewed;
         }
       }
     }

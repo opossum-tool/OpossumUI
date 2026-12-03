@@ -144,11 +144,10 @@ describe('AI attribution fields', () => {
         licenseName: {
           value: 'MIT',
           deferred: false,
-          reviewed: false,
           reason: '',
         },
         url: { details: 'Only a note' },
-        futureField: { value: 'kept', extra: [1, true] },
+        futureField: { value: 'kept', reviewed: false, extra: [1, true] },
         futureScalar: 'also kept',
       },
       model: 'preserved',
@@ -219,6 +218,41 @@ describe('AI attribution fields', () => {
     expect(
       await getDb().selectFrom('attribution_ai_field').selectAll().execute(),
     ).toEqual([]);
+  });
+
+  it('normalizes legacy reviewed=false to an absent flag without changing AI evidence', async () => {
+    const field = {
+      value: 'original',
+      deferred: true,
+      reason: 'Check upstream',
+      details: '**Evidence**',
+    };
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source'],
+      attributions: {
+        source: attributionFixture('source', {
+          packageName: 'original',
+          aiAttributes: {
+            fields: { packageName: { ...field, reviewed: false } },
+          },
+        }),
+      },
+      resourceLinks: { '/source': ['source'] },
+    });
+
+    expect(
+      (await queries.getAiReviewFields({ attributionUuid: 'source' })).result
+        .packageName,
+    ).toEqual(field);
+    const { result: details } = await queries.getAttributionData({
+      attributionUuid: 'source',
+    });
+    expect(details.packageInfo.aiFieldReviews).toEqual({});
+    expect(details.packageInfo.aiStatus?.deferred).toBe(true);
+    const { result: saved } = await getSaveFileArgs();
+    expect(saved.manualAttributions.source.aiAttributes?.fields).toEqual({
+      packageName: field,
+    });
   });
 
   it('preserves unsupported fields as opaque metadata without tracking modifications or deferrals', async () => {

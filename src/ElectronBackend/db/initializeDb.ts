@@ -924,7 +924,10 @@ async function initializeAttributionAiTable(
       col.check(sql`deferred IN (0, 1)`),
     )
     .addColumn('reviewed', 'integer', (col) =>
-      col.check(sql`reviewed IN (0, 1)`),
+      col
+        .notNull()
+        .defaultTo(0)
+        .check(sql`reviewed IN (0, 1)`),
     )
     .addColumn('additional_data', 'text', (col) =>
       col.notNull().check(jsonConstraint(sql.ref('additional_data'), 'object')),
@@ -1004,7 +1007,7 @@ async function initializeAttributionAiTable(
           reason: reason ?? null,
           details: details ?? null,
           deferred: deferred === undefined ? null : Number(deferred),
-          reviewed: reviewed === undefined ? null : Number(reviewed),
+          reviewed: reviewed ? 1 : 0,
           additional_data: JSON.stringify(additionalData),
         });
       }

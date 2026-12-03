@@ -288,10 +288,10 @@ export const queries = {
         ? undefined
         : await getDb()
             .selectFrom('attribution_ai_field')
-            .select(['field_name', 'reviewed'])
+            .select('field_name')
             .where('attribution_uuid', '=', props.attributionUuid)
             .where('metadata_present', '=', 1)
-            .where('reviewed', 'is not', null)
+            .where('reviewed', '=', 1)
             .execute();
 
     return {
@@ -300,10 +300,7 @@ export const queries = {
           ...packageInfoWithAiStatusFromRow(result),
           ...(reviews && {
             aiFieldReviews: Object.fromEntries(
-              reviews.map(({ field_name, reviewed }) => [
-                field_name,
-                Boolean(reviewed),
-              ]),
+              reviews.map(({ field_name }) => [field_name, true]),
             ),
           }),
           resourceAccess:
