@@ -34,14 +34,22 @@ import {
   ATTRIBUTIONS_PANEL,
   clearPanelSearch,
   clearTreeSearch,
+  clickAiReviewAction,
   clickAttributionColumnButton,
   clickPackageCard,
+  clickPopupButton,
   clickTopBarViewButton,
+  CONFIRMATION_DIALOG_LABEL,
   editAiReviewComment,
+  expandAiReviewField,
+  expectAiReviewActionShown,
   expectAttributionDetailsLoading,
   expectAttributionDetailsReady,
+  expectAttributionSaveButtonIsEnabled,
   expectAttributionFormMatchesPackageInfo as expectAuditFormMatchesPackageInfo,
   expectPackageCards,
+  expectPopupHidden,
+  expectPopupShown,
   expectResourceItemsNotShown,
   expectResourceItemsShown,
   expectTextVisible,
@@ -219,6 +227,59 @@ async function expectAuditSelectionComplete(store: {
 }
 
 describe('AI Review view', () => {
+  it.each([
+    { reviewFlags: { reviewed: true }, action: 'undo' },
+    { reviewFlags: {}, action: 'review' },
+  ] as const)(
+    'preserves review state and a clean draft when cancelling the $action action on a preferred attribution',
+    async ({ reviewFlags, action }) => {
+      const reviewData = structuredClone(data);
+      const attribution = reviewData.manualAttributions.attributions[aiId];
+      const originalId = faker.string.uuid();
+      reviewData.externalAttributions.attributions[originalId] = {
+        ...attribution,
+        id: originalId,
+        preferred: true,
+      };
+      attribution.originalAttributionId = originalId;
+      attribution.originalAttributionWasPreferred = true;
+      const field = {
+        value: attribution.packageName,
+        deferred: true,
+        ...reviewFlags,
+      };
+      attribution.aiAttributes = { fields: { packageName: field } };
+      const { store } = await renderApp({
+        data: reviewData,
+        actions: [
+          setSelectedAttributionId(aiId),
+          navigateToView(View.AiReview),
+        ],
+      });
+      await expectAttributionDetailsReady();
+      await expandAiReviewField(text.attributionColumn.packageName);
+      const initialDraft = getTemporaryDisplayPackageInfo(store.getState());
+      await expectAttributionSaveButtonIsEnabled(false);
+      await clickAiReviewAction(action);
+      await expectPopupShown(CONFIRMATION_DIALOG_LABEL);
+      expect(getTemporaryDisplayPackageInfo(store.getState())).toEqual(
+        initialDraft,
+      );
+      await clickPopupButton(CONFIRMATION_DIALOG_LABEL, text.buttons.cancel);
+      await expectPopupHidden(CONFIRMATION_DIALOG_LABEL);
+
+      expect(getTemporaryDisplayPackageInfo(store.getState())).toEqual(
+        initialDraft,
+      );
+      await expectAttributionSaveButtonIsEnabled(false);
+      await expectAiReviewActionShown(action);
+      expect(
+        (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+          .result.packageName,
+      ).toEqual(field);
+    },
+  );
+
   it('reviews expanded fields through the draft workflow without changing AI values or evidence', async () => {
     const reviewData = structuredClone(data);
     const fields = {
@@ -236,16 +297,8 @@ describe('AI Review view', () => {
       actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
     });
     await expectAttributionDetailsReady();
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
-      }),
-    );
-    const review = () =>
-      userEvent.click(
-        screen.getByRole('button', { name: text.aiReviewView.markReviewed }),
-      );
-    await review();
+    await expandAiReviewField(text.attributionColumn.packageName);
+    await clickAiReviewAction('review');
     expect(getIsPackageInfoDirty(store.getState())).toBe(true);
     expect(
       getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
@@ -255,9 +308,7 @@ describe('AI Review view', () => {
       (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
         .result.packageName?.deferred,
     ).toBe(true);
-    await userEvent.click(
-      screen.getByRole('button', { name: text.aiReviewView.undoReview }),
-    );
+    await clickAiReviewAction('undo');
     expect(getIsPackageInfoDirty(store.getState())).toBe(false);
     expect(
       getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
@@ -265,14 +316,12 @@ describe('AI Review view', () => {
     expect(
       screen.queryByText(text.aiReviewView.reviewed),
     ).not.toBeInTheDocument();
-    await review();
+    await clickAiReviewAction('review');
     await clickAttributionColumnButton('revert');
     expect(getIsPackageInfoDirty(store.getState())).toBe(false);
-    await review();
+    await clickAiReviewAction('review');
     await saveChangesInAttributionColumn();
-    expect(
-      screen.getByRole('button', { name: text.aiReviewView.undoReview }),
-    ).toBeVisible();
+    await expectAiReviewActionShown('undo');
     expect(
       (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
         .result,
@@ -289,14 +338,8 @@ describe('AI Review view', () => {
     );
     expect(screen.getByText('evidence', { selector: 'strong' })).toBeVisible();
     // Reviewing the last field updates the attribution-level status and counts.
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: text.aiReviewView.expandField(
-          text.attributionColumn.packageVersion,
-        ),
-      }),
-    );
-    await review();
+    await expandAiReviewField(text.attributionColumn.packageVersion);
+    await clickAiReviewAction('review');
     await saveChangesInAttributionColumn();
     expect(screen.getAllByText(text.aiReviewView.reviewed)).toHaveLength(2);
     expect(
@@ -337,18 +380,10 @@ describe('AI Review view', () => {
       actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
     });
     await expectAttributionDetailsReady();
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
-      }),
-    );
-    await userEvent.click(
-      screen.getByRole('button', { name: text.aiReviewView.markReviewed }),
-    );
+    await expandAiReviewField(text.attributionColumn.packageName);
+    await clickAiReviewAction('review');
     expect(getIsPackageInfoDirty(store.getState())).toBe(true);
-    await userEvent.click(
-      screen.getByRole('button', { name: text.aiReviewView.undoReview }),
-    );
+    await clickAiReviewAction('undo');
     expect(getIsPackageInfoDirty(store.getState())).toBe(false);
     expect(
       getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
@@ -372,18 +407,10 @@ describe('AI Review view', () => {
       actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
     });
     await expectAttributionDetailsReady();
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
-      }),
-    );
-    await userEvent.click(
-      screen.getByRole('button', { name: text.aiReviewView.undoReview }),
-    );
+    await expandAiReviewField(text.attributionColumn.packageName);
+    await clickAiReviewAction('undo');
     expect(getIsPackageInfoDirty(store.getState())).toBe(true);
-    expect(
-      screen.getByRole('button', { name: text.aiReviewView.markReviewed }),
-    ).toBeVisible();
+    await expectAiReviewActionShown('review');
     expect(
       (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
         .result.packageName,

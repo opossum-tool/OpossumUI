@@ -6,6 +6,42 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { text } from '../../shared/text';
+import { SETTLED_TIMEOUT } from './common';
+
+const REVIEW_ACTION_LABELS = {
+  review: text.aiReviewView.markReviewed,
+  undo: text.aiReviewView.undoReview,
+};
+
+export async function expandAiReviewField(label: string): Promise<void> {
+  await userEvent.click(
+    within(screen.getByLabelText('attribution column')).getByRole('button', {
+      name: text.aiReviewView.expandField(label),
+    }),
+  );
+}
+
+export async function clickAiReviewAction(
+  action: keyof typeof REVIEW_ACTION_LABELS,
+): Promise<void> {
+  await userEvent.click(
+    within(screen.getByLabelText('attribution column')).getByRole('button', {
+      name: REVIEW_ACTION_LABELS[action],
+    }),
+  );
+}
+
+export async function expectAiReviewActionShown(
+  action: keyof typeof REVIEW_ACTION_LABELS,
+): Promise<void> {
+  await waitFor(() => {
+    expect(
+      within(screen.getByLabelText('attribution column')).getByRole('button', {
+        name: REVIEW_ACTION_LABELS[action],
+      }),
+    ).toBeVisible();
+  }, SETTLED_TIMEOUT);
+}
 
 export async function editAiReviewComment(comment: string): Promise<void> {
   await userEvent.click(
