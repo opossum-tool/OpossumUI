@@ -239,6 +239,8 @@ export const text = {
   },
   processPopup: {
     title: 'Processing…',
+    finishedTitle: 'Processing finished',
+    close: 'Close',
   },
   projectStatisticsPopup: {
     title: 'Project Statistics',

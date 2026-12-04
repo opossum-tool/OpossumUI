@@ -9,7 +9,7 @@ import { v4 as uuid4 } from 'uuid';
 
 import type {
   PersistedAttributions,
-  ProgressCallback,
+  ProgressReporter,
   ResourcesToAttributions,
 } from '../../shared/shared-types';
 import { saveFile } from '../api/saveFile';
@@ -68,8 +68,9 @@ function isParsingError(parsingResult: unknown): parsingResult is ParsingError {
 
 export async function loadFile(
   filePath: string,
-  reportProgress: ProgressCallback = () => {},
+  onProgress?: ProgressReporter,
 ): Promise<LoadFileResult> {
+  const reportProgress = (message: string): void => onProgress?.info(message);
   if (!fs.existsSync(filePath)) {
     return {
       ok: false,
@@ -102,7 +103,7 @@ export async function loadFile(
   const configuration = refineConfiguration(
     parsedInputData.config,
     externalAttributions,
-    { warn: (msg: string) => reportProgress(msg, 'warn') },
+    { info: reportProgress },
   );
 
   // When no output exists yet we build it in memory only. The file itself is
@@ -180,7 +181,7 @@ export async function loadFile(
 
 function mergeExternalAttributions(
   parsedInputData: ParsedOpossumInputFile,
-  reportProgress: ProgressCallback,
+  reportProgress: (message: string) => void,
 ): {
   externalAttributions: PersistedAttributions;
   resourcesToExternalAttributions: ResourcesToAttributions;

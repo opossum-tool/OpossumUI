@@ -217,6 +217,7 @@ describe('DialogProvider', () => {
         referenceDialogOpen: true,
         anyDialogOpen: true,
         activityActive: true,
+        openDialogs: [{ id: expect.any(String), classification: 'reference' }],
       });
     });
 
@@ -237,6 +238,7 @@ describe('DialogProvider', () => {
         referenceDialogOpen: false,
         anyDialogOpen: false,
         activityActive: true,
+        openDialogs: [],
       });
     });
   });

@@ -12,7 +12,7 @@ import {
   type ExportType,
   MergeOpossumFilesErrorType,
   type MergeOpossumFilesResult,
-  type ProgressCallback,
+  type ProgressReporter,
   type SaveFailure,
   type SaveResult,
 } from '../../shared/shared-types';
@@ -125,11 +125,16 @@ interface ProgressResponse {
   id: number;
   type: 'progress';
   message: string;
-  level?: 'info' | 'warn';
+}
+
+interface ProgressWarningResponse {
+  id: number;
+  type: 'progressWarning';
+  message: string;
 }
 
 export type DbProcessResponse =
-  SuccessResponse | ErrorResponse | ProgressResponse;
+  SuccessResponse | ErrorResponse | ProgressResponse | ProgressWarningResponse;
 
 type ResponsePort = {
   postMessage(message: DbProcessResponse): void;
@@ -172,7 +177,7 @@ let loadingProject = false;
 
 async function executeDbProcessMessage(
   msg: DbProcessRequest,
-  onProgress?: ProgressCallback,
+  onProgress?: ProgressReporter,
 ): Promise<SuccessPayload> {
   switch (msg.type) {
     case 'loadFile': {
@@ -312,13 +317,13 @@ export async function handleDbProcessMessage(
   msg: DbProcessRequest,
 ): Promise<void> {
   try {
-    const result = await executeDbProcessMessage(msg, (message, level) => {
-      port.postMessage({
-        id: msg.id,
-        type: 'progress',
-        message,
-        level,
-      });
+    const result = await executeDbProcessMessage(msg, {
+      info: (message) => {
+        port.postMessage({ id: msg.id, type: 'progress', message });
+      },
+      warn: (message) => {
+        port.postMessage({ id: msg.id, type: 'progressWarning', message });
+      },
     });
 
     port.postMessage({ id: msg.id, type: 'success', result });

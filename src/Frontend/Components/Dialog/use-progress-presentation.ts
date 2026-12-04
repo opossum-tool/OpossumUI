@@ -9,10 +9,17 @@ import {
   useDialogRegistrySnapshot,
 } from './dialog-provider';
 
-export function useProgressPresentation(processing: boolean): boolean {
+export function useProgressPresentation(
+  processing: boolean,
+  keepOpen = false,
+  ownDialogId?: string,
+): boolean {
   const { registerActivity, unregisterActivity } = useDialogRegistration();
-  const { referenceDialogOpen } = useDialogRegistrySnapshot();
+  const { referenceDialogOpen, openDialogs } = useDialogRegistrySnapshot();
   const activityId = useId();
+  const otherDialogOpen = openDialogs.some(
+    (openDialog) => openDialog.id !== ownDialogId,
+  );
   const [presented, setPresented] = useState(false);
 
   useEffect(() => {
@@ -25,12 +32,17 @@ export function useProgressPresentation(processing: boolean): boolean {
   }, [activityId, processing, registerActivity, unregisterActivity]);
 
   useEffect(() => {
-    if (!processing) {
-      setPresented(false);
-    } else if (!referenceDialogOpen) {
-      setPresented(true);
+    if (referenceDialogOpen) {
+      return;
     }
-  }, [processing, referenceDialogOpen]);
+    if (processing) {
+      setPresented(true);
+    } else if (keepOpen && !otherDialogOpen) {
+      setPresented(true);
+    } else {
+      setPresented(false);
+    }
+  }, [keepOpen, otherDialogOpen, processing, referenceDialogOpen]);
 
-  return processing && presented;
+  return (processing || keepOpen) && presented;
 }

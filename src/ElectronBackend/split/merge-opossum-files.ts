@@ -7,7 +7,7 @@ import fs from 'fs';
 import { isDeepStrictEqual } from 'node:util';
 import path from 'path';
 
-import type { ProgressCallback } from '../../shared/shared-types';
+import type { ProgressReporter } from '../../shared/shared-types';
 import { writeOpossumFile } from '../../shared/write-file';
 import {
   INPUT_FILE_NAME,
@@ -50,24 +50,24 @@ export async function mergeOpossumArchives(
     ignoreReadonlyResourceOutputConflicts,
     deleteSplitFilesAfterMerge,
   }: MergeOpossumArchivesArgs,
-  onProgress?: ProgressCallback,
+  onProgress?: ProgressReporter,
 ): Promise<void> {
-  onProgress?.('Validating input archives');
+  onProgress?.info('Validating input archives');
   validatePaths(inputPaths, outputPath);
   const archives = inputPaths.map((inputPath) => {
-    onProgress?.(`Reading archive ${inputPath}`);
+    onProgress?.info(`Reading archive ${inputPath}`);
     return readMergeArchive(inputPath);
   });
-  onProgress?.('Checking project compatibility');
+  onProgress?.info('Checking project compatibility');
   validateProjectIds(archives);
 
-  onProgress?.('Merging readonly rules and attribution data');
+  onProgress?.info('Merging readonly rules and attribution data');
   const readonlyRules = mergeReadonlyRules(
     archives.map((archive) => archive.readonlyRulesByPath),
   );
   const output = mergeOutput(archives, ignoreReadonlyResourceOutputConflicts);
 
-  onProgress?.('Writing merged .opossum file');
+  onProgress?.info('Writing merged .opossum file');
   await writeOpossumFile({
     path: outputPath,
     zip: new AdmZip(archives[0].zip.toBuffer()),
@@ -76,16 +76,24 @@ export async function mergeOpossumArchives(
   });
 
   if (deleteSplitFilesAfterMerge) {
-    onProgress?.('Deleting split files');
+    onProgress?.info('Deleting split files');
+    const failedDeletionPaths: Array<string> = [];
     inputPaths.forEach((inputPath) => {
       if (path.resolve(inputPath) !== path.resolve(outputPath)) {
         try {
           fs.unlinkSync(inputPath);
         } catch {
-          onProgress?.(`Deleting file ${inputPath} failed`);
+          failedDeletionPaths.push(inputPath);
         }
       }
     });
+    if (failedDeletionPaths.length > 0) {
+      for (const failedDeletionPath of failedDeletionPaths) {
+        onProgress?.warn(
+          `${failedDeletionPath}: This split file could not be deleted, although the .opossum files were merged successfully.`,
+        );
+      }
+    }
   }
 }
 

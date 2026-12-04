@@ -189,13 +189,7 @@ export const mergeCurrentOpossumFilesListener =
           },
           ...props,
         },
-        (message, level) => {
-          if (level === 'warn') {
-            processingStatusUpdater.warn(message);
-          } else {
-            processingStatusUpdater.info(message);
-          }
-        },
+        processingStatusUpdater,
       );
       reportMergeResult(processingStatusUpdater, result);
       return result;
@@ -218,7 +212,7 @@ export async function mergeOpossumFilesFromPathsListener(
   try {
     const result = await getMainDbClient().mergeOpossumFilesFromPaths(
       props,
-      (message) => processingStatusUpdater.info(message),
+      processingStatusUpdater,
     );
     reportMergeResult(processingStatusUpdater, result);
     return result;
