@@ -5,10 +5,12 @@
 import { type Kysely, sql } from 'kysely';
 
 import type {
+  AiAttributes,
   PersistedAttributions,
   ResourcesToAttributions,
   SaveFileArgs,
 } from '../../shared/shared-types';
+import { getAiFieldsByAttribution } from '../db/attribution-ai';
 import { packageInfoFromAttributionRow } from '../db/attributionData';
 import { getDb } from '../db/db';
 import type { DB } from '../db/generated/databaseTypes';
@@ -103,7 +105,6 @@ export async function getSaveFileArgs(): Promise<{ result: SaveFileArgs }> {
         .select([
           'attribution_ai.additional_data as ai_additional_data',
           'attribution_ai.deferred_fields',
-          'attribution_ai.human_modified as ai_human_modified',
         ])
         .where('attribution.is_external', '=', 0)
         .execute();
@@ -131,6 +132,17 @@ export async function getSaveFileArgs(): Promise<{ result: SaveFileArgs }> {
         .execute();
 
       return {
+        modifiedAttributionUuids: new Set(
+          (
+            await trx
+              .selectFrom('attribution_ai_field')
+              .select('attribution_uuid')
+              .where('modified', '=', 1)
+              .distinct()
+              .execute()
+          ).map((row) => row.attribution_uuid),
+        ),
+        aiFields: await getAiFieldsByAttribution(trx),
         manualAttributionsResult,
         preferredOver,
         resourcesToAttributionsResult,
@@ -144,16 +156,17 @@ export async function getSaveFileArgs(): Promise<{ result: SaveFileArgs }> {
       if (row.ai_additional_data === null) {
         return [row.uuid, packageInfo];
       }
-      const aiAttributes = JSON.parse(row.ai_additional_data) as Record<
-        string,
-        unknown
-      >;
-      if (row.ai_human_modified !== null) {
-        aiAttributes.humanModified = Boolean(row.ai_human_modified);
-      }
+      const aiAttributes = JSON.parse(row.ai_additional_data) as AiAttributes;
+      aiAttributes.humanModified = queryResults.modifiedAttributionUuids.has(
+        row.uuid,
+      );
       if (row.deferred_fields !== null) {
         aiAttributes.deferredFields = JSON.parse(row.deferred_fields);
       }
+      aiAttributes.fields = {
+        ...aiAttributes.fields,
+        ...queryResults.aiFields.get(row.uuid),
+      };
       return [row.uuid, { ...packageInfo, aiAttributes }];
     }),
   );

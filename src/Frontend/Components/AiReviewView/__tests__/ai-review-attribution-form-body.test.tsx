@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
 
 import type {
+  AiReviewField,
   PackageInfo,
   ParsedFileContent,
 } from '../../../../shared/shared-types';
@@ -19,15 +20,18 @@ import {
 import { getParsedInputFileEnrichedWithTestData } from '../../../test-helpers/general-test-helpers';
 import { renderComponent } from '../../../test-helpers/render';
 import { useConfirmAttributionEdit } from '../../AttributionDetails/use-confirm-attribution-edit';
-import type { AttributionFormBodyProps } from '../../AttributionForm/attribution-form.types';
-import { AiReviewAttributionFormBody } from '../ai-review-attribution-form-body';
+import {
+  AiReviewAttributionFormBody,
+  type AiReviewAttributionFormBodyProps,
+} from '../ai-review-attribution-form-body';
 
 function StatefulBody({
   packageInfo,
+  aiReviewFields,
   onUpdate,
   onEdit,
   confirmEdits = false,
-}: AttributionFormBodyProps & { confirmEdits?: boolean }) {
+}: AiReviewAttributionFormBodyProps & { confirmEdits?: boolean }) {
   const [draft, setDraft] = useState(packageInfo);
   const confirmation = useConfirmAttributionEdit(draft);
   useEffect(() => setDraft(packageInfo), [packageInfo]);
@@ -35,6 +39,7 @@ function StatefulBody({
     <>
       <AiReviewAttributionFormBody
         packageInfo={draft}
+        aiReviewFields={aiReviewFields}
         onEdit={confirmEdits ? confirmation.confirm : onEdit}
         onUpdate={(patch) => {
           setDraft((current) => ({ ...current, ...patch }));
@@ -64,6 +69,9 @@ async function renderBody(
   );
   const props = {
     packageInfo,
+    aiReviewFields:
+      data?.manualAttributions.attributions[packageInfo.id]?.aiAttributes
+        ?.fields,
     onUpdate,
     onEdit: editable ? onEdit : undefined,
     confirmEdits,
@@ -77,6 +85,10 @@ async function renderBody(
         <StatefulBody
           {...props}
           packageInfo={nextPackage}
+          aiReviewFields={
+            data?.manualAttributions.attributions[nextPackage.id]?.aiAttributes
+              ?.fields
+          }
           onEdit={nextEditable ? onEdit : undefined}
         />,
       ),
@@ -84,7 +96,148 @@ async function renderBody(
 }
 
 describe('AI review form rendering', () => {
-  it('renders package fields in order with neutral review metadata and no read-only editors', async () => {
+  it.each([true, false])(
+    'shows per-field review states and updates them when changing attributions, editable=%s',
+    async (editable) => {
+      const packageInfo = faker.opossum.packageInfo({
+        firstParty: false,
+        packageName: '',
+      });
+      const nextPackage = faker.opossum.packageInfo({ firstParty: false });
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              humanModified: true,
+              fields: {
+                packageName: { deferred: true },
+                packageNamespace: {},
+                packageVersion: { deferred: false },
+                url: { deferred: true },
+                copyright: { deferred: false },
+                licenseName: { deferred: true },
+              },
+            },
+          },
+          [nextPackage.id]: {
+            ...nextPackage,
+            aiAttributes: {
+              fields: {
+                packageName: { deferred: false },
+                copyright: { deferred: true },
+              },
+            },
+          },
+        },
+      });
+      const { rerenderPackage } = await renderBody(packageInfo, {
+        editable,
+        data,
+      });
+
+      function expectFieldState(label: string, state: string) {
+        const row = screen.getAllByRole('row').find((row) =>
+          within(row).queryByRole('button', {
+            name: text.aiReviewView.expandField(label),
+          }),
+        );
+        expect(row).toBeDefined();
+        expect(within(row!).getAllByRole('cell')[1]).toHaveTextContent(state);
+      }
+
+      const aiGenerated = text.aiReviewView.aiGenerated;
+      const modified = text.aiReviewView.modified;
+      const deferred = text.auditingOptions.deferred;
+      await waitFor(() => {
+        expectFieldState(text.attributionColumn.packageName, deferred);
+        expectFieldState(text.attributionColumn.packageNamespace, aiGenerated);
+        expectFieldState(text.attributionColumn.packageVersion, modified);
+        expectFieldState(text.attributionColumn.packageType, modified);
+        expectFieldState(text.attributionColumn.upstreamAddress, deferred);
+        expectFieldState(text.attributionForm.copyright, modified);
+        expectFieldState(text.attributionColumn.licenseExpression, deferred);
+        expectFieldState(text.attributionForm.attributionType, aiGenerated);
+      });
+      expect(
+        within(
+          screen.getByRole('region', { name: text.attributionForm.comment }),
+        ).getByText(aiGenerated),
+      ).toBeVisible();
+
+      rerenderPackage(nextPackage);
+      await waitFor(() => {
+        expectFieldState(text.attributionColumn.packageName, modified);
+        expectFieldState(text.attributionColumn.upstreamAddress, modified);
+        expectFieldState(text.attributionForm.copyright, deferred);
+        expectFieldState(text.attributionColumn.licenseExpression, modified);
+        expect(screen.getAllByText(deferred)).toHaveLength(1);
+      });
+    },
+  );
+
+  it.each([true, false])(
+    'renders plain reasons and markdown details from metadata, editable=%s',
+    async (editable) => {
+      const packageInfo = faker.opossum.packageInfo({
+        firstParty: false,
+        copyright: '',
+      });
+      const nextPackage = faker.opossum.packageInfo({
+        packageName: 'Next package',
+      });
+      const reason = '**Plain text**\nNo confirmed holder.';
+      const details =
+        '## Evidence\n\nChecked the **manifest**.\n\n- [Upstream source](https://example.org/source)';
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields: { copyright: { reason, details, deferred: true } },
+            },
+          },
+          [nextPackage.id]: nextPackage,
+        },
+      });
+      const { rerenderPackage } = await renderBody(packageInfo, {
+        editable,
+        data,
+      });
+      const summary = await screen.findByText(/\*\*Plain text\*\*/);
+      expect(summary.textContent).toBe(reason);
+      expect(
+        screen.queryByRole('heading', { name: 'Evidence' }),
+      ).not.toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: text.aiReviewView.expandField(text.attributionForm.copyright),
+        }),
+      );
+      expect(screen.getAllByText(/\*\*Plain text\*\*/)).toHaveLength(2);
+      expect(screen.getByRole('heading', { name: 'Evidence' })).toBeVisible();
+      expect(
+        screen.getByText('manifest', { selector: 'strong' }),
+      ).toBeVisible();
+      const link = screen.getByRole('link', { name: 'Upstream source' });
+      expect(link).toHaveAttribute('href', 'https://example.org/source');
+      await userEvent.click(link);
+      expect(window.electronAPI.openLink).toHaveBeenCalledWith(
+        'https://example.org/source',
+      );
+      rerenderPackage(nextPackage);
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/\*\*Plain text\*\*/),
+        ).not.toBeInTheDocument(),
+      );
+      expect(
+        screen.queryByRole('heading', { name: 'Evidence' }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it('renders populated fields without originals as modified and has no read-only editors', async () => {
     await renderBody(
       faker.opossum.packageInfo({
         packageName: 'A package',
@@ -123,9 +276,7 @@ describe('AI review form rendering', () => {
     ]);
     expect(
       rows.map((row) => within(row).getAllByRole('cell')[1].textContent),
-    ).toEqual(
-      Array.from({ length: 5 }, () => text.auditingOptions.aiGenerated),
-    );
+    ).toEqual(Array.from({ length: 5 }, () => text.aiReviewView.modified));
     expect(screen.getByText('Reviewed from the manifest.')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /^Edit / }),
@@ -150,7 +301,7 @@ describe('AI review form rendering', () => {
       );
     expect(packageNameRow).toBeDefined();
     expect(within(packageNameRow!).getAllByRole('cell')[1]).toHaveTextContent(
-      text.auditingOptions.aiGenerated,
+      text.aiReviewView.aiGenerated,
     );
   });
 
@@ -218,6 +369,203 @@ describe('AI review form rendering', () => {
 });
 
 describe('AI review field editing', () => {
+  it.each<AiReviewField | undefined>([
+    undefined,
+    {},
+    { reason: 'No name found', deferred: true },
+  ])(
+    'tracks additions and reversions with an empty baseline: %j',
+    async (field) => {
+      const packageInfo = faker.opossum.packageInfo({ packageName: '' });
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields:
+                field === undefined ? undefined : { packageName: { ...field } },
+            },
+          },
+        },
+      });
+      await renderBody(packageInfo, { data });
+      const row = within(
+        screen.getByRole('row', {
+          name: (name) =>
+            name.includes(`${text.attributionColumn.packageName} `),
+        }),
+      );
+      const stateCell = within(row.getAllByRole('cell')[1]);
+      await waitFor(() =>
+        expect(
+          stateCell.getByText(
+            field?.deferred
+              ? text.auditingOptions.deferred
+              : text.aiReviewView.aiGenerated,
+          ),
+        ).toBeVisible(),
+      );
+      await userEvent.click(
+        row.getByRole('button', {
+          name: text.attributionForm.editField(
+            text.attributionColumn.packageName,
+          ),
+        }),
+      );
+      const input = within(screen.getByRole('dialog')).getByRole('combobox');
+      await userEvent.type(input, 'human-added');
+      expect(stateCell.getByLabelText('Human-modified AI icon')).toBeVisible();
+      expect(
+        stateCell.getByText(
+          field?.deferred
+            ? text.auditingOptions.deferred
+            : text.aiReviewView.modified,
+        ),
+      ).toBeVisible();
+      await userEvent.clear(input);
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      expect(
+        stateCell.queryByLabelText('Human-modified AI icon'),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    { original: false, deferred: false },
+    { original: false, deferred: true },
+    { original: true, deferred: false },
+    { original: true, deferred: true },
+  ])(
+    'tracks attribution-type toggles and reversions, original=$original, deferred=$deferred',
+    async ({ original, deferred }) => {
+      const packageInfo = faker.opossum.packageInfo({ firstParty: original });
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields: {
+                firstParty: {
+                  value: original,
+                  deferred,
+                  reason: 'AI attribution-type decision',
+                },
+              },
+            },
+          },
+        },
+      });
+      await renderBody(packageInfo, { data });
+      await screen.findByText('AI attribution-type decision');
+      const row = within(
+        screen.getByRole('row', {
+          name: (name) => name.includes(text.attributionForm.attributionType),
+        }),
+      );
+      const stateCell = within(row.getAllByRole('cell')[1]);
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      await userEvent.click(
+        row.getByRole('button', {
+          name: original
+            ? text.filters.thirdParty
+            : text.packageLists.firstParty,
+        }),
+      );
+      expect(
+        stateCell.getByText(
+          deferred ? text.auditingOptions.deferred : text.aiReviewView.modified,
+        ),
+      ).toBeVisible();
+      expect(stateCell.getByLabelText('Human-modified AI icon')).toBeVisible();
+      await userEvent.click(
+        row.getByRole('button', {
+          name: original
+            ? text.packageLists.firstParty
+            : text.filters.thirdParty,
+        }),
+      );
+      expect(
+        stateCell.getByText(
+          deferred
+            ? text.auditingOptions.deferred
+            : text.aiReviewView.aiGenerated,
+        ),
+      ).toBeVisible();
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      expect(
+        stateCell.queryByLabelText('Human-modified AI icon'),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([false, true])(
+    'updates a single chip while editing and reverting, deferred=%s',
+    async (deferred) => {
+      const packageInfo = faker.opossum.packageInfo({
+        packageName: 'original',
+      });
+      const data = getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields: { packageName: { value: 'original', deferred } },
+            },
+          },
+        },
+      });
+      await renderBody(packageInfo, { data });
+      const row = within(
+        screen.getByRole('row', {
+          name: (name) =>
+            name.includes(`${text.attributionColumn.packageName} `),
+        }),
+      );
+      const stateCell = within(row.getAllByRole('cell')[1]);
+      await waitFor(() =>
+        expect(
+          stateCell.getByText(
+            deferred
+              ? text.auditingOptions.deferred
+              : text.aiReviewView.aiGenerated,
+          ),
+        ).toBeVisible(),
+      );
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      await userEvent.click(
+        row.getByRole('button', {
+          name: text.attributionForm.editField(
+            text.attributionColumn.packageName,
+          ),
+        }),
+      );
+      const input = within(screen.getByRole('dialog')).getByRole('combobox');
+      await userEvent.type(input, '-changed');
+      expect(
+        stateCell.getByText(
+          deferred ? text.auditingOptions.deferred : text.aiReviewView.modified,
+        ),
+      ).toBeVisible();
+      expect(stateCell.getByLabelText('Human-modified AI icon')).toBeVisible();
+      expect(
+        stateCell.queryByLabelText('AI generated icon'),
+      ).not.toBeInTheDocument();
+      await userEvent.clear(input);
+      await userEvent.type(input, 'original');
+      expect(
+        stateCell.getByText(
+          deferred
+            ? text.auditingOptions.deferred
+            : text.aiReviewView.aiGenerated,
+        ),
+      ).toBeVisible();
+      expect(stateCell.getByLabelText('AI generated icon')).toBeVisible();
+      expect(
+        stateCell.queryByLabelText('Human-modified AI icon'),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   it('updates the draft while typing without expanding the row, and retains changes after Escape and reopening', async () => {
     const { onUpdate } = await renderBody(
       faker.opossum.packageInfo({ packageName: 'original' }),

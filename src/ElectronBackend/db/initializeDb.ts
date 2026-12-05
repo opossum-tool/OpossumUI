@@ -12,7 +12,9 @@ import {
   type Transaction,
 } from 'kysely';
 
+import { isAiAttributionFieldModified } from '../../shared/ai-review';
 import {
+  AI_FIELD_KEYS,
   type BaseUrlsForSources,
   Criticality,
   type ExternalAttributionSources,
@@ -105,13 +107,24 @@ export const comments: Record<string, Record<string, string>> = {
       'Whether this attribution has only readonly resources, only writable resources, or both.',
   },
   attribution_ai: {
-    _table_: 'Opaque AI attribution metadata associated with an attribution',
+    _table_: 'AI review metadata associated with an attribution',
     additional_data:
       'Additional properties kept as JSON for compatibility, including unknown and unused properties',
-    human_modified:
-      'Whether a person has changed this AI attribution; NULL means the flag was absent',
     deferred_fields:
       'Opaque deferredFields JSON object; NULL means the property was absent',
+  },
+  attribution_ai_field: {
+    _table_:
+      'Per-field AI review metadata; AI values remain unchanged when attribution content is edited',
+    value:
+      'Original AI value; firstParty booleans are stored as true/false text',
+    modified:
+      'Derived comparison of the current attribution field with its original AI value',
+    metadata_present:
+      'Whether field metadata was explicitly provided; synthesized empty baselines are omitted on export',
+    reason: 'Plain-text explanation, including the deferral reason',
+    details: 'Markdown details',
+    additional_data: 'Unknown field properties preserved as JSON',
   },
   resource: {
     name: 'The name of the root resource is the empty string',
@@ -867,35 +880,108 @@ async function initializeAttributionAiTable(
         ),
       ),
     )
-    .addColumn('human_modified', 'integer', (col) =>
-      col.check(
-        attributionAiExpressionBuilder('human_modified', 'in', [
-          sql.lit(0),
-          sql.lit(1),
-        ]),
-      ),
-    )
     .execute();
 
+  await trx.schema
+    .createTable('attribution_ai_field')
+    .addColumn('attribution_uuid', 'text', (col) =>
+      col
+        .notNull()
+        .references('attribution_ai.attribution_uuid')
+        .onDelete('cascade'),
+    )
+    .addColumn('field_name', 'text', (col) =>
+      col
+        .notNull()
+        .check(
+          sql`field_name IN (${sql.join(AI_FIELD_KEYS.map((key) => sql.lit(key)))})`,
+        ),
+    )
+    .addColumn('value', 'text')
+    .addColumn('metadata_present', 'integer', (col) =>
+      col.notNull().check(sql`metadata_present IN (0, 1)`),
+    )
+    .addColumn('modified', 'integer', (col) =>
+      col
+        .notNull()
+        .defaultTo(0)
+        .check(sql`modified IN (0, 1)`),
+    )
+    .addColumn('reason', 'text')
+    .addColumn('details', 'text')
+    .addColumn('deferred', 'integer', (col) =>
+      col.check(sql`deferred IN (0, 1)`),
+    )
+    .addColumn('additional_data', 'text', (col) =>
+      col.notNull().check(jsonConstraint(sql.ref('additional_data'), 'object')),
+    )
+    .addPrimaryKeyConstraint('attribution_ai_field_pk', [
+      'attribution_uuid',
+      'field_name',
+    ])
+    .execute();
+
+  const insertField = createPreparedInserter<
+    CompleteInsertRow<DB['attribution_ai_field']>
+  >((row) => trx.insertInto('attribution_ai_field').values(row));
   const insertAi = createPreparedInserter<AttributionAiInsertRow>((row) =>
     trx.insertInto('attribution_ai').values(row),
   );
+  const knownFieldNames = new Set<string>(AI_FIELD_KEYS);
   for (const [uuid, attribution] of Object.entries(
     manualAttributions.attributions,
   )) {
     if (attribution.aiAttributes !== undefined) {
       const aiAttributes = attribution.aiAttributes;
-      const { humanModified, deferredFields, ...additionalData } = aiAttributes;
+      const {
+        humanModified: _humanModified,
+        deferredFields,
+        fields,
+        ...additionalData
+      } = aiAttributes;
+      // Unknown field names stay opaque; only known fields become review rows.
+      const unknownFields = Object.fromEntries(
+        Object.entries(fields ?? {}).filter(
+          ([key]) => !knownFieldNames.has(key),
+        ),
+      );
       insertAi({
         attribution_uuid: uuid,
-        additional_data: JSON.stringify(additionalData),
+        additional_data: JSON.stringify({
+          ...additionalData,
+          ...(Object.keys(unknownFields).length
+            ? { fields: unknownFields }
+            : {}),
+        }),
         deferred_fields:
           deferredFields === undefined ? null : JSON.stringify(deferredFields),
-        human_modified:
-          humanModified === undefined ? null : Number(humanModified),
       });
+      for (const fieldName of AI_FIELD_KEYS) {
+        const field = fields?.[fieldName];
+        const { value, reason, details, deferred, ...additionalData } =
+          field ?? {};
+        insertField({
+          attribution_uuid: uuid,
+          field_name: fieldName,
+          metadata_present: Number(field !== undefined),
+          value: value === undefined ? null : String(value),
+          modified: Number(
+            isAiAttributionFieldModified(attribution, fieldName, value),
+          ),
+          reason: reason ?? null,
+          details: details ?? null,
+          deferred: deferred === undefined ? null : Number(deferred),
+          additional_data: JSON.stringify(additionalData),
+        });
+      }
     }
   }
+  await trx.schema
+    .createIndex('attribution_ai_field_modified_idx')
+    .on('attribution_ai_field')
+    .column('attribution_uuid')
+    .where(sql<boolean>`modified = 1`)
+    .execute();
 }
 
 async function initializeSourceForAttributionTable(

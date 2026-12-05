@@ -8,6 +8,7 @@ import { deserializeAttributions } from '../ElectronBackend/input/parseInputData
 import { MANUAL_ATTRIBUTION_FILTERS_AUDIT } from '../Frontend/state/variables/use-filters';
 import { getParsedInputFileEnrichedWithTestData } from '../Frontend/test-helpers/general-test-helpers';
 import { text } from '../shared/text';
+import { getAiOriginalFields } from '../testing/ai-attribution';
 import { faker } from '../testing/Faker';
 import { getFilterExcludedAttributionsFixture } from '../testing/filter-excluded-attributions';
 import { renderApp } from '../testing/render-app';
@@ -479,7 +480,7 @@ describe('filtering attributions', () => {
     });
     const [humanModifiedId, humanModifiedAttribution] =
       faker.opossum.rawAttribution({
-        aiAttributes: { humanModified: true },
+        aiAttributes: { fields: { packageName: { value: 'original' } } },
       });
     const [plainAiId, plainAiAttribution] = faker.opossum.rawAttribution({
       aiAttributes: { model: 'some-model' },
@@ -540,14 +541,20 @@ describe('filtering attributions', () => {
   it('filters AI human-modified attributions in audit view', async () => {
     const [modifiedDeferredId, modifiedDeferredAttribution] =
       faker.opossum.rawAttribution({
-        aiAttributes: { deferredFields: {}, humanModified: true },
+        aiAttributes: {
+          deferredFields: {},
+          fields: { packageName: { value: 'original' } },
+        },
       });
     const [modifiedId, modifiedAttribution] = faker.opossum.rawAttribution({
-      aiAttributes: { humanModified: true },
+      aiAttributes: { fields: { packageName: { value: 'original' } } },
     });
     const [unmodifiedId, unmodifiedAttribution] = faker.opossum.rawAttribution({
       aiAttributes: { humanModified: false },
     });
+    unmodifiedAttribution.aiAttributes!.fields = getAiOriginalFields(
+      unmodifiedAttribution,
+    );
     const [otherId, otherAttribution] = faker.opossum.rawAttribution();
     const resourceName = faker.opossum.resourceNames({ count: 1 })[0];
     const filePath = faker.opossum.filePath(resourceName);
@@ -606,12 +613,16 @@ describe('filtering attributions', () => {
     });
     const [humanModifiedId, humanModifiedAttribution] =
       faker.opossum.rawAttribution({
-        aiAttributes: { humanModified: true },
+        aiAttributes: { fields: { packageName: { value: 'original' } } },
       });
     const [plainAiId, plainAiAttribution] = faker.opossum.rawAttribution({
       aiAttributes: { model: 'some-model' },
     });
     const [otherId, otherAttribution] = faker.opossum.rawAttribution();
+    deferredAttribution.aiAttributes!.fields =
+      getAiOriginalFields(deferredAttribution);
+    plainAiAttribution.aiAttributes!.fields =
+      getAiOriginalFields(plainAiAttribution);
     const resourceName = faker.opossum.resourceNames({ count: 1 })[0];
     const filePath = faker.opossum.filePath(resourceName);
 
@@ -668,9 +679,15 @@ describe('filtering attributions', () => {
 
   it('updates AI filter counts after an AI attribution is human-modified', async () => {
     const [deferredId, deferredAttribution] = faker.opossum.rawAttribution({
-      aiAttributes: { deferredFields: { copyright: true } },
+      packageName: 'original',
+      aiAttributes: {
+        deferredFields: { copyright: true },
+        fields: { packageName: { value: 'original' } },
+      },
     });
     const [plainId, plainAttribution] = faker.opossum.rawAttribution();
+    deferredAttribution.aiAttributes!.fields =
+      getAiOriginalFields(deferredAttribution);
 
     await renderApp({
       data: getParsedInputFileEnrichedWithTestData({
@@ -702,7 +719,7 @@ describe('filtering attributions', () => {
     await expectAiFilterMenuCounts('0');
 
     await clickPackageCard(ATTRIBUTIONS_PANEL, deferredAttribution);
-    fillFormField('comment', 'Human-edited comment');
+    fillFormField('name', 'Human-edited package');
     await saveChangesInAttributionColumn();
 
     await expectAiFilterMenuCounts('1');

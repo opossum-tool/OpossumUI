@@ -19,6 +19,7 @@ import {
 import { getParsedInputFileEnrichedWithTestData } from '../Frontend/test-helpers/general-test-helpers';
 import { Criticality, RawCriticality } from '../shared/shared-types';
 import { text } from '../shared/text';
+import { getAiOriginalFields } from '../testing/ai-attribution';
 import { faker } from '../testing/Faker';
 import { renderApp } from '../testing/render-app';
 import {
@@ -127,7 +128,10 @@ const [aiResourceName] = faker.opossum.resourceNames({ count: 1 });
 const [deferredModifiedId, deferredModifiedPackageInfo] =
   faker.opossum.rawAttribution({
     packageName: 'deferred-modified-attribution',
-    aiAttributes: { deferredFields: {}, humanModified: true },
+    aiAttributes: {
+      deferredFields: {},
+      fields: { packageName: { value: 'original' } },
+    },
   });
 const [deferredUnmodifiedId, deferredUnmodifiedPackageInfo] =
   faker.opossum.rawAttribution({
@@ -137,7 +141,7 @@ const [deferredUnmodifiedId, deferredUnmodifiedPackageInfo] =
 const [nonDeferredModifiedId, nonDeferredModifiedPackageInfo] =
   faker.opossum.rawAttribution({
     packageName: 'non-deferred-modified-attribution',
-    aiAttributes: { humanModified: true },
+    aiAttributes: { fields: { packageName: { value: 'original' } } },
   });
 const [nonDeferredUnmodifiedId, nonDeferredUnmodifiedPackageInfo] =
   faker.opossum.rawAttribution({
@@ -147,6 +151,12 @@ const [nonDeferredUnmodifiedId, nonDeferredUnmodifiedPackageInfo] =
 const [nonAiId, nonAiPackageInfo] = faker.opossum.rawAttribution({
   packageName: 'non-ai-attribution',
 });
+deferredUnmodifiedPackageInfo.aiAttributes!.fields = getAiOriginalFields(
+  deferredUnmodifiedPackageInfo,
+);
+nonDeferredUnmodifiedPackageInfo.aiAttributes!.fields = getAiOriginalFields(
+  nonDeferredUnmodifiedPackageInfo,
+);
 const notDeferredModifiedAttributions = [
   deferredUnmodifiedPackageInfo,
   nonDeferredModifiedPackageInfo,

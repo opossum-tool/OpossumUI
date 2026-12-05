@@ -147,6 +147,7 @@ describe('loadFile', () => {
     },
   ])('AI metadata $name', ({ deferredFields, expectedDeferred }) => {
     const metadata = {
+      fields: { packageName: { value: 'before' } },
       humanModified: false,
       deferredFields,
       opaque: { kept: true },

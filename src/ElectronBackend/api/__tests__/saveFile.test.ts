@@ -82,7 +82,6 @@ describe('saveFile', () => {
       .updateTable('attribution_ai')
       .set({
         additional_data: '{"databaseValue":{"preserved":true}}',
-        human_modified: 1,
       })
       .where('attribution_uuid', '=', 'withAi')
       .execute();
@@ -98,17 +97,26 @@ describe('saveFile', () => {
             withAi: expect.objectContaining({
               aiAttributes: {
                 databaseValue: { preserved: true },
+                fields: {},
                 humanModified: true,
               },
             }),
             emptyAi: expect.objectContaining({
-              aiAttributes: {},
+              aiAttributes: { fields: {}, humanModified: true },
             }),
             missingFlagAi: expect.objectContaining({
-              aiAttributes: { model: 'missing flag' },
+              aiAttributes: {
+                model: 'missing flag',
+                fields: {},
+                humanModified: false,
+              },
             }),
             falseAi: expect.objectContaining({
-              aiAttributes: { model: 'kept', humanModified: false },
+              aiAttributes: {
+                model: 'kept',
+                fields: {},
+                humanModified: true,
+              },
             }),
             extraField: expect.objectContaining({
               ai_attributions: { legacy: true },

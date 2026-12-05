@@ -558,19 +558,22 @@ describe('listAttributionsPage', () => {
           id: 'modifiedDeferred',
           criticality: Criticality.None,
           packageName: 'a-modified-deferred',
-          aiAttributes: { deferredFields: {}, humanModified: true },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'original' } },
+          },
         },
         modified: {
           id: 'modified',
           criticality: Criticality.None,
           packageName: 'b-modified',
-          aiAttributes: { humanModified: true },
+          aiAttributes: { fields: { packageName: { value: 'original' } } },
         },
         unmodified: {
           id: 'unmodified',
           criticality: Criticality.None,
           packageName: 'c-unmodified',
-          aiAttributes: { humanModified: false },
+          aiAttributes: { fields: { packageName: { value: 'c-unmodified' } } },
         },
         plain: {
           id: 'plain',

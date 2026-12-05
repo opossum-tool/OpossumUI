@@ -209,6 +209,70 @@ describe('parseOpossumFile', () => {
     );
   });
 
+  it('accepts and preserves unknown AI field names', async () => {
+    const aiAttributes = {
+      fields: {
+        licenseName: { value: 'MIT' },
+        futureField: { value: false, nested: ['kept'] },
+        futureScalar: 'also kept',
+      },
+    };
+    const output = structuredClone(correctOutput);
+    output.manualAttributions[testUuid].aiAttributes = aiAttributes;
+    const path = faker.outputPath(`${faker.string.uuid()}.opossum`);
+    await writeOpossumFile({ input: correctInput, output, path });
+    const parsed = (await parseOpossumFile(
+      path,
+    )) as ParsedOpossumInputAndOutput;
+    expect(parsed.output?.manualAttributions[testUuid].aiAttributes).toEqual(
+      aiAttributes,
+    );
+  });
+
+  it.each([true, false, undefined])(
+    'preserves original firstParty=%s AI metadata as a boolean',
+    async (value) => {
+      const output = structuredClone(correctOutput);
+      const aiAttributes = {
+        fields: {
+          firstParty: { value, reason: 'Ownership evidence', deferred: true },
+        },
+      };
+      output.manualAttributions[testUuid].aiAttributes = aiAttributes;
+      const path = faker.outputPath(`${faker.string.uuid()}.opossum`);
+      await writeOpossumFile({ input: correctInput, output, path });
+      const parsed = (await parseOpossumFile(
+        path,
+      )) as ParsedOpossumInputAndOutput;
+      expect(parsed.output?.manualAttributions[testUuid].aiAttributes).toEqual(
+        aiAttributes,
+      );
+    },
+  );
+
+  it.each([
+    { fields: null },
+    { fields: [] },
+    { fields: { licenseName: 'MIT' } },
+    { fields: { licenseName: { value: false } } },
+    { fields: { copyright: { deferred: 'yes' } } },
+    { fields: { url: { reason: null } } },
+    { fields: { packageName: { details: [] } } },
+    { fields: { firstParty: { value: 'true' } } },
+    { fields: { firstParty: { value: 0 } } },
+    { fields: { firstParty: { value: null } } },
+  ])('rejects invalid AI fields: %j', async (aiAttributes) => {
+    const output = {
+      ...structuredClone(correctOutput),
+      manualAttributions: { [testUuid]: { aiAttributes } },
+    };
+    const path = faker.outputPath(`${faker.string.uuid()}.opossum`);
+    await writeOpossumFile({ input: correctInput, output, path });
+    expect(await parseOpossumFile(path)).toMatchObject({
+      type: 'jsonParsingError',
+    });
+  });
+
   it.each([null, [], 'reason', false, 1])(
     'rejects non-object deferredFields metadata: %j',
     async (deferredFields) => {

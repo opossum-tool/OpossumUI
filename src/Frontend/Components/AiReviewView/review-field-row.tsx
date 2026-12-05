@@ -6,15 +6,19 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import MuiBox from '@mui/material/Box';
 import MuiIconButton from '@mui/material/IconButton';
+import MuiLink from '@mui/material/Link';
 import MuiTableCell from '@mui/material/TableCell';
 import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
+import Markdown, { type Components } from 'react-markdown';
 
+import type { AiReviewField } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import { AttributionTypeField } from '../AttributionForm/attribution-type-field';
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
+import { getAiReviewState } from './ai-review-state';
 import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
 import type { ReviewFieldAttribute } from './review-field-input';
@@ -24,13 +28,36 @@ export interface ReviewField {
   label: string;
 }
 
+const markdownComponents: Components = {
+  a: ({ href, children }) => (
+    <MuiLink
+      href={href}
+      onClick={(event) => {
+        event.preventDefault();
+        if (href) {
+          void window.electronAPI.openLink(href);
+        }
+      }}
+    >
+      {children}
+    </MuiLink>
+  ),
+};
+
 export function ReviewFieldRow({
   field,
   sectionId,
+  aiField,
   ...formProps
-}: AttributionFormBodyProps & { field: ReviewField; sectionId: string }) {
+}: AttributionFormBodyProps & {
+  field: ReviewField;
+  sectionId: string;
+  aiField?: AiReviewField;
+}) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = `${sectionId}-${field.key}-details`;
+  const currentValue = formProps.packageInfo[field.key];
+  const { state, modified } = getAiReviewState(aiField, currentValue);
   const isEmpty =
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
   const toggle = () => setExpanded((current) => !current);
@@ -101,13 +128,19 @@ export function ReviewFieldRow({
           </MuiIconButton>
         </MuiTableCell>
         <MuiTableCell sx={classes.cell}>
-          <AiReviewStateChip />
+          <AiReviewStateChip state={state} modified={modified} />
         </MuiTableCell>
         <MuiTableCell sx={classes.fieldCell}>{field.label}</MuiTableCell>
         <MuiTableCell sx={classes.cell}>{renderValue()}</MuiTableCell>
         <MuiTableCell sx={classes.cell}>
-          <MuiBox component="span" sx={classes.emptyValue}>
-            —
+          <MuiBox
+            component="span"
+            sx={[
+              classes.summaryValue,
+              !aiField?.reason ? classes.emptyValue : {},
+            ]}
+          >
+            {aiField?.reason || '—'}
           </MuiBox>
         </MuiTableCell>
       </MuiTableRow>
@@ -127,24 +160,36 @@ export function ReviewFieldRow({
               >
                 {renderValue(true)}
               </MuiBox>
-              {[text.aiReviewView.reason, text.aiReviewView.details].map(
-                (label) => (
-                  <Fragment key={label}>
-                    <MuiTypography sx={classes.detailLabel}>
-                      {label}
-                    </MuiTypography>
-                    <MuiTypography
-                      sx={[
-                        classes.detailValueCell,
-                        classes.detailValue,
-                        classes.emptyValue,
-                      ]}
-                    >
-                      —
-                    </MuiTypography>
-                  </Fragment>
-                ),
-              )}
+              <MuiTypography sx={classes.detailLabel}>
+                {text.aiReviewView.reason}
+              </MuiTypography>
+              <MuiTypography
+                sx={[
+                  classes.detailValueCell,
+                  classes.detailValue,
+                  !aiField?.reason ? classes.emptyValue : {},
+                ]}
+              >
+                {aiField?.reason || '—'}
+              </MuiTypography>
+              <MuiTypography sx={classes.detailLabel}>
+                {text.aiReviewView.details}
+              </MuiTypography>
+              <MuiBox
+                sx={[
+                  classes.detailValueCell,
+                  classes.detailValue,
+                  aiField?.details ? classes.markdown : classes.emptyValue,
+                ]}
+              >
+                {aiField?.details ? (
+                  <Markdown components={markdownComponents} skipHtml>
+                    {aiField.details}
+                  </Markdown>
+                ) : (
+                  '—'
+                )}
+              </MuiBox>
             </MuiBox>
           </MuiTableCell>
         </MuiTableRow>

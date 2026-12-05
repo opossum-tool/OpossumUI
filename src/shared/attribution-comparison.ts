@@ -91,21 +91,3 @@ export function hasSameAttributionContent(
 ): boolean {
   return isEqual(filterAttributionContent(a), filterAttributionContent(b));
 }
-
-export function getEffectiveHumanModified(
-  previous: AttributionContent,
-  proposed: AttributionContent,
-  humanModified: boolean | undefined,
-): boolean | undefined {
-  return hasSameAttributionContent(previous, proposed) ? humanModified : true;
-}
-
-export function mergeHumanModified(
-  a: boolean | undefined,
-  b: boolean | undefined,
-): boolean | undefined {
-  if (a === undefined || b === undefined) {
-    return undefined;
-  }
-  return a && b;
-}

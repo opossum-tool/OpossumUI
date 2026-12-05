@@ -400,7 +400,6 @@ describe('updateAttribution', () => {
       .values({
         attribution_uuid: 'uuid1',
         additional_data: '{}',
-        human_modified: 0,
       })
       .execute();
 
@@ -425,10 +424,10 @@ describe('updateAttribution', () => {
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select('human_modified')
+        .select('attribution_uuid')
         .where('attribution_uuid', '=', 'uuid1')
         .executeTakeFirstOrThrow(),
-    ).resolves.toEqual({ human_modified: 1 });
+    ).resolves.toEqual({ attribution_uuid: 'uuid1' });
   });
 
   it.each([

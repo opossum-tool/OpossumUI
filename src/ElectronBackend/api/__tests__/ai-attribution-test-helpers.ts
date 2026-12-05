@@ -88,29 +88,6 @@ export async function attributionContent(uuid: string) {
     .executeTakeFirstOrThrow();
 }
 
-export function readAiMetadata(
-  attributionUuid: string,
-  selectedField: 'human_modified',
-): Promise<{ human_modified: number | null }>;
-export function readAiMetadata(attributionUuid: string): Promise<{
-  additional_data: string;
-  human_modified: number | null;
-}>;
-export function readAiMetadata(
-  attributionUuid: string,
-  selectedField?: 'human_modified',
-) {
-  const query = getDb()
-    .selectFrom('attribution_ai')
-    .where('attribution_uuid', '=', attributionUuid);
-
-  return selectedField === 'human_modified'
-    ? query.select('human_modified').executeTakeFirstOrThrow()
-    : query
-        .select(['additional_data', 'human_modified'])
-        .executeTakeFirstOrThrow();
-}
-
 export async function linkedAttributionIds(path: string) {
   return (
     await getDb()
@@ -120,14 +97,4 @@ export async function linkedAttributionIds(path: string) {
       .where('resource.path', '=', path)
       .execute()
   ).map(({ attribution_uuid }) => attribution_uuid);
-}
-
-export async function resourceAccessOf(attributionUuid: string) {
-  return (
-    await getDb()
-      .selectFrom('attribution')
-      .select('resource_access')
-      .where('uuid', '=', attributionUuid)
-      .executeTakeFirstOrThrow()
-  ).resource_access;
 }

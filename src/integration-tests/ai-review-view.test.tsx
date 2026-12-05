@@ -26,6 +26,7 @@ import type { State } from '../Frontend/types/types';
 import { ATTRIBUTION_PAGE_SIZE } from '../Frontend/util/attribution-page-query';
 import type { PackageInfo } from '../shared/shared-types';
 import { text } from '../shared/text';
+import { getAiOriginalFields } from '../testing/ai-attribution';
 import { unexpectedBackendCall } from '../testing/backend-integration';
 import { faker } from '../testing/Faker';
 import { renderApp } from '../testing/render-app';
@@ -91,12 +92,18 @@ const [manualId, manualPackage] = faker.opossum.rawAttribution({
 });
 const [secondAiId, secondAiPackage] = faker.opossum.rawAttribution({
   packageName: 'Other AI attribution',
-  aiAttributes: { humanModified: true, deferredFields: {} },
+  aiAttributes: {
+    fields: { packageName: { value: 'original' } },
+    deferredFields: {},
+  },
 });
 const data = getParsedInputFileEnrichedWithTestData({
   resources: { [resourceName]: 1 },
   manualAttributions: deserializeAttributions({
-    [aiId]: { ...aiPackage, aiAttributes: {} },
+    [aiId]: {
+      ...aiPackage,
+      aiAttributes: { fields: getAiOriginalFields(aiPackage) },
+    },
     [manualId]: manualPackage,
     [secondAiId]: secondAiPackage,
   }),
@@ -211,21 +218,150 @@ async function expectAuditSelectionComplete(store: {
 }
 
 describe('AI Review view', () => {
-  it('waits for its selected attribution data before enabling interaction', async () => {
-    const pausedAttribution = pauseApiRequest(
-      'getAttributionData',
-      (params) => params.attributionUuid === aiId,
-    );
+  it('hides details when review metadata fails instead of showing incorrect field states', async () => {
     await renderApp({
       data,
       actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
     });
-    await pausedAttribution.requested;
-    await expectAttributionDetailsLoading();
-
-    pausedAttribution.release();
     await expectAttributionDetailsReady();
+    await expectAiReviewDetailsMatchesPackageInfo(aiPackage);
+
+    vi.mocked(window.electronAPI.api).mockImplementation(
+      async (command, params) => {
+        if (command === 'getAiReviewFields') {
+          throw new Error('Failed to load review metadata');
+        }
+        return executeCommand(command, params as never);
+      },
+    );
+    await clickPackageCard(ATTRIBUTIONS_PANEL, secondAiPackage);
+    await waitFor(() =>
+      expect(
+        screen.queryByLabelText('attribution column'),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole('table', {
+        name: text.attributionColumn.packageCoordinates,
+      }),
+    ).not.toBeInTheDocument();
   });
+
+  it.each(['getAttributionData', 'getAiReviewFields'] as const)(
+    'keeps values, states and explanations together while %s loads for the next attribution',
+    async (command) => {
+      const metadataData = structuredClone(data);
+      metadataData.manualAttributions.attributions[aiId].aiAttributes = {
+        fields: {
+          packageName: {
+            value: aiPackage.packageName,
+            reason: 'First package manifest',
+            details: 'Checked **upstream evidence**.',
+          },
+        },
+      };
+      metadataData.manualAttributions.attributions[secondAiId].aiAttributes = {
+        fields: {
+          packageName: {
+            value: secondAiPackage.packageName,
+            deferred: true,
+            reason: 'Second package manifest',
+            details: 'Other supporting details.',
+          },
+        },
+      };
+      const { store } = await renderApp({
+        data: metadataData,
+        actions: [
+          setSelectedAttributionId(aiId),
+          navigateToView(View.AiReview),
+        ],
+      });
+      await expectAttributionDetailsReady();
+      expect(await screen.findByText('First package manifest')).toBeVisible();
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: text.aiReviewView.expandField(
+            text.attributionColumn.packageName,
+          ),
+        }),
+      );
+      expect(
+        screen.getByText('upstream evidence', { selector: 'strong' }),
+      ).toBeVisible();
+      const packageNameRow = () =>
+        within(
+          screen.getByRole('row', {
+            name: (name) =>
+              name.includes(`${text.attributionColumn.packageName} `),
+          }),
+        );
+      expect(
+        packageNameRow().getByText(text.aiReviewView.aiGenerated),
+      ).toBeVisible();
+      const paused = pauseApiRequest(
+        command,
+        (params) => params.attributionUuid === secondAiId,
+      );
+      await clickPackageCard(ATTRIBUTIONS_PANEL, secondAiPackage);
+      await paused.requested;
+      await expectAttributionDetailsLoading();
+      expect(
+        packageNameRow().getByText(text.aiReviewView.aiGenerated),
+      ).toBeVisible();
+      expect(screen.getByText('upstream evidence')).toBeVisible();
+      expect(
+        screen.queryByText('Second package manifest'),
+      ).not.toBeInTheDocument();
+      expect(getTemporaryDisplayPackageInfo(store.getState()).packageName).toBe(
+        aiPackage.packageName,
+      );
+      paused.release();
+      await expectAttributionDetailsReady();
+      await expectAiReviewDetailsMatchesPackageInfo(secondAiPackage);
+      expect(
+        packageNameRow().getByText(text.auditingOptions.deferred),
+      ).toBeVisible();
+      expect(
+        packageNameRow().queryByText(text.aiReviewView.modified),
+      ).not.toBeInTheDocument();
+      expect(await screen.findByText('Second package manifest')).toBeVisible();
+      expect(
+        screen.queryByText('First package manifest'),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText('upstream evidence')).not.toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: text.aiReviewView.expandField(
+            text.attributionColumn.packageName,
+          ),
+        }),
+      );
+      expect(screen.getByText('Other supporting details.')).toBeVisible();
+    },
+  );
+
+  it.each(['getAttributionData', 'getAiReviewFields'] as const)(
+    'waits for %s before enabling interaction',
+    async (command) => {
+      const pausedAttribution = pauseApiRequest(
+        command,
+        (params) => params.attributionUuid === aiId,
+      );
+      await renderApp({
+        data,
+        actions: [
+          setSelectedAttributionId(aiId),
+          navigateToView(View.AiReview),
+        ],
+      });
+      await pausedAttribution.requested;
+      await expectAttributionDetailsLoading();
+
+      pausedAttribution.release();
+      await expectAttributionDetailsReady();
+    },
+  );
 
   it('keeps AI Review details available while Audit selection is pending', async () => {
     const { store } = await renderApp({ data: selectionPendingData });
@@ -351,7 +487,10 @@ describe('AI Review view', () => {
   it('refreshes status counts after saving a human edit without resolving deferrals', async () => {
     const deferredPackage = {
       ...data.manualAttributions.attributions[aiId],
-      aiAttributes: { deferredFields: { licenseName: {} } },
+      aiAttributes: {
+        deferredFields: { licenseName: {} },
+        fields: getAiOriginalFields(aiPackage),
+      },
     };
     await renderApp({
       data: {
@@ -374,7 +513,17 @@ describe('AI Review view', () => {
       await pills.findByRole('button', { name: 'Human modified 1' }),
     ).toBeVisible();
     expect(pills.getByRole('button', { name: 'Deferred 2' })).toBeVisible();
-    await editAiReviewComment('Human review');
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.attributionForm.editField(
+          text.attributionColumn.upstreamAddress,
+        ),
+      }),
+    );
+    const input = within(screen.getByRole('dialog')).getByRole('combobox');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'https://human-reviewed.example');
+    await userEvent.keyboard('{Escape}');
     await saveChangesInAttributionColumn();
     expect(
       await pills.findByRole('button', { name: 'Human modified 2' }),

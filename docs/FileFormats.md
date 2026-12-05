@@ -61,8 +61,19 @@ Contains four main fields:
 
 Entries in `manualAttributions` can contain an optional `aiAttributes` object with metadata about AI-generated attributions:
 
-- `humanModified`: an optional boolean indicating whether a human has modified the attribution.
-- `deferredFields`: an optional object containing metadata about fields requiring human review. Its presence, even as an empty object, marks the attribution as deferred.
+- `fields`: an optional object with optional entries for `packageName`, `packageNamespace`, `packageType`, `packageVersion`, `url`, `licenseName`, `copyright`, and `firstParty`. Each entry can contain:
+  - `value`: the original AI value, a string except for the boolean `firstParty` field.
+  - `reason`: an optional plain-text explanation, including the reason for a deferral.
+  - `details`: optional Markdown evidence and explanations.
+  - `deferred`: an optional boolean indicating that the field requires human review.
+- `humanModified`: a derived boolean written on export for compatibility. Its imported value is ignored.
+- `deferredFields`: a legacy object containing metadata about fields requiring human review. Its presence, even as an empty object, still marks the attribution as deferred.
+
+Modification status is derived by comparing the current top-level values with their original AI values. An omitted field entry or an omitted `value` establishes an empty original value (`false` for `firstParty`), so entering a value counts as a modification. Empty and missing current text values are equivalent. Legal fields are excluded from modification tracking for first-party attributions.
+
+Producers should initially write each nonempty AI value both at the top level and in its field metadata, including unconfirmed guesses marked as deferred. Subsequent differences represent human edits; reverting all differences clears modification status. Comments are not tracked as AI fields.
+
+Omitted field metadata remains omitted when saving, even after human edits. Explicitly provided field entries, including empty objects, are preserved. An empty `fields` object may be omitted on save.
 
 Additional properties in `aiAttributes` are preserved when loading and saving the file.
 

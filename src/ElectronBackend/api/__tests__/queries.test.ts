@@ -620,12 +620,15 @@ describe('filterProperties', () => {
           generatedHumanModified: {
             id: 'generatedHumanModified',
             criticality: Criticality.None,
-            aiAttributes: { humanModified: true },
+            aiAttributes: { fields: { packageName: { value: 'original' } } },
           },
           deferredModified: {
             id: 'deferredModified',
             criticality: Criticality.None,
-            aiAttributes: { deferredFields: {}, humanModified: true },
+            aiAttributes: {
+              deferredFields: {},
+              fields: { packageName: { value: 'original' } },
+            },
           },
           deferredUnmodified: {
             id: 'deferredUnmodified',

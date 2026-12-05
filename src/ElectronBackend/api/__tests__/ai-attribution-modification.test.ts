@@ -4,769 +4,542 @@
 // SPDX-License-Identifier: Apache-2.0
 import { sql } from 'kysely';
 
+import { AI_FIELD_KEYS } from '../../../shared/shared-types';
 import { getDb } from '../../db/db';
-import { AttributionResourceAccess } from '../../types/types';
 import { getSaveFileArgs } from '../getSaveFileArgs';
 import { mutations } from '../mutations';
+import { queries } from '../queries';
 import {
   attributionContent,
   attributionFixture,
   initializeAiAttributionFixture,
   linkedAttributionIds,
-  readAiMetadata,
-  resourceAccessOf,
 } from './ai-attribution-test-helpers';
 
-const contentFieldCases = [
-  [
-    'package name',
-    { packageName: 'before' },
-    { packageName: 'after' },
-    'package_name',
-    'after',
-  ],
-  [
-    'package version',
-    { packageVersion: '1' },
-    { packageVersion: '2' },
-    'package_version',
-    '2',
-  ],
-  [
-    'package namespace',
-    { packageNamespace: 'before' },
-    { packageNamespace: 'after' },
-    'package_namespace',
-    'after',
-  ],
-  [
-    'package PURL qualifier',
-    { packagePURLAppendix: '?classifier=sources' },
-    { packagePURLAppendix: '?classifier=javadoc' },
-    'package_purl_appendix',
-    '?classifier=javadoc',
-  ],
-  [
-    'package PURL subpath',
-    { packagePURLAppendix: '#/before' },
-    { packagePURLAppendix: '#/after' },
-    'package_purl_appendix',
-    '#/after',
-  ],
-  [
-    'added package PURL appendix',
-    {},
-    { packagePURLAppendix: '?arch=x86_64' },
-    'package_purl_appendix',
-    '?arch=x86_64',
-  ],
-  [
-    'removed package PURL appendix',
-    { packagePURLAppendix: '?arch=x86_64' },
-    {},
-    'package_purl_appendix',
-    null,
-  ],
-  [
-    'package type',
-    { packageType: 'npm' },
-    { packageType: 'maven' },
-    'package_type',
-    'maven',
-  ],
-  [
-    'URL',
-    { url: 'https://before.example' },
-    { url: 'https://after.example' },
-    'url',
-    'https://after.example',
-  ],
-  [
-    'copyright',
-    { copyright: 'before' },
-    { copyright: 'after' },
-    'copyright',
-    'after',
-  ],
-  [
-    'license name',
-    { licenseName: 'MIT' },
-    { licenseName: 'BSD-3-Clause' },
-    'license_name',
-    'BSD-3-Clause',
-  ],
-  [
-    'license text',
-    { licenseText: 'before' },
-    { licenseText: 'after' },
-    'license_text',
-    'after',
-  ],
-  ['comment', { comment: 'before' }, { comment: 'after' }, 'comment', 'after'],
-  [
-    'first-party status',
-    { firstParty: false },
-    { firstParty: true },
-    'first_party',
-    1,
-  ],
-] as const;
+async function fieldRows(id = 'ai') {
+  return getDb()
+    .selectFrom('attribution_ai_field')
+    .selectAll()
+    .where('attribution_uuid', '=', id)
+    .where('metadata_present', '=', 1)
+    .orderBy('field_name')
+    .execute();
+}
 
-describe('AI attribution modifications', () => {
-  it.each([
-    {
-      name: 'empty text remains equivalent to missing text',
-      before: {},
-      after: { comment: '' },
-      humanModified: null,
+describe('derived AI field modification', () => {
+  it.each(AI_FIELD_KEYS)(
+    'tracks additions and reversions of omitted %s metadata across copies and reloads',
+    async (key) => {
+      const empty = key === 'firstParty' ? false : '';
+      const added = key === 'firstParty' ? true : 'human-added';
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a', '/copy'],
+        attributions: {
+          ai: attributionFixture('ai', { aiAttributes: {} }),
+        },
+        resourceLinks: { '/a': ['ai'] },
+      });
+      for (const value of [added, empty, added]) {
+        await mutations.updateAttributions({
+          attributions: { ai: attributionFixture('ai', { [key]: value }) },
+        });
+        const row = await getDb()
+          .selectFrom('attribution_ai_field')
+          .selectAll()
+          .where('attribution_uuid', '=', 'ai')
+          .where('field_name', '=', key)
+          .executeTakeFirstOrThrow();
+        expect(row).toMatchObject({
+          metadata_present: 0,
+          value: null,
+          modified: Number(value === added),
+        });
+        expect(
+          (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+            .packageInfo.aiStatus?.humanModified,
+        ).toBe(value === added);
+      }
+      await mutations.createOrMatchAttributions({
+        resourcePath: '/copy',
+        attributions: {
+          copy: attributionFixture('ai', { [key]: added, comment: 'copy' }),
+        },
+      });
+      const [copy] = await linkedAttributionIds('/copy');
+      expect(copy).not.toBe('ai');
+      const { result: saved } = await getSaveFileArgs();
+      for (const id of ['ai', copy]) {
+        expect(saved.manualAttributions[id].aiAttributes).toHaveProperty(
+          'fields',
+          {},
+        );
+        // Reload must reconstruct the status without the legacy aggregate flag.
+        delete saved.manualAttributions[id].aiAttributes!.humanModified;
+      }
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a', '/copy'],
+        attributions: saved.manualAttributions,
+        resourceLinks: saved.resourcesToAttributions,
+      });
+      for (const id of ['ai', copy]) {
+        const { result } = await queries.getAttributionData({
+          attributionUuid: id,
+        });
+        expect(result.packageInfo.aiStatus?.humanModified).toBe(true);
+        await expect(
+          queries.getAiReviewFields({ attributionUuid: id }),
+        ).resolves.toEqual({ result: {} });
+      }
     },
-    {
-      name: 'first-party license changes are ignored',
-      before: { firstParty: true, licenseName: 'MIT' },
-      after: { firstParty: true, licenseName: 'GPL-3.0' },
-      humanModified: null,
-    },
-    {
-      name: 'changing first-party status counts as an edit',
-      before: { firstParty: true },
-      after: { firstParty: false },
-      humanModified: 1,
-    },
-  ])('$name', async ({ before, after, humanModified }) => {
-    await initializeAiAttributionFixture({
-      resourcePaths: ['/a'],
-      attributions: {
-        ai: attributionFixture('ai', { ...before, aiAttributes: {} }),
-      },
-      resourceLinks: { '/a': ['ai'] },
-    });
+  );
 
-    await mutations.updateAttributions({
-      attributions: {
-        ai: attributionFixture('ai', { ...after }),
-      },
-    });
-
-    await expect(readAiMetadata('ai', 'human_modified')).resolves.toEqual({
-      human_modified: humanModified,
-    });
-  });
-
-  it.each([
-    {
-      property: 'attributionConfidence' as const,
-      value: 0.9,
-      column: 'attribution_confidence',
-      persisted: 0.9,
-    },
-    {
-      property: 'followUp' as const,
-      value: true,
-      column: 'follow_up',
-      persisted: 1,
-    },
-    {
-      property: 'needsReview' as const,
-      value: true,
-      column: 'needs_review',
-      persisted: 1,
-    },
-    {
-      property: 'preSelected' as const,
-      value: true,
-      column: 'pre_selected',
-      persisted: 1,
-    },
-  ])(
-    'updates the auditing field $property without marking content edited',
-    async ({ property, value, column, persisted }) => {
+  it.each([{}, { reason: 'No value found', deferred: true }])(
+    'preserves explicit metadata without an original value: %j',
+    async (field) => {
       await initializeAiAttributionFixture({
         resourcePaths: ['/a'],
         attributions: {
           ai: attributionFixture('ai', {
-            packageName: 'unchanged',
-            aiAttributes: { model: 'kept', humanModified: false },
+            packageName: 'human-added',
+            aiAttributes: { fields: { packageName: field } },
           }),
         },
         resourceLinks: { '/a': ['ai'] },
       });
+      expect((await fieldRows())[0]).toMatchObject({
+        metadata_present: 1,
+        modified: 1,
+        value: null,
+      });
+      const { result: saved } = await getSaveFileArgs();
+      expect(saved.manualAttributions.ai.aiAttributes?.fields).toEqual({
+        packageName: field,
+      });
       await mutations.updateAttributions({
-        attributions: {
-          ai: attributionFixture('ai', {
-            packageName: 'unchanged',
-            [property]: value,
-          }),
-        },
+        attributions: { ai: attributionFixture('ai') },
       });
-      const content = await attributionContent('ai');
-      expect(content.package_name).toBe('unchanged');
-      expect(content).toHaveProperty(column, persisted);
-      await expect(readAiMetadata('ai')).resolves.toEqual({
-        additional_data: '{"model":"kept"}',
-        human_modified: 0,
-      });
+      expect((await fieldRows())[0].modified).toBe(0);
     },
   );
 
-  it('updates a bulk property on every selected attribution without marking content edited', async () => {
-    await initializeAiAttributionFixture({
-      resourcePaths: ['/a'],
-      attributions: {
-        first: attributionFixture('first', {
-          aiAttributes: { model: 'a', humanModified: false },
-        }),
-        second: attributionFixture('second', {
-          aiAttributes: { model: 'b', humanModified: false },
-        }),
-      },
-      resourceLinks: { '/a': ['first', 'second'] },
-    });
-    await mutations.updateAttributionProperty({
-      selection: { mode: 'explicit', attributionUuids: ['first', 'second'] },
-      property: 'needsReview',
-      value: true,
-    });
-    expect((await attributionContent('first')).needs_review).toBe(1);
-    expect((await attributionContent('second')).needs_review).toBe(1);
-    await expect(
-      getDb()
-        .selectFrom('attribution_ai')
-        .select(['attribution_uuid', 'human_modified'])
-        .orderBy('attribution_uuid')
-        .execute(),
-    ).resolves.toEqual([
-      { attribution_uuid: 'first', human_modified: 0 },
-      { attribution_uuid: 'second', human_modified: 0 },
-    ]);
-  });
-
-  it('updates a focused content edit alongside the bulk property update', async () => {
-    await initializeAiAttributionFixture({
-      resourcePaths: ['/a'],
-      attributions: {
-        bulkOnly: attributionFixture('bulkOnly', {
-          packageName: 'same',
-          aiAttributes: { model: 'bulk', humanModified: false },
-        }),
-        focused: attributionFixture('focused', {
-          packageName: 'before',
-          packagePURLAppendix: '?classifier=sources#/src',
-          aiAttributes: { model: 'focused', humanModified: false },
-        }),
-        ordinary: attributionFixture('ordinary', { packageName: 'ordinary' }),
-      },
-      resourceLinks: { '/a': ['bulkOnly', 'focused', 'ordinary'] },
-    });
-    await mutations.updateAttributionProperty({
-      selection: {
-        mode: 'explicit',
-        attributionUuids: ['bulkOnly', 'focused', 'ordinary'],
-      },
-      property: 'needsReview',
-      value: true,
-      attributions: {
-        focused: attributionFixture('focused', { packageName: 'after' }),
-      },
-      focusedAttributionUuid: 'focused',
-    });
-    expect((await attributionContent('focused')).package_name).toBe('after');
-    expect((await attributionContent('focused')).needs_review).toBe(1);
-    expect((await attributionContent('bulkOnly')).needs_review).toBe(1);
-    expect((await attributionContent('ordinary')).needs_review).toBe(1);
-    await expect(readAiMetadata('bulkOnly', 'human_modified')).resolves.toEqual(
-      { human_modified: 0 },
-    );
-    expect((await readAiMetadata('focused')).human_modified).toBe(1);
-    await expect(
-      getDb()
-        .selectFrom('attribution_ai')
-        .selectAll()
-        .where('attribution_uuid', '=', 'ordinary')
-        .execute(),
-    ).resolves.toEqual([]);
-  });
-
-  it.each(contentFieldCases)(
-    'marks changed %s content as human modified',
-    async (_name, before, after, column, expectedValue) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/a'],
-        attributions: {
-          ai: attributionFixture('ai', {
-            ...before,
-            aiAttributes: { model: 'kept', humanModified: false },
-          }),
-        },
-        resourceLinks: { '/a': ['ai'] },
-      });
-      const beforeContent = await attributionContent('ai');
-      await mutations.updateAttributions({
-        attributions: {
-          ai: attributionFixture('ai', { ...after }),
-        },
-      });
-      const afterContent = await attributionContent('ai');
-      expect(afterContent).not.toEqual(beforeContent);
-      expect(afterContent).toHaveProperty(column, expectedValue);
-      const { result } = await getSaveFileArgs();
-      expect(result.manualAttributions.ai).toMatchObject({
-        ...after,
-        aiAttributes: { model: 'kept', humanModified: true },
-      });
-    },
-  );
-
-  it.each([undefined, false, true])(
-    'preserves humanModified=%s when all content fields are resubmitted unchanged',
-    async (humanModified) => {
-      const content = {
-        packageName: 'name',
-        packageVersion: '1.0',
-        packageNamespace: 'namespace',
-        packageType: 'npm',
-        packagePURLAppendix: '?arch=x86_64#/src',
-        url: 'https://example.com',
-        copyright: 'copyright',
-        licenseName: 'MIT',
-        licenseText: 'license text',
-        comment: 'comment',
-        firstParty: false,
+  it.each([false, true])(
+    'tracks changes and reversions against original firstParty=%s, including save/reload',
+    async (original) => {
+      const field = {
+        value: original,
+        deferred: true,
+        reason: 'Check the package owner',
       };
       await initializeAiAttributionFixture({
         resourcePaths: ['/a'],
         attributions: {
           ai: attributionFixture('ai', {
-            ...content,
-            aiAttributes: { model: 'kept', humanModified },
+            firstParty: original,
+            aiAttributes: { fields: { firstParty: field } },
+          }),
+        },
+        resourceLinks: { '/a': ['ai'] },
+      });
+      await expect(
+        queries.getAiReviewFields({ attributionUuid: 'ai' }),
+      ).resolves.toEqual({ result: { firstParty: field } });
+      for (const firstParty of [!original, original, undefined]) {
+        await mutations.updateAttributions({
+          attributions: { ai: attributionFixture('ai', { firstParty }) },
+        });
+        const modified = Boolean(firstParty) !== original;
+        expect((await fieldRows())[0]).toMatchObject({
+          field_name: 'firstParty',
+          value: String(original),
+          modified: Number(modified),
+          deferred: 1,
+        });
+        expect(
+          (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+            .packageInfo.aiStatus,
+        ).toEqual({ humanModified: modified, deferred: true });
+        const { result: saved } = await getSaveFileArgs();
+        expect(saved.manualAttributions.ai.aiAttributes).toEqual({
+          fields: { firstParty: field },
+          humanModified: modified,
+        });
+        await initializeAiAttributionFixture({
+          resourcePaths: ['/a'],
+          attributions: saved.manualAttributions,
+          resourceLinks: saved.resourcesToAttributions,
+        });
+        expect((await fieldRows())[0].modified).toBe(Number(modified));
+      }
+    },
+  );
+
+  it('recomputes the attribution-type flag on an edited copy', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/a', '/copy'],
+      attributions: {
+        ai: attributionFixture('ai', {
+          firstParty: false,
+          aiAttributes: { fields: { firstParty: { value: false } } },
+        }),
+      },
+      resourceLinks: { '/a': ['ai'] },
+    });
+    await mutations.createOrMatchAttributions({
+      resourcePath: '/copy',
+      attributions: { copy: attributionFixture('ai', { firstParty: true }) },
+    });
+    const [copy] = await linkedAttributionIds('/copy');
+    expect(copy).not.toBe('ai');
+    expect((await fieldRows(copy))[0]).toMatchObject({
+      field_name: 'firstParty',
+      value: 'false',
+      modified: 1,
+    });
+    expect((await fieldRows())[0].modified).toBe(0);
+    expect(
+      (await getSaveFileArgs()).result.manualAttributions[copy].aiAttributes
+        ?.fields?.firstParty?.value,
+    ).toBe(false);
+  });
+
+  it.each(['licenseName', 'copyright'] as const)(
+    'ignores hidden first-party %s differences and refreshes them when switching attribution type',
+    async (key) => {
+      const ai = attributionFixture('ai', {
+        firstParty: true,
+        packageName: 'original',
+        [key]: 'changed',
+        aiAttributes: {
+          humanModified: true,
+          fields: {
+            [key]: { value: 'original', reason: 'AI evidence' },
+            packageName: { value: 'original' },
+            firstParty: { value: true },
+          },
+        },
+      });
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a'],
+        attributions: { ai },
+        resourceLinks: { '/a': ['ai'] },
+      });
+
+      expect((await fieldRows()).every(({ modified }) => modified === 0)).toBe(
+        true,
+      );
+      for (const firstParty of [true, false, true]) {
+        await mutations.updateAttributions({
+          attributions: { ai: { ...ai, firstParty } },
+        });
+        expect(await fieldRows()).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              field_name: key,
+              value: 'original',
+              modified: Number(!firstParty),
+              reason: 'AI evidence',
+            }),
+            expect.objectContaining({ field_name: 'packageName', modified: 0 }),
+          ]),
+        );
+        const { result } = await queries.getAttributionData({
+          attributionUuid: 'ai',
+        });
+        expect(result.packageInfo.aiStatus?.humanModified).toBe(!firstParty);
+        expect(result.packageInfo[key]).toBe('changed');
+      }
+
+      const { result: saved } = await getSaveFileArgs();
+      expect(saved.manualAttributions.ai.aiAttributes?.humanModified).toBe(
+        false,
+      );
+      expect(saved.manualAttributions.ai[key]).toBeUndefined();
+      // Saving omits inactive values without deleting the working-session copy.
+      expect(
+        (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+          .packageInfo[key],
+      ).toBe('changed');
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a'],
+        attributions: saved.manualAttributions,
+        resourceLinks: saved.resourcesToAttributions,
+      });
+      expect((await fieldRows()).every(({ modified }) => modified === 0)).toBe(
+        true,
+      );
+    },
+  );
+
+  it('still counts visible package-field edits on first-party attributions', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/a'],
+      attributions: {
+        ai: attributionFixture('ai', {
+          firstParty: true,
+          packageVersion: 'changed',
+          aiAttributes: { fields: { packageVersion: { value: 'original' } } },
+        }),
+      },
+      resourceLinks: { '/a': ['ai'] },
+    });
+    expect((await fieldRows())[0].modified).toBe(1);
+    expect(
+      (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+        .packageInfo.aiStatus?.humanModified,
+    ).toBe(true);
+  });
+
+  it.each(AI_FIELD_KEYS.filter((key) => key !== 'firstParty'))(
+    'updates and reverts %s without changing AI evidence or deferral',
+    async (key) => {
+      const original = 'original';
+      const aiField = {
+        value: original,
+        deferred: true,
+        reason: 'Reason',
+        details: '**Evidence**',
+      };
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a'],
+        attributions: {
+          ai: attributionFixture('ai', {
+            [key]: original,
+            aiAttributes: { fields: { [key]: aiField } },
+          }),
+        },
+        resourceLinks: { '/a': ['ai'] },
+      });
+      for (const value of ['changed', '', original]) {
+        await mutations.updateAttributions({
+          attributions: { ai: attributionFixture('ai', { [key]: value }) },
+        });
+        expect(await fieldRows()).toEqual([
+          expect.objectContaining({
+            field_name: key,
+            modified: Number(value !== original),
+            value: original,
+            deferred: 1,
+          }),
+        ]);
+        const { result } = await queries.getAttributionData({
+          attributionUuid: 'ai',
+        });
+        expect(result.packageInfo.aiStatus).toEqual({
+          deferred: true,
+          humanModified: value !== original,
+        });
+        const { result: saved } = await getSaveFileArgs();
+        expect(saved.manualAttributions.ai.aiAttributes).toEqual({
+          humanModified: value !== original,
+          fields: { [key]: aiField },
+        });
+      }
+    },
+  );
+
+  it.each([undefined, false, true])(
+    'ignores imported humanModified=%s and compares missing originals against empty values',
+    async (humanModified) => {
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/a'],
+        attributions: {
+          ai: attributionFixture('ai', {
+            packageName: 'name',
+            comment: 'before',
+            aiAttributes: {
+              humanModified,
+              fields: {
+                packageName: { reason: 'Original not available' },
+                url: { value: '' },
+              },
+            },
           }),
         },
         resourceLinks: { '/a': ['ai'] },
       });
       await mutations.updateAttributions({
         attributions: {
-          ai: attributionFixture('ai', content),
+          ai: attributionFixture('ai', {
+            packageName: 'changed',
+            comment: 'changed',
+          }),
         },
       });
-
-      expect(await readAiMetadata('ai')).toEqual({
-        additional_data: '{"model":"kept"}',
-        human_modified:
-          humanModified === undefined ? null : Number(humanModified),
-      });
+      expect(await fieldRows()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field_name: 'packageName', modified: 1 }),
+          expect.objectContaining({ field_name: 'url', modified: 0 }),
+        ]),
+      );
+      const { result: saved } = await getSaveFileArgs();
+      expect(saved.manualAttributions.ai.aiAttributes?.humanModified).toBe(
+        true,
+      );
     },
   );
 
-  it('updates an ordinary attribution appendix without creating AI metadata', async () => {
+  it('initializes differences and reconstructs them on save/reload', async () => {
+    const ai = attributionFixture('ai', {
+      packageName: 'edited',
+      url: 'https://example.org',
+      aiAttributes: {
+        humanModified: false,
+        fields: { packageName: { value: 'original' }, url: { value: '' } },
+      },
+    });
     await initializeAiAttributionFixture({
       resourcePaths: ['/a'],
-      attributions: {
-        ordinary: attributionFixture('ordinary', {
-          packagePURLAppendix: '?classifier=sources',
-        }),
-      },
-      resourceLinks: { '/a': ['ordinary'] },
+      attributions: { ai },
+      resourceLinks: { '/a': ['ai'] },
     });
-
-    await mutations.updateAttributions({
-      attributions: {
-        ordinary: attributionFixture('ordinary', {
-          packagePURLAppendix: '?classifier=javadoc',
-        }),
-      },
-    });
-
-    expect((await attributionContent('ordinary')).package_purl_appendix).toBe(
-      '?classifier=javadoc',
-    );
-    const { result } = await getSaveFileArgs();
-    expect(result.manualAttributions.ordinary).not.toHaveProperty(
-      'aiAttributes',
-    );
-  });
-
-  it('marks only the edited writable clone of a mixed attribution', async () => {
+    expect((await fieldRows()).map((row) => row.modified)).toEqual([1, 1]);
+    const { result: saved } = await getSaveFileArgs();
+    expect(saved.manualAttributions.ai.aiAttributes?.humanModified).toBe(true);
+    expect(
+      saved.manualAttributions.ai.aiAttributes?.fields?.packageName,
+    ).not.toHaveProperty('modified');
     await initializeAiAttributionFixture({
-      resourcePaths: ['/first', '/second'],
-      attributions: {
-        shared: attributionFixture('shared', {
-          packageName: 'before',
-          packagePURLAppendix: '?classifier=sources#/src',
-          aiAttributes: { origin: 'test' },
-        }),
-      },
-      resourceLinks: {
-        '/first': ['shared'],
-        '/second': ['shared'],
-      },
-      readonlyRules: [{ path: '/second', readonly: true }],
+      resourcePaths: ['/a'],
+      attributions: saved.manualAttributions,
+      resourceLinks: saved.resourcesToAttributions,
     });
-
-    await mutations.modifyOrMatchOnlyOnOneResource({
-      resourcePath: '/first',
-      attributions: {
-        shared: attributionFixture('shared', {
-          packageName: 'before',
-          packagePURLAppendix: '?classifier=javadoc#/src',
-        }),
-      },
-    });
-
-    const editedUuid = (await linkedAttributionIds('/first'))[0];
-    expect(editedUuid).not.toBe('shared');
-    expect(await linkedAttributionIds('/second')).toEqual(['shared']);
-    expect((await attributionContent(editedUuid)).package_purl_appendix).toBe(
-      '?classifier=javadoc#/src',
-    );
-    expect((await attributionContent('shared')).package_purl_appendix).toBe(
-      '?classifier=sources#/src',
-    );
-    await expect(
-      getDb()
-        .selectFrom('attribution_ai')
-        .select(['attribution_uuid', 'human_modified'])
-        .where('attribution_uuid', 'in', ['shared', editedUuid])
-        .orderBy('attribution_uuid')
-        .execute(),
-    ).resolves.toEqual(
-      expect.arrayContaining([
-        { attribution_uuid: editedUuid, human_modified: 1 },
-        { attribution_uuid: 'shared', human_modified: null },
-      ]),
-    );
+    expect((await fieldRows()).map((row) => row.modified)).toEqual([1, 1]);
   });
 
-  it.each([undefined, false, true])(
-    'keeps the human modified flag after reverting an edit starting with %s',
-    async (humanModified) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/a'],
-        attributions: {
-          ai: attributionFixture('ai', {
-            packageName: 'original',
-            aiAttributes: { humanModified },
-          }),
-          ordinary: attributionFixture('ordinary', { packageName: 'original' }),
-        },
-        resourceLinks: { '/a': ['ai', 'ordinary'] },
-      });
-
-      for (const packageName of ['edited', 'original']) {
-        await mutations.updateAttributions({
-          attributions: {
-            ai: attributionFixture('ai', { packageName }),
-            ordinary: attributionFixture('ordinary', { packageName }),
-          },
-        });
-        await expect(readAiMetadata('ai', 'human_modified')).resolves.toEqual({
-          human_modified: 1,
-        });
-        expect((await attributionContent('ordinary')).package_name).toBe(
-          packageName,
-        );
-      }
-
-      await expect(
-        getDb()
-          .selectFrom('attribution_ai')
-          .selectAll()
-          .where('attribution_uuid', '=', 'ordinary')
-          .execute(),
-      ).resolves.toEqual([]);
-    },
-  );
-
-  it('rolls back an attribution edit when marking its AI row fails', async () => {
+  it('retains aggregate modification until every changed field is reverted', async () => {
     await initializeAiAttributionFixture({
       resourcePaths: ['/a'],
       attributions: {
         ai: attributionFixture('ai', {
-          packageName: 'before',
-          aiAttributes: { humanModified: false },
+          packageName: 'changed',
+          url: 'changed',
+          aiAttributes: {
+            fields: {
+              packageName: { value: 'original' },
+              url: { value: 'original' },
+            },
+          },
         }),
       },
       resourceLinks: { '/a': ['ai'] },
     });
-    await sql`
-        CREATE TRIGGER reject_human_modified
-        BEFORE UPDATE OF human_modified ON attribution_ai
-        BEGIN
-          SELECT RAISE(ABORT, 'test flag update failure');
-        END
-      `.execute(getDb());
+    for (const url of ['changed', 'original']) {
+      await mutations.updateAttributions({
+        attributions: {
+          ai: attributionFixture('ai', { packageName: 'original', url }),
+        },
+      });
+      expect(
+        (await queries.getAttributionData({ attributionUuid: 'ai' })).result
+          .packageInfo.aiStatus?.humanModified,
+      ).toBe(url === 'changed');
+    }
+  });
 
-    const originalLinks = await linkedAttributionIds('/a');
+  it('refreshes only the writable copy when editing a mixed attribution', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/writable', '/readonly'],
+      attributions: {
+        ai: attributionFixture('ai', {
+          packageName: 'original',
+          aiAttributes: {
+            fields: { packageName: { value: 'original', deferred: true } },
+          },
+        }),
+      },
+      resourceLinks: { '/writable': ['ai'], '/readonly': ['ai'] },
+      readonlyRules: [{ path: '/readonly', readonly: true }],
+    });
+    await mutations.updateAttributions({
+      attributions: {
+        ai: attributionFixture('ai', { packageName: 'changed' }),
+      },
+    });
+    const [copy] = await linkedAttributionIds('/writable');
+    expect(copy).not.toBe('ai');
+    expect(await linkedAttributionIds('/readonly')).toEqual(['ai']);
+    expect((await fieldRows())[0].modified).toBe(0);
+    expect((await fieldRows(copy))[0]).toMatchObject({
+      modified: 1,
+      deferred: 1,
+      value: 'original',
+    });
+  });
+
+  it('recomputes flags when creating an edited copy', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/a', '/copy'],
+      attributions: {
+        ai: attributionFixture('ai', {
+          packageName: 'original',
+          aiAttributes: { fields: { packageName: { value: 'original' } } },
+        }),
+      },
+      resourceLinks: { '/a': ['ai'] },
+    });
+    await mutations.createOrMatchAttributions({
+      resourcePath: '/copy',
+      attributions: {
+        copy: attributionFixture('ai', { packageName: 'changed' }),
+      },
+    });
+    const [copy] = await linkedAttributionIds('/copy');
+    expect((await fieldRows(copy))[0]).toMatchObject({
+      modified: 1,
+      value: 'original',
+    });
+    expect((await fieldRows())[0].modified).toBe(0);
+  });
+
+  it('updates a focused content edit alongside an auditing-only bulk change', async () => {
+    const original = attributionFixture('ai', {
+      packageName: 'original',
+      aiAttributes: { fields: { packageName: { value: 'original' } } },
+    });
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/a'],
+      attributions: { ai: original, other: { ...original, id: 'other' } },
+      resourceLinks: { '/a': ['ai', 'other'] },
+    });
+    await mutations.updateAttributionProperty({
+      selection: { mode: 'explicit', attributionUuids: ['ai', 'other'] },
+      property: 'needsReview',
+      value: true,
+      attributions: {
+        ai: attributionFixture('ai', { packageName: 'changed' }),
+      },
+      focusedAttributionUuid: 'ai',
+    });
+    expect((await fieldRows())[0].modified).toBe(1);
+    expect((await fieldRows('other'))[0].modified).toBe(0);
+    expect((await attributionContent('other')).needs_review).toBe(1);
+  });
+
+  it('rolls back content when updating the cache fails', async () => {
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/a'],
+      attributions: {
+        ai: attributionFixture('ai', {
+          packageName: 'original',
+          aiAttributes: { fields: { packageName: { value: 'original' } } },
+        }),
+      },
+      resourceLinks: { '/a': ['ai'] },
+    });
+    await sql`CREATE TRIGGER reject_modified BEFORE UPDATE OF modified ON attribution_ai_field
+      BEGIN SELECT RAISE(ABORT, 'cache update failed'); END`.execute(getDb());
     try {
       await expect(
         mutations.updateAttributions({
           attributions: {
-            ai: attributionFixture('ai', { packageName: 'after' }),
+            ai: attributionFixture('ai', { packageName: 'changed' }),
           },
         }),
-      ).rejects.toThrow('test flag update failure');
+      ).rejects.toThrow('cache update failed');
     } finally {
-      await sql`DROP TRIGGER IF EXISTS reject_human_modified`.execute(getDb());
+      await sql`DROP TRIGGER reject_modified`.execute(getDb());
     }
-    expect(await linkedAttributionIds('/a')).toEqual(originalLinks);
-    expect((await attributionContent('ai')).package_name).toBe('before');
-    await expect(readAiMetadata('ai', 'human_modified')).resolves.toEqual({
-      human_modified: 0,
-    });
-    await mutations.updateAttributions({
-      attributions: {
-        ai: attributionFixture('ai', { packageName: 'after' }),
-      },
-    });
-    expect((await attributionContent('ai')).package_name).toBe('after');
-  });
-
-  it.each([
-    {
-      name: 'omitted flag, same content',
-      humanModified: undefined,
-      editContent: false,
-      expected: null,
-    },
-    {
-      name: 'false flag, same content',
-      humanModified: false,
-      editContent: false,
-      expected: 0,
-    },
-    {
-      name: 'true flag, same content',
-      humanModified: true,
-      editContent: false,
-      expected: 1,
-    },
-    {
-      name: 'omitted flag, changed content',
-      humanModified: undefined,
-      editContent: true,
-      expected: 1,
-    },
-    {
-      name: 'false flag, changed content',
-      humanModified: false,
-      editContent: true,
-      expected: 1,
-    },
-    {
-      name: 'true flag, changed content',
-      humanModified: true,
-      editContent: true,
-      expected: 1,
-    },
-  ])(
-    'copies manual AI metadata for $name',
-    async ({ humanModified, editContent, expected }) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/source', '/copy'],
-        attributions: {
-          source: attributionFixture('source', {
-            packageName: 'original',
-            aiAttributes: {
-              opaque: { nested: [1, true] },
-              humanModified,
-            },
-          }),
-        },
-        resourceLinks: { '/source': ['source'] },
-      });
-      await mutations.createOrMatchAttributions({
-        resourcePath: '/copy',
-        attributions: {
-          copy: attributionFixture('source', {
-            packageName: editContent ? 'edited' : 'original',
-            needsReview: true,
-          }),
-        },
-      });
-      const copyLinks = await linkedAttributionIds('/copy');
-      expect(copyLinks).toHaveLength(1);
-      const [copyUuid] = copyLinks;
-      expect(copyUuid).not.toBe('source');
-      expect((await attributionContent(copyUuid)).package_name).toBe(
-        editContent ? 'edited' : 'original',
-      );
-      expect((await attributionContent('source')).package_name).toBe(
-        'original',
-      );
-      await expect(readAiMetadata(copyUuid)).resolves.toEqual({
-        additional_data: '{"opaque":{"nested":[1,true]}}',
-        human_modified: expected,
-      });
-      await expect(readAiMetadata('source')).resolves.toEqual({
-        additional_data: '{"opaque":{"nested":[1,true]}}',
-        human_modified:
-          humanModified === undefined ? null : Number(humanModified),
-      });
-    },
-  );
-
-  it.each([undefined, false, true])(
-    'preserves mixed attribution metadata for an auditing edit with humanModified=%s',
-    async (humanModified) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/readonly', '/writable'],
-        attributions: {
-          shared: attributionFixture('shared', {
-            packageName: 'original',
-            aiAttributes: {
-              opaque: { nested: [1, true] },
-              humanModified,
-            },
-          }),
-        },
-        resourceLinks: {
-          '/readonly': ['shared'],
-          '/writable': ['shared'],
-        },
-        readonlyRules: [{ path: '/readonly', readonly: true }],
-      });
-      await mutations.updateAttributions({
-        attributions: {
-          shared: attributionFixture('shared', {
-            packageName: 'original',
-            needsReview: true,
-          }),
-        },
-      });
-      const [cloneUuid] = await linkedAttributionIds('/writable');
-      expect(cloneUuid).not.toBe('shared');
-      expect(await linkedAttributionIds('/readonly')).toEqual(['shared']);
-      expect(await resourceAccessOf('shared')).toBe(
-        AttributionResourceAccess.Readonly,
-      );
-      expect(await resourceAccessOf(cloneUuid)).toBe(
-        AttributionResourceAccess.Writable,
-      );
-      for (const uuid of ['shared', cloneUuid]) {
-        await expect(readAiMetadata(uuid)).resolves.toEqual({
-          additional_data: '{"opaque":{"nested":[1,true]}}',
-          human_modified:
-            humanModified === undefined ? null : Number(humanModified),
-        });
-      }
-    },
-  );
-
-  it('creates a separate manual copy when the target has different AI metadata', async () => {
-    await initializeAiAttributionFixture({
-      resourcePaths: ['/source', '/target', '/copy'],
-      attributions: {
-        source: attributionFixture('source', {
-          packageName: 'source',
-          aiAttributes: { origin: 'source', humanModified: true },
-        }),
-        target: attributionFixture('target', {
-          packageName: 'target',
-          aiAttributes: { origin: 'target', humanModified: false },
-        }),
-      },
-      resourceLinks: {
-        '/source': ['source'],
-        '/target': ['target'],
-      },
-    });
-    await mutations.createOrMatchAttributions({
-      resourcePath: '/copy',
-      attributions: {
-        copy: attributionFixture('source', { packageName: 'target' }),
-      },
-    });
-    const copyUuids = await linkedAttributionIds('/copy');
-    expect(copyUuids).toHaveLength(1);
-    const [copyUuid] = copyUuids;
-    expect(copyUuid).not.toBe('source');
-    expect(copyUuid).not.toBe('target');
-    const { result: saved } = await getSaveFileArgs();
-    expect(saved.manualAttributions[copyUuid]).toMatchObject({
-      packageName: 'target',
-      aiAttributes: { origin: 'source', humanModified: true },
-    });
-    expect(saved.manualAttributions.source).toMatchObject({
-      packageName: 'source',
-      aiAttributes: { origin: 'source', humanModified: true },
-    });
-    expect(saved.resourcesToAttributions['/source']).toEqual(['source']);
-    expect(saved.resourcesToAttributions['/target']).toEqual(['target']);
-    expect(Object.keys(saved.manualAttributions)).toHaveLength(3);
-    await expect(readAiMetadata('target')).resolves.toEqual({
-      additional_data: '{"origin":"target"}',
-      human_modified: 0,
-    });
-  });
-
-  it('rolls back a new attribution when copying AI metadata fails', async () => {
-    await initializeAiAttributionFixture({
-      resourcePaths: ['/source', '/copy'],
-      attributions: {
-        source: attributionFixture('source', {
-          packageName: 'source',
-          aiAttributes: { opaque: true },
-        }),
-      },
-      resourceLinks: { '/source': ['source'] },
-    });
-    await sql`
-        CREATE TRIGGER reject_ai_copy BEFORE INSERT ON attribution_ai
-        BEGIN SELECT RAISE(ABORT, 'test AI copy failure'); END
-      `.execute(getDb());
-    const originalLinks = await linkedAttributionIds('/source');
-    try {
-      await expect(
-        mutations.createOrMatchAttributions({
-          resourcePath: '/copy',
-          attributions: {
-            copy: attributionFixture('source', { packageName: 'edited' }),
-          },
-        }),
-      ).rejects.toThrow('test AI copy failure');
-    } finally {
-      await sql`DROP TRIGGER IF EXISTS reject_ai_copy`.execute(getDb());
-    }
-    expect(await linkedAttributionIds('/source')).toEqual(originalLinks);
-    expect(await linkedAttributionIds('/copy')).toEqual([]);
-    await expect(
-      getDb().selectFrom('attribution').select('uuid').execute(),
-    ).resolves.toEqual([{ uuid: 'source' }]);
-    await expect(
-      getDb().selectFrom('attribution_ai').selectAll().execute(),
-    ).resolves.toEqual([
-      {
-        attribution_uuid: 'source',
-        additional_data: '{"opaque":true}',
-        deferred_fields: null,
-        human_modified: null,
-      },
-    ]);
-    await mutations.createOrMatchAttributions({
-      resourcePath: '/copy',
-      attributions: {
-        copy: attributionFixture('source', { packageName: 'edited' }),
-      },
-    });
-    expect(await linkedAttributionIds('/copy')).toHaveLength(1);
-  });
-
-  it('creates an edited manual copy without AI metadata when its source has none', async () => {
-    await initializeAiAttributionFixture({
-      resourcePaths: ['/source', '/copy'],
-      attributions: {
-        source: attributionFixture('source', { packageName: 'original' }),
-      },
-      resourceLinks: { '/source': ['source'] },
-    });
-    await mutations.createOrMatchAttributions({
-      resourcePath: '/copy',
-      attributions: {
-        copy: attributionFixture('source', { packageName: 'edited' }),
-      },
-    });
-    const [copyUuid] = await linkedAttributionIds('/copy');
-    expect(copyUuid).not.toBe('source');
-    await expect(
-      getDb().selectFrom('attribution_ai').selectAll().execute(),
-    ).resolves.toEqual([]);
+    expect((await attributionContent('ai')).package_name).toBe('original');
+    expect((await fieldRows())[0].modified).toBe(0);
   });
 });

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { skipToken } from '@tanstack/react-query';
+import { skipToken, type UseQueryResult } from '@tanstack/react-query';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { PackageInfo } from '../../../shared/shared-types';
@@ -17,10 +17,16 @@ export interface AttributionDetailsSelection {
   isPending: boolean;
 }
 
-export interface AttributionDetailsPresentation {
+export type FormDataQuery<FormData> = Pick<
+  UseQueryResult<FormData>,
+  'data' | 'isSuccess' | 'isError'
+>;
+
+export interface AttributionDetailsPresentation<FormData = unknown> {
   attributionId?: string;
   resourceId: string;
   packageInfo: PackageInfo;
+  formData?: FormData;
   isExternal: boolean;
   isAttributionReadonly: boolean;
   isResourceReadonly: boolean;
@@ -39,8 +45,9 @@ function isSettled(query: { isSuccess: boolean; isError: boolean }): boolean {
   return query.isSuccess || query.isError;
 }
 
-export function useAttributionDetailsPresentation(
+export function useAttributionDetailsPresentation<FormData>(
   selection: AttributionDetailsSelection,
+  formDataQuery?: FormDataQuery<FormData>,
 ) {
   const dispatch = useAppDispatch();
   const databaseInitialized = useDatabaseInitialized();
@@ -79,6 +86,7 @@ export function useAttributionDetailsPresentation(
       selectedAttributionQuery.isPending);
   const applicableQueriesSettled =
     (!attributionId || isSettled(selectedAttributionQuery)) &&
+    (!formDataQuery || !attributionId || isSettled(formDataQuery)) &&
     (!selectedPackageInfo?.originalAttributionId ||
       isSettled(originalAttributionQuery)) &&
     (!selectedPackageInfo?.id || isSettled(resourceInfoQuery)) &&
@@ -89,7 +97,7 @@ export function useAttributionDetailsPresentation(
   const isLoading = selectionIsPending || !applicableQueriesSettled;
 
   const currentPresentation = useMemo<
-    AttributionDetailsPresentation | undefined
+    AttributionDetailsPresentation<FormData> | undefined
   >(() => {
     if (attributionId && !selectedPackageInfo) {
       return undefined;
@@ -102,6 +110,7 @@ export function useAttributionDetailsPresentation(
       attributionId: attributionId || undefined,
       resourceId,
       packageInfo: selectedPackageInfo ?? EMPTY_DISPLAY_PACKAGE_INFO,
+      formData: formDataQuery?.data,
       isExternal: selectedAttributionQuery.data?.isExternal === true,
       isAttributionReadonly: selectedPackageInfo?.resourceAccess === 'readonly',
       isResourceReadonly: readonlyPathsQuery.data?.has(resourceKey) === true,
@@ -132,6 +141,7 @@ export function useAttributionDetailsPresentation(
     selectedPackageInfo,
     resourceId,
     selectedAttributionQuery.data,
+    formDataQuery?.data,
     originalAttributionQuery.data,
     resourceInfoQuery.data,
     resourceInfoQuery.isSuccess,
@@ -144,7 +154,7 @@ export function useAttributionDetailsPresentation(
     breakpointsQuery.data,
   ]);
   const [presentation, setPresentation] =
-    useState<AttributionDetailsPresentation>();
+    useState<AttributionDetailsPresentation<FormData>>();
   const initializedContextRef = useRef<
     | {
         attributionId: string;
@@ -205,7 +215,7 @@ export function useAttributionDetailsPresentation(
     selectionIsPending,
   ]);
 
-  const initialPresentation = useMemo<AttributionDetailsPresentation>(
+  const initialPresentation = useMemo<AttributionDetailsPresentation<FormData>>(
     () => ({
       attributionId: attributionId || undefined,
       resourceId,

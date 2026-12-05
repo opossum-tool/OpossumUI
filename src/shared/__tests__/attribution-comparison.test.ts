@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import { isAiFieldModified } from '../ai-review';
 import {
   ATTRIBUTION_CONTENT_ATTRIBUTES,
   COMPARE_TO_MANUAL_ATTRIBUTION_ATTRIBUTES,
-  getEffectiveHumanModified,
   hasSameAttributionContent,
   isEqualToManualAttribution,
   THIRD_PARTY_KEYS,
@@ -190,51 +190,29 @@ test('treats an empty PURL appendix as equivalent to a missing appendix', () => 
   ).toBe(true);
 });
 
-describe.each([
-  {
-    name: 'omitted flag, unchanged content',
-    flag: undefined,
-    changed: false,
-    expected: undefined,
+test.each([
+  [undefined, undefined, false],
+  ['changed', undefined, true],
+  ['', undefined, false],
+  [undefined, '', false],
+  ['', '', false],
+  ['added', '', true],
+  ['', 'original', true],
+  [undefined, 'original', true],
+  ['original', 'original', false],
+  ['Original', 'original', true],
+  ['original ', 'original', true],
+  [false, false, false],
+  [true, true, false],
+  [true, false, true],
+  [false, true, true],
+  [undefined, false, false],
+  [undefined, true, true],
+  [true, undefined, true],
+  [false, undefined, false],
+] as const)(
+  'compares AI field %s with original %s: %s',
+  (current, original, expected) => {
+    expect(isAiFieldModified(current, original)).toBe(expected);
   },
-  {
-    name: 'false flag, unchanged content',
-    flag: false,
-    changed: false,
-    expected: false,
-  },
-  {
-    name: 'true flag, unchanged content',
-    flag: true,
-    changed: false,
-    expected: true,
-  },
-  {
-    name: 'omitted flag, changed content',
-    flag: undefined,
-    changed: true,
-    expected: true,
-  },
-  {
-    name: 'false flag, changed content',
-    flag: false,
-    changed: true,
-    expected: true,
-  },
-  {
-    name: 'true flag, changed content',
-    flag: true,
-    changed: true,
-    expected: true,
-  },
-])('getEffectiveHumanModified: $name', ({ flag, changed, expected }) => {
-  it('returns the effective flag', () => {
-    expect(
-      getEffectiveHumanModified(
-        BASE,
-        changed ? { ...BASE, packageName: 'changed' } : BASE,
-        flag,
-      ),
-    ).toBe(expected);
-  });
-});
+);

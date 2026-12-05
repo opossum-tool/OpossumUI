@@ -27,36 +27,42 @@ beforeEach(async () => {
     attributions: {
       clean: attributionFixture('clean', {
         packageName: 'AI clean',
-        aiAttributes: {},
+        aiAttributes: { fields: { packageName: { value: 'AI clean' } } },
       }),
       deferred: attributionFixture('deferred', {
         packageName: 'AI deferred',
-        aiAttributes: { deferredFields: {} },
+        aiAttributes: {
+          deferredFields: {},
+          fields: { packageName: { value: 'AI deferred' } },
+        },
       }),
       allStatuses: attributionFixture('allStatuses', {
         packageName: 'AI all statuses',
         followUp: true,
         aiAttributes: {
           deferredFields: { licenseName: {} },
-          humanModified: true,
+          fields: { packageName: { value: 'original' } },
         },
       }),
       followUp: attributionFixture('followUp', {
         packageName: 'AI follow-up',
         followUp: true,
-        aiAttributes: { humanModified: false },
+        aiAttributes: { fields: { packageName: { value: 'AI follow-up' } } },
       }),
       modified: attributionFixture('modified', {
         packageName: 'AI modified',
-        aiAttributes: { humanModified: true },
+        aiAttributes: { fields: { packageName: { value: 'original' } } },
       }),
       readonly: attributionFixture('readonly', {
         packageName: 'AI readonly',
-        aiAttributes: { deferredFields: {} },
+        aiAttributes: {
+          deferredFields: {},
+          fields: { packageName: { value: 'AI readonly' } },
+        },
       }),
       unlinked: attributionFixture('unlinked', {
         packageName: 'AI unlinked',
-        aiAttributes: {},
+        aiAttributes: { fields: { packageName: { value: 'AI unlinked' } } },
       }),
       manual: attributionFixture('manual', {
         packageName: 'AI manual',
