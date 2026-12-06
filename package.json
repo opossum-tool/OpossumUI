@@ -51,7 +51,7 @@
     "uuid": "14.0.3"
   },
   "devDependencies": {
-    "@babel/core": "8.1.4",
+    "@babel/core": "8.1.5",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@commitlint/types": "21.3.0",
