@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import type { Attributions } from '../../../shared/shared-types';
+import { defaultCriteria } from '../attributions/__tests__/attribution-query-test-helpers';
 import { getSaveFileArgs } from '../getSaveFileArgs';
 import { mutations } from '../mutations';
 import { queries } from '../queries';
@@ -13,6 +14,105 @@ import {
 } from './ai-attribution-test-helpers';
 
 describe('deferred fields', () => {
+  describe.each(['licenseName', 'copyright'] as const)(
+    '%s applicability',
+    (key) => {
+      it.each([false, true])(
+        'preserves reviewed=%s across first-party switches and reloads',
+        async (reviewed) => {
+          const field = {
+            value: 'Original AI value',
+            deferred: true,
+            ...(reviewed ? { reviewed: true } : {}),
+            reason: 'Check the source',
+            details: '**Evidence**',
+          };
+          await initializeAiAttributionFixture({
+            resourcePaths: ['/source'],
+            attributions: {
+              source: attributionFixture('source', {
+                [key]: field.value,
+                aiAttributes: { fields: { [key]: field } },
+              }),
+            },
+            resourceLinks: { '/source': ['source'] },
+          });
+
+          for (const firstParty of [false, true, false]) {
+            const { result: before } = await queries.getAttributionData({
+              attributionUuid: 'source',
+            });
+            await mutations.updateAttributions({
+              attributions: { source: { ...before.packageInfo, firstParty } },
+            });
+            const { result: saved } = await getSaveFileArgs();
+            expect(
+              saved.manualAttributions.source.aiAttributes?.fields,
+            ).toEqual({
+              [key]: field,
+            });
+            await initializeAiAttributionFixture({
+              resourcePaths: ['/source'],
+              attributions: saved.manualAttributions,
+              resourceLinks: saved.resourcesToAttributions,
+            });
+
+            const deferred = !firstParty && !reviewed;
+            const { result: details } = await queries.getAttributionData({
+              attributionUuid: 'source',
+            });
+            expect(details.packageInfo.aiStatus?.deferred).toBe(deferred);
+            expect(details.packageInfo.aiFieldReviews).toEqual(
+              reviewed ? { [key]: true } : {},
+            );
+            expect(
+              (await queries.getAiReviewFields({ attributionUuid: 'source' }))
+                .result,
+            ).toEqual({ [key]: field });
+            const { result: counts } = await queries.getAiReviewCounts({
+              ...defaultCriteria,
+              includeReadonly: true,
+            });
+            expect(counts.deferred).toBe(Number(deferred));
+            expect(counts.fullyResolved).toBe(Number(!deferred));
+            const { result: progress } = await queries.getAiProgressBarData();
+            expect(
+              progress.deferredModified + progress.deferredUnmodified,
+            ).toBe(Number(deferred));
+          }
+        },
+      );
+    },
+  );
+
+  it.each([
+    { fields: { packageName: { deferred: true } } },
+    { fields: { firstParty: { deferred: true } } },
+    { deferredFields: {} },
+    {
+      fields: { licenseName: { deferred: true, reviewed: true } },
+      deferredFields: { license: 'Legacy deferral' },
+    },
+  ])(
+    'keeps applicable and legacy first-party deferrals active: %j',
+    async (aiAttributes) => {
+      await initializeAiAttributionFixture({
+        resourcePaths: ['/source'],
+        attributions: {
+          source: attributionFixture('source', {
+            firstParty: true,
+            aiAttributes,
+          }),
+        },
+        resourceLinks: { '/source': ['source'] },
+      });
+      expect(
+        (await queries.getAttributionData({ attributionUuid: 'source' })).result
+          .packageInfo.aiStatus?.deferred,
+      ).toBe(true);
+    },
+  );
+
   it('keeps a deferral reviewed when reverting a human edit', async () => {
     const reviewedField = { value: 'AI name', deferred: true, reviewed: true };
     await initializeAiAttributionFixture({

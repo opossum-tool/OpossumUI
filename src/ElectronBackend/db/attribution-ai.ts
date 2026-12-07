@@ -15,17 +15,25 @@ import {
   type AiReviewFilter,
   isAiAttributionFieldModified,
 } from '../../shared/ai-review';
-import type { AttributionContent } from '../../shared/attribution-comparison';
-import type {
-  AiAttributes,
-  AiReviewField,
-  AiReviewSupportedField,
-  CommonPackageInfo,
-  PackageInfo,
+import {
+  type AttributionContent,
+  THIRD_PARTY_KEYS,
+} from '../../shared/attribution-comparison';
+import {
+  AI_REVIEW_SUPPORTED_FIELDS,
+  type AiAttributes,
+  type AiReviewField,
+  type AiReviewSupportedField,
+  type CommonPackageInfo,
+  type PackageInfo,
 } from '../../shared/shared-types';
 import { packageInfoFromAttributionRow } from './attributionData';
 import type { Attribution, AttributionAi, DB } from './generated/databaseTypes';
 import { jsonArraySelection } from './json-array-selection';
+
+const AI_REVIEW_THIRD_PARTY_FIELDS = AI_REVIEW_SUPPORTED_FIELDS.filter((key) =>
+  THIRD_PARTY_KEYS.includes(key),
+);
 
 const AI_ORIGINAL_CONTENT_COLUMNS = [
   'original_package_name',
@@ -136,11 +144,22 @@ export function getAiDeferredExpression(
 ) {
   const fields = eb
     .selectFrom('attribution_ai_field')
+    .innerJoin(
+      'attribution',
+      'attribution.uuid',
+      'attribution_ai_field.attribution_uuid',
+    )
     .select('attribution_uuid')
     .whereRef(
       'attribution_ai_field.attribution_uuid',
       '=',
       'attribution_ai.attribution_uuid',
+    )
+    .where((eb) =>
+      eb.or([
+        eb('attribution.first_party', '=', 0),
+        eb('field_name', 'not in', AI_REVIEW_THIRD_PARTY_FIELDS),
+      ]),
     );
   return eb.or([
     eb.exists(fields.where('deferred', '=', 1).where('reviewed', '=', 0)),
