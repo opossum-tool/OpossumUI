@@ -206,7 +206,7 @@ export const CONFIRM_REPLACE_POPUP_LABEL = 'confirm replace popup';
 
 export const FORCE_UNLOCK_POPUP_LABEL = 'force unlock popup';
 
-async function expectPopupShown(popupLabel: string): Promise<void> {
+export async function expectPopupShown(popupLabel: string): Promise<void> {
   await waitFor(() => {
     const popup = screen.getByLabelText(popupLabel);
     expect(popup).toBeVisible();

@@ -27,12 +27,16 @@ import {
   expectAttributionFormIsEmpty,
   expectAttributionFormLicenseText,
   expectAttributionFormMatchesPackageInfo,
+  expectAuditingOptionChipNotShown,
+  expectAuditingOptionChipShown,
   expectConfirmSavePopupIsVisible,
   expectFormFieldValues,
   expectMergeDialogMergesIntoCurrentProject,
   expectMergeDialogOpen,
   expectMergeDialogShowsCurrentFile,
+  expectPackageCardPreferredStatus,
   expectPopupHidden,
+  expectPopupShown,
   expectResourceItemsNotShown,
   expectResourceItemsShown,
   expectUnsavedChangesPopupOpen,
@@ -42,6 +46,7 @@ import {
   fillAttributionLicenseText,
   fillFormField,
   gotoResource,
+  saveChangesInAttributionColumn,
   selectLicenseExpressionOption,
 } from '../testing/ui';
 
@@ -74,6 +79,9 @@ const [wasPreferredOriginalAttributionId, wasPreferredOriginalPackageInfo] =
   });
 const [wasPreferredAttributionId, wasPreferredPackageInfo] =
   faker.opossum.rawAttribution({ ...wasPreferredOriginalPackageInfo });
+const externalAttributions = deserializeAttributions({
+  [wasPreferredOriginalAttributionId]: wasPreferredOriginalPackageInfo,
+});
 
 const legacyOpossumFileFormat = {
   fileType: FileType.LEGACY_OPOSSUM,
@@ -90,19 +98,20 @@ const data = getParsedInputFileEnrichedWithTestData({
     [resourceName4]: 1,
     [resourceName5]: 1,
   }),
-  externalAttributions: deserializeAttributions({
-    [wasPreferredOriginalAttributionId]: wasPreferredOriginalPackageInfo,
-  }),
+  externalAttributions,
   resourcesToExternalAttributions: {
     [faker.opossum.filePath(resourceName1)]: [
       wasPreferredOriginalAttributionId,
     ],
   },
-  manualAttributions: deserializeAttributions({
-    [attributionId1]: packageInfo1,
-    [attributionId2]: packageInfo2,
-    [wasPreferredAttributionId]: wasPreferredPackageInfo,
-  }),
+  manualAttributions: deserializeAttributions(
+    {
+      [attributionId1]: packageInfo1,
+      [attributionId2]: packageInfo2,
+      [wasPreferredAttributionId]: wasPreferredPackageInfo,
+    },
+    externalAttributions,
+  ),
   resourcesToManualAttributions: {
     [faker.opossum.filePath(resourceName1)]: [attributionId1],
     [faker.opossum.filePath(resourceName2)]: [attributionId1],
@@ -119,6 +128,69 @@ const data = getParsedInputFileEnrichedWithTestData({
 });
 
 describe('updating attributions', () => {
+  it('keeps a previously preferred attribution unchanged when its modification is cancelled', async () => {
+    await renderApp({ data });
+    await gotoResource(resourceName5);
+
+    fillFormField('comment', faker.lorem.sentence());
+    await expectPopupShown('confirmation dialog');
+    await clickPopupButton('confirmation dialog', text.buttons.cancel);
+    await expectPopupHidden('confirmation dialog');
+
+    await expectFormFieldValues({ comment: '' });
+    await expectAuditingOptionChipShown('was-preferred');
+    await expectAuditingOptionChipNotShown('is-modified-preferred');
+    await expectAttributionColumnButtonEnabled('save', false);
+    await expectPackageCardPreferredStatus(
+      ATTRIBUTIONS_PANEL,
+      wasPreferredPackageInfo,
+      'previously preferred',
+    );
+  });
+
+  it('updates preferred status on save and restores it when the original content is saved again', async () => {
+    await renderApp({ data });
+    await gotoResource(resourceName5);
+    await expectAuditingOptionChipShown('was-preferred');
+
+    fillFormField('comment', faker.lorem.sentence());
+    await clickPopupButton('confirmation dialog', text.buttons.ok);
+    await expectPopupHidden('confirmation dialog');
+    await expectAuditingOptionChipNotShown('was-preferred');
+    await expectAuditingOptionChipShown('is-modified-preferred');
+    await expectPackageCardPreferredStatus(
+      ATTRIBUTIONS_PANEL,
+      wasPreferredPackageInfo,
+      'previously preferred',
+    );
+
+    await saveChangesInAttributionColumn();
+    await expectPackageCardPreferredStatus(
+      ATTRIBUTIONS_PANEL,
+      wasPreferredPackageInfo,
+      'modified previously preferred',
+    );
+
+    fillFormField('comment', '');
+    await expectAuditingOptionChipNotShown('is-modified-preferred');
+    await expectAuditingOptionChipShown('was-preferred');
+    await expectPackageCardPreferredStatus(
+      ATTRIBUTIONS_PANEL,
+      wasPreferredPackageInfo,
+      'modified previously preferred',
+    );
+
+    await saveChangesInAttributionColumn();
+    await expectPackageCardPreferredStatus(
+      ATTRIBUTIONS_PANEL,
+      wasPreferredPackageInfo,
+      'previously preferred',
+    );
+
+    fillFormField('comment', faker.lorem.sentence());
+    await expectPopupShown('confirmation dialog');
+  });
+
   it('warns user of unsaved changes if user attempts to open new file before saving', async () => {
     const { sendToChannel } = await renderApp({ data });
     const comment = faker.lorem.sentences();

@@ -173,6 +173,26 @@ export async function expectPackageCardAiIcons(
   await expectAiStatusIcons(icons, card);
 }
 
+export async function expectPackageCardPreferredStatus(
+  panelTestId: PanelTestId,
+  packageInfo: PackageInfoForLabels,
+  status: 'previously preferred' | 'modified previously preferred',
+): Promise<void> {
+  const isModified = status === 'modified previously preferred';
+  const visibleIcon = isModified
+    ? 'Modified preferred icon'
+    : 'Was Preferred icon';
+  const hiddenIcon = isModified
+    ? 'Was Preferred icon'
+    : 'Modified preferred icon';
+
+  await waitFor(() => {
+    const card = within(getPackageCard(panelTestId, packageInfo));
+    expect(card.getByLabelText(visibleIcon)).toBeVisible();
+    expect(card.queryByLabelText(hiddenIcon)).not.toBeInTheDocument();
+  }, SETTLED_TIMEOUT);
+}
+
 export async function clickPackageCardCheckbox(
   panelTestId: PanelTestId,
   packageInfo: PackageInfoForLabels,
