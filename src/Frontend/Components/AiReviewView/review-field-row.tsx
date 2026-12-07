@@ -74,6 +74,7 @@ export function ReviewFieldRow({
   const isEmpty =
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
   const summaryReason = modified ? undefined : aiField?.reason;
+  const summaryDivider = expanded ? classes.expandedSummaryCell : {};
   const toggle = () => setExpanded((current) => !current);
 
   function renderValue(multiline = false) {
@@ -113,12 +114,18 @@ export function ReviewFieldRow({
   return (
     <>
       <MuiTableRow
-        hover
-        selected={expanded}
         onClick={toggle}
-        sx={{ cursor: 'pointer' }}
+        sx={[
+          classes.summaryRow,
+          modified ? classes.modifiedRow : {},
+          expanded
+            ? modified
+              ? classes.expandedModifiedRow
+              : classes.expandedRow
+            : {},
+        ]}
       >
-        <MuiTableCell sx={classes.chevronCell}>
+        <MuiTableCell sx={[classes.chevronCell, summaryDivider]}>
           <MuiIconButton
             aria-label={
               expanded
@@ -141,12 +148,16 @@ export function ReviewFieldRow({
             )}
           </MuiIconButton>
         </MuiTableCell>
-        <MuiTableCell sx={classes.cell}>
+        <MuiTableCell sx={[classes.cell, summaryDivider]}>
           <AiReviewStateChip state={state} modified={modified} />
         </MuiTableCell>
-        <MuiTableCell sx={classes.fieldCell}>{field.label}</MuiTableCell>
-        <MuiTableCell sx={classes.cell}>{renderValue()}</MuiTableCell>
-        <MuiTableCell sx={classes.cell}>
+        <MuiTableCell sx={[classes.fieldCell, summaryDivider]}>
+          {field.label}
+        </MuiTableCell>
+        <MuiTableCell sx={[classes.cell, summaryDivider]}>
+          {renderValue()}
+        </MuiTableCell>
+        <MuiTableCell sx={[classes.cell, summaryDivider]}>
           <MuiBox
             component="span"
             sx={[
@@ -154,60 +165,65 @@ export function ReviewFieldRow({
               !summaryReason ? classes.emptyValue : {},
             ]}
           >
-            {summaryReason || '—'}
+            {summaryReason || text.aiReviewView.emptyValue}
           </MuiBox>
         </MuiTableCell>
       </MuiTableRow>
       {expanded && (
-        <MuiTableRow id={detailsId}>
+        <MuiTableRow
+          id={detailsId}
+          sx={modified ? classes.modifiedRow : undefined}
+        >
           <MuiTableCell colSpan={5} sx={classes.detailCell}>
             <MuiBox sx={classes.detailGrid}>
-              <MuiTypography sx={classes.detailLabel}>
-                {text.aiReviewView.value}
-              </MuiTypography>
-              <MuiBox sx={[classes.detailValueCell, classes.valueRow]}>
-                <MuiBox
-                  sx={[
-                    classes.detailValue,
-                    { flex: 1 },
-                    isEmpty ? classes.emptyValue : {},
-                  ]}
-                >
-                  {renderValue(true)}
-                </MuiBox>
-                {aiField?.deferred && formProps.onEdit && (
-                  <MuiButton
-                    size="small"
-                    variant={isReviewed ? 'text' : 'contained'}
-                    disableElevation
-                    startIcon={isReviewed ? <UndoIcon /> : <CheckIcon />}
+              <MuiBox sx={[classes.detailSection, modified ? { pb: 1 } : {}]}>
+                <MuiTypography sx={classes.detailLabel}>
+                  {text.aiReviewView.value}
+                </MuiTypography>
+                <MuiBox sx={[classes.detailValueCell, classes.valueRow]}>
+                  <MuiBox
                     sx={[
-                      classes.reviewAction,
-                      isReviewed
-                        ? classes.undoReviewAction
-                        : classes.markReviewedAction,
+                      classes.detailValue,
+                      { flex: 1 },
+                      isEmpty ? classes.emptyValue : {},
                     ]}
-                    onClick={() => {
-                      void formProps.onEdit?.(() => {
-                        const nextReviews = { ...reviews };
-                        if (isReviewed) {
-                          delete nextReviews[field.key];
-                        } else {
-                          nextReviews[field.key] = true;
-                        }
-                        formProps.onUpdate({
-                          aiFieldReviews: nextReviews,
-                        });
-                      });
-                    }}
                   >
-                    <MuiBox component="span" sx={classes.reviewActionLabel}>
-                      {isReviewed
-                        ? text.aiReviewView.undoReview
-                        : text.aiReviewView.markReviewed}
-                    </MuiBox>
-                  </MuiButton>
-                )}
+                    {renderValue(true)}
+                  </MuiBox>
+                  {aiField?.deferred && formProps.onEdit && (
+                    <MuiButton
+                      size="small"
+                      variant={isReviewed ? 'text' : 'contained'}
+                      disableElevation
+                      startIcon={isReviewed ? <UndoIcon /> : <CheckIcon />}
+                      sx={[
+                        classes.reviewAction,
+                        isReviewed
+                          ? classes.undoReviewAction
+                          : classes.markReviewedAction,
+                      ]}
+                      onClick={() => {
+                        void formProps.onEdit?.(() => {
+                          const nextReviews = { ...reviews };
+                          if (isReviewed) {
+                            delete nextReviews[field.key];
+                          } else {
+                            nextReviews[field.key] = true;
+                          }
+                          formProps.onUpdate({
+                            aiFieldReviews: nextReviews,
+                          });
+                        });
+                      }}
+                    >
+                      <MuiBox component="span" sx={classes.reviewActionLabel}>
+                        {isReviewed
+                          ? text.aiReviewView.undoReview
+                          : text.aiReviewView.markReviewed}
+                      </MuiBox>
+                    </MuiButton>
+                  )}
+                </MuiBox>
               </MuiBox>
               <MuiBox
                 component="section"
@@ -217,62 +233,75 @@ export function ReviewFieldRow({
                 aria-label={
                   !modified ? text.aiReviewView.originalAiSuggestion : undefined
                 }
-                sx={[
-                  classes.suggestionSection,
-                  modified ? classes.modifiedSuggestion : {},
-                ]}
+                sx={classes.suggestionSection}
               >
                 {modified && (
-                  <>
+                  <MuiBox sx={classes.suggestionHeader}>
                     <MuiTypography
                       component="h3"
                       id={`${detailsId}-suggestion`}
                       sx={classes.suggestionHeading}
                     >
-                      {text.aiReviewView.originalAiSuggestion}
+                      <MuiBox
+                        component="span"
+                        sx={classes.suggestionHeadingText}
+                      >
+                        {text.aiReviewView.originalAiSuggestion}
+                      </MuiBox>
                     </MuiTypography>
-                    <MuiTypography sx={classes.detailLabel}>
-                      {text.aiReviewView.value}
-                    </MuiTypography>
-                    <MuiBox sx={classes.detailValueCell}>
-                      <OriginalAiValue
-                        field={field.key}
-                        value={aiField?.value}
-                        onEdit={formProps.onEdit}
-                        onUpdate={formProps.onUpdate}
-                      />
-                    </MuiBox>
-                  </>
+                  </MuiBox>
                 )}
-                <MuiTypography sx={classes.detailLabel}>
-                  {text.aiReviewView.reason}
-                </MuiTypography>
-                <MuiTypography
-                  sx={[
-                    classes.detailValueCell,
-                    classes.detailValue,
-                    !aiField?.reason ? classes.emptyValue : {},
-                  ]}
-                >
-                  {aiField?.reason || '—'}
-                </MuiTypography>
-                <MuiTypography sx={classes.detailLabel}>
-                  {text.aiReviewView.details}
-                </MuiTypography>
                 <MuiBox
                   sx={[
-                    classes.detailValueCell,
-                    classes.detailValue,
-                    aiField?.details ? classes.markdown : classes.emptyValue,
+                    classes.detailSection,
+                    modified ? classes.originalSuggestionBody : { pt: 0 },
                   ]}
                 >
-                  {aiField?.details ? (
-                    <Markdown components={markdownComponents} skipHtml>
-                      {aiField.details}
-                    </Markdown>
-                  ) : (
-                    '—'
+                  {modified && (
+                    <>
+                      <MuiTypography sx={classes.detailLabel}>
+                        {text.aiReviewView.value}
+                      </MuiTypography>
+                      <MuiBox sx={classes.detailValueCell}>
+                        <OriginalAiValue
+                          field={field.key}
+                          value={aiField?.value}
+                          onEdit={formProps.onEdit}
+                          onUpdate={formProps.onUpdate}
+                        />
+                      </MuiBox>
+                    </>
                   )}
+                  <MuiTypography sx={classes.detailLabel}>
+                    {text.aiReviewView.reason}
+                  </MuiTypography>
+                  <MuiTypography
+                    sx={[
+                      classes.detailValueCell,
+                      classes.detailValue,
+                      !aiField?.reason ? classes.emptyValue : {},
+                    ]}
+                  >
+                    {aiField?.reason || text.aiReviewView.emptyValue}
+                  </MuiTypography>
+                  <MuiTypography sx={classes.detailLabel}>
+                    {text.aiReviewView.details}
+                  </MuiTypography>
+                  <MuiBox
+                    sx={[
+                      classes.detailValueCell,
+                      classes.detailValue,
+                      aiField?.details ? classes.markdown : classes.emptyValue,
+                    ]}
+                  >
+                    {aiField?.details ? (
+                      <Markdown components={markdownComponents} skipHtml>
+                        {aiField.details}
+                      </Markdown>
+                    ) : (
+                      text.aiReviewView.emptyValue
+                    )}
+                  </MuiBox>
                 </MuiBox>
               </MuiBox>
             </MuiBox>

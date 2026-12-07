@@ -196,6 +196,7 @@ export const text = {
     moreActions: 'More actions',
   },
   aiReviewView: {
+    emptyValue: '—',
     modified: 'Modified',
     reviewed: 'Reviewed',
     aiGenerated: 'AI generated',

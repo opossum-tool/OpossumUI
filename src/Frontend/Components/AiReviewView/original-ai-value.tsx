@@ -29,7 +29,7 @@ export function OriginalAiValue({
       ? originalValue
         ? text.packageLists.firstParty
         : text.filters.thirdParty
-      : originalValue;
+      : originalValue || text.aiReviewView.emptyValue;
 
   return (
     <MuiBox
@@ -37,7 +37,15 @@ export function OriginalAiValue({
       aria-label={text.aiReviewView.originalAiValue}
       sx={classes.valueRow}
     >
-      <MuiBox sx={[classes.detailValue, { flex: 1 }]}>{displayValue}</MuiBox>
+      <MuiBox
+        sx={[
+          classes.detailValue,
+          { flex: 1 },
+          originalValue === '' ? classes.emptyValue : {},
+        ]}
+      >
+        {displayValue}
+      </MuiBox>
       {onEdit && (
         <MuiButton
           size="small"

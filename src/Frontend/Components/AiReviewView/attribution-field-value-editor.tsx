@@ -120,7 +120,7 @@ export function AttributionFieldValueEditor({
           component="span"
           sx={[editorClasses.value, editorClasses.multiline]}
         >
-          {value || '—'}
+          {value || text.aiReviewView.emptyValue}
         </MuiBox>
         <EditOutlinedIcon fontSize="small" sx={editorClasses.editIcon} />
       </MuiButtonBase>
@@ -133,7 +133,7 @@ export function AttributionFieldValueEditor({
         component="span"
         sx={multiline ? classes.detailValue : classes.summaryValue}
       >
-        {value || '—'}
+        {value || text.aiReviewView.emptyValue}
       </MuiBox>
     );
   }
@@ -162,7 +162,7 @@ export function AttributionFieldValueEditor({
           component="span"
           sx={[editorClasses.value, multiline ? editorClasses.multiline : {}]}
         >
-          {value || '—'}
+          {value || text.aiReviewView.emptyValue}
         </MuiBox>
         <EditOutlinedIcon fontSize="small" sx={editorClasses.editIcon} />
       </MuiButtonBase>

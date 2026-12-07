@@ -525,6 +525,12 @@ describe('restoring original AI values', () => {
           name: text.aiReviewView.originalAiSuggestion,
         }),
       );
+      expect(
+        suggestion.getByRole('heading', {
+          name: text.aiReviewView.originalAiSuggestion,
+          level: 3,
+        }),
+      ).toBeVisible();
       expect(suggestion.getByText('Found in the source header')).toBeVisible();
       expect(
         suggestion.getByText('upstream', { selector: 'strong' }),
@@ -534,10 +540,15 @@ describe('restoring original AI values', () => {
           name: text.aiReviewView.undoReview,
         }),
       ).not.toBeInTheDocument();
-      expect(
+      const original = within(
         suggestion.getByRole('region', {
           name: text.aiReviewView.originalAiValue,
         }),
+      );
+      expect(
+        original.getByText(
+          value?.replaceAll('\n', ' ') || text.aiReviewView.emptyValue,
+        ),
       ).toBeVisible();
       expect(onUpdate).not.toHaveBeenCalled();
       await userEvent.click(
