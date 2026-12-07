@@ -13,6 +13,7 @@ import {
   type SyntheticFileProfile,
 } from '../synthetic-file/profiles';
 import { getSyntheticFilePath } from '../synthetic-file/writer';
+import { runWithCleanup } from './run-with-cleanup';
 
 const APP_LOAD_TIMEOUT = 180000;
 const selectedPerformanceScenarios = process.env.PERFORMANCE_SCENARIOS?.split(
@@ -251,7 +252,7 @@ export const test = baseTest.extend<PerformanceFixtures>({
             return metadata;
           };
 
-          try {
+          await runWithCleanup(id, async () => {
             await setup?.();
 
             if (tracing) {
@@ -283,8 +284,8 @@ export const test = baseTest.extend<PerformanceFixtures>({
                 metadata: await getMetadata(),
               });
             }
-          } finally {
-            try {
+          }, [
+            async () => {
               if (recordingStarted) {
                 await window.app.evaluate(
                   async ({ contentTracing }, outputPath) => {
@@ -301,10 +302,11 @@ export const test = baseTest.extend<PerformanceFixtures>({
                   metadata: await getMetadata(),
                 });
               }
-            } finally {
+            },
+            async () => {
               await teardown?.();
-            }
-          }
+            },
+          ]);
         });
       },
     );
