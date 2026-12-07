@@ -59,6 +59,13 @@ export function AiReviewStateChip({
       <MuiChip
         size="small"
         {...statePresentation[state]}
+        sx={[
+          statePresentation[state].sx,
+          {
+            transition: 'none',
+            '& .MuiChip-icon': { transition: 'none' },
+          },
+        ]}
         icon={
           modified ? (
             <HumanModifiedIcon
