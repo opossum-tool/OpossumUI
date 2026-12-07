@@ -75,6 +75,18 @@ export function ReviewFieldRow({
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
   const summaryReason = modified ? undefined : aiField?.reason;
   const summaryDivider = expanded ? classes.expandedSummaryCell : {};
+  const rowTint =
+    state === 'deferred'
+      ? {
+          collapsed: classes.deferredRow,
+          expanded: classes.expandedDeferredRow,
+        }
+      : modified
+        ? {
+            collapsed: classes.modifiedRow,
+            expanded: classes.expandedModifiedRow,
+          }
+        : undefined;
   const toggle = () => setExpanded((current) => !current);
 
   function renderValue(multiline = false) {
@@ -117,12 +129,9 @@ export function ReviewFieldRow({
         onClick={toggle}
         sx={[
           classes.summaryRow,
-          modified ? classes.modifiedRow : {},
           expanded
-            ? modified
-              ? classes.expandedModifiedRow
-              : classes.expandedRow
-            : {},
+            ? (rowTint?.expanded ?? classes.expandedRow)
+            : (rowTint?.collapsed ?? {}),
         ]}
       >
         <MuiTableCell sx={[classes.chevronCell, summaryDivider]}>
@@ -170,10 +179,7 @@ export function ReviewFieldRow({
         </MuiTableCell>
       </MuiTableRow>
       {expanded && (
-        <MuiTableRow
-          id={detailsId}
-          sx={modified ? classes.modifiedRow : undefined}
-        >
+        <MuiTableRow id={detailsId} sx={rowTint?.collapsed}>
           <MuiTableCell colSpan={5} sx={classes.detailCell}>
             <MuiBox sx={classes.detailGrid}>
               <MuiBox sx={[classes.detailSection, modified ? { pb: 1 } : {}]}>

@@ -19,6 +19,13 @@ const expandedModifiedRowBackground = alpha(
   expandedModifiedRowBackgroundOpacity,
 );
 
+function getRowBackgroundStyles(backgroundColor: string) {
+  return {
+    backgroundColor,
+    '&:hover': { backgroundColor },
+  };
+}
+
 export const aiReviewBodyClasses = {
   card: {
     flexShrink: 0,
@@ -60,24 +67,11 @@ export const aiReviewBodyClasses = {
   expandedSummaryCell: {
     borderBottomColor: 'divider',
   },
-  expandedRow: {
-    backgroundColor: OpossumColors.lightestBlue,
-    '&:hover': {
-      backgroundColor: OpossumColors.lightestBlue,
-    },
-  },
-  modifiedRow: {
-    backgroundColor: modifiedRowBackground,
-    '&:hover': {
-      backgroundColor: modifiedRowBackground,
-    },
-  },
-  expandedModifiedRow: {
-    backgroundColor: expandedModifiedRowBackground,
-    '&:hover': {
-      backgroundColor: expandedModifiedRowBackground,
-    },
-  },
+  expandedRow: getRowBackgroundStyles(OpossumColors.lightestBlue),
+  modifiedRow: getRowBackgroundStyles(modifiedRowBackground),
+  expandedModifiedRow: getRowBackgroundStyles(expandedModifiedRowBackground),
+  deferredRow: getRowBackgroundStyles(OpossumColors.lightOrange),
+  expandedDeferredRow: getRowBackgroundStyles(OpossumColors.lightOrangeOnHover),
   cell: { px: reviewCellPadding },
   headCell: {
     px: reviewCellPadding,
