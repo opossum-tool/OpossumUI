@@ -22,7 +22,7 @@ interface DialogRegistry {
 
 export type DialogClassification = 'workflow' | 'reference';
 
-export interface OpenDialog {
+interface OpenDialog {
   id: string;
   classification: DialogClassification;
 }
