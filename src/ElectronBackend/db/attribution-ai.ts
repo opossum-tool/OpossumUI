@@ -263,7 +263,7 @@ export function packageInfoWithAiStatusFromRow(
   };
 }
 
-export async function copyAttributionAi(
+export async function initializeAttributionAiFromSource(
   trx: Transaction<DB>,
   sourceUuid: string,
   targetUuid: string,
@@ -291,7 +291,7 @@ export async function copyAttributionAi(
   if (!result.numInsertedOrUpdatedRows) {
     return;
   }
-  await copyAttributionAiFields(trx, sourceUuid, targetUuid);
+  await initializeAttributionAiFieldsFromSource(trx, sourceUuid, targetUuid);
   const target = await trx
     .selectFrom('attribution')
     .select(ATTRIBUTION_CONTENT_COLUMNS)
@@ -304,7 +304,7 @@ export async function copyAttributionAi(
   );
 }
 
-async function copyAttributionAiFields(
+async function initializeAttributionAiFieldsFromSource(
   trx: Transaction<DB>,
   sourceUuid: string,
   targetUuid: string,

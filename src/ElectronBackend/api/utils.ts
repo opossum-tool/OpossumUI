@@ -24,8 +24,8 @@ import {
 } from '../../shared/attribution-comparison';
 import type { Attributions, PackageInfo } from '../../shared/shared-types';
 import {
-  copyAttributionAi,
   getAiFieldsByAttribution,
+  initializeAttributionAiFromSource,
   updateAttributionAiModified,
 } from '../db/attribution-ai';
 import {
@@ -777,7 +777,7 @@ export async function cloneMixedAttributionsForWritableResources(
         is_resolved: attribution.is_resolved,
       })
       .execute();
-    await copyAttributionAi(trx, attribution.uuid, newUuid);
+    await initializeAttributionAiFromSource(trx, attribution.uuid, newUuid);
 
     await trx
       .updateTable('resource_to_attribution')
@@ -955,7 +955,7 @@ async function matchOrCreateAttribution(
       is_external: 0,
     })
     .execute();
-  await copyAttributionAi(trx, packageInfo.id, newUuid);
+  await initializeAttributionAiFromSource(trx, packageInfo.id, newUuid);
   return newUuid;
 }
 
