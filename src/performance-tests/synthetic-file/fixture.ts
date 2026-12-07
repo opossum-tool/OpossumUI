@@ -3,7 +3,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 /* eslint-disable @typescript-eslint/no-magic-numbers */
-import { AI_FIELD_KEYS, type RawPackageInfo } from '../../shared/shared-types';
+import {
+  AI_FIELD_KEYS,
+  type AiFieldKey,
+  type AiReviewField,
+  type CommonPackageInfo,
+  type RawPackageInfo,
+} from '../../shared/shared-types';
 import type { SyntheticFileProfile } from './profiles';
 import {
   getSyntheticFileName,
@@ -117,7 +123,9 @@ function addSyntheticAiMetadata(
   const fieldKeys = AI_FIELD_KEYS.filter(
     (key) => typeof info[key] === 'string',
   );
-  const fields: NonNullable<RawPackageInfo['aiAttributes']>['fields'] = {};
+  const fields: NonNullable<
+    NonNullable<RawPackageInfo['aiAttributes']>['fields']
+  > = {};
   fields.firstParty = {
     value: Boolean(info.firstParty),
     reason: getSyntheticAiReason(index, 'firstParty'),
@@ -130,15 +138,18 @@ function addSyntheticAiMetadata(
   };
   // Defer roughly one fifth of AI attributions, rather than a field in every one.
   const isDeferred = isHighFanout || index % 5 === 0;
-  for (const [fieldIndex, key] of fieldKeys.entries()) {
+  function addField<K extends AiFieldKey>(key: K, fieldIndex: number) {
     const omitOriginal = !isHighFanout && key === 'url' && index % 5 <= 1;
     if (omitOriginal) {
-      info[key] = '';
+      info.url = '';
     }
-    const storedValue = info[key] as string;
+    const content: Pick<CommonPackageInfo, AiFieldKey> = info;
+    const storedValue = content[key];
     const variant = (index + fieldIndex) % 5;
-    fields[key] = {
-      ...(omitOriginal ? {} : { value: storedValue }),
+    const field: AiReviewField<K> & Record<string, unknown> = {
+      ...(omitOriginal || storedValue === undefined
+        ? {}
+        : { value: storedValue }),
       ...(variant === 0 ? { deferred: false } : {}),
       ...(isDeferred && (variant === 1 || variant === 2 || omitOriginal)
         ? { deferred: true }
@@ -147,10 +158,19 @@ function addSyntheticAiMetadata(
       ...(variant !== 4
         ? {
             reason: getSyntheticAiReason(index, key),
-            details: getSyntheticAiDetails(index, fieldIndex, key, storedValue),
+            details: getSyntheticAiDetails(
+              index,
+              fieldIndex,
+              key,
+              String(storedValue ?? ''),
+            ),
           }
         : {}),
     };
+    fields[key] = field;
+  }
+  for (const [fieldIndex, key] of fieldKeys.entries()) {
+    addField(key, fieldIndex);
   }
 
   // Keep the high-fanout attribution on the deferred path for performance scenarios.

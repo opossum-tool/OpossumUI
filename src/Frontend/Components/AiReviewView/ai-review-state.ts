@@ -10,8 +10,9 @@ export type AiReviewState = 'aiGenerated' | 'modified' | 'deferred';
 export function getAiReviewState(
   field?: AiReviewField,
   currentValue?: AiFieldValue,
+  isLegacy = false,
 ): { state: AiReviewState; modified: boolean } {
-  const modified = isAiFieldModified(currentValue, field?.value);
+  const modified = !isLegacy && isAiFieldModified(currentValue, field?.value);
   const state = field?.deferred
     ? 'deferred'
     : modified

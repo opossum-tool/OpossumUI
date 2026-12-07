@@ -14,6 +14,66 @@ import {
 } from './ai-attribution-test-helpers';
 
 describe('AI attribution fields', () => {
+  it('preserves empty text and false originals through edited copies and reloads', async () => {
+    const metadata: AiAttributes = {
+      fields: {
+        packageName: {
+          value: '',
+          reason: 'Empty manifest name',
+          extra: [true],
+        },
+        firstParty: { value: false, deferred: false },
+        licenseName: {},
+        futureField: { value: false, nested: { retained: '' } },
+      },
+      model: { version: 1 },
+    };
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source', '/copy'],
+      attributions: {
+        source: attributionFixture('source', { aiAttributes: metadata }),
+      },
+      resourceLinks: { '/source': ['source'] },
+    });
+    await mutations.createOrMatchAttributions({
+      resourcePath: '/copy',
+      attributions: {
+        copy: attributionFixture('source', {
+          packageName: 'human',
+          firstParty: true,
+        }),
+      },
+    });
+    const [copy] = await linkedAttributionIds('/copy');
+    const { result: saved } = await getSaveFileArgs();
+    expect(saved.manualAttributions.source.aiAttributes).toEqual({
+      ...metadata,
+      humanModified: false,
+    });
+    expect(saved.manualAttributions[copy].aiAttributes).toEqual({
+      ...metadata,
+      humanModified: true,
+    });
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source', '/copy'],
+      attributions: saved.manualAttributions,
+      resourceLinks: saved.resourcesToAttributions,
+    });
+    for (const id of ['source', copy]) {
+      const { result: fields } = await queries.getAiReviewFields({
+        attributionUuid: id,
+      });
+      expect(fields).toEqual({
+        packageName: { value: '', reason: 'Empty manifest name' },
+        firstParty: { value: false, deferred: false },
+        licenseName: {},
+      });
+      expect(
+        (await getSaveFileArgs()).result.manualAttributions[id].aiAttributes,
+      ).toEqual(saved.manualAttributions[id].aiAttributes);
+    }
+  });
+
   it('queries the complete normalized review metadata for one attribution without opaque extensions', async () => {
     await initializeAiAttributionFixture({
       resourcePaths: ['/source'],
@@ -104,7 +164,6 @@ describe('AI attribution fields', () => {
       field_name: 'copyright',
       metadata_present: 1,
       modified: 0,
-      value: null,
       deferred: 1,
       reason: 'No confirmed holder',
       details: '**Sources**',
@@ -115,11 +174,25 @@ describe('AI attribution fields', () => {
       field_name: 'licenseName',
       metadata_present: 1,
       modified: 1,
-      value: 'MIT',
       deferred: 0,
       reason: '',
       details: null,
       additional_data: '{}',
+    });
+    expect(
+      await getDb()
+        .selectFrom('attribution_ai')
+        .selectAll()
+        .executeTakeFirstOrThrow(),
+    ).toMatchObject({
+      original_package_name: 'AI packageName',
+      original_package_namespace: 'AI packageNamespace',
+      original_package_type: 'AI packageType',
+      original_package_version: 'AI packageVersion',
+      original_url: null,
+      original_license_name: 'MIT',
+      original_copyright: null,
+      original_first_party: 0,
     });
     const { result } = await getSaveFileArgs();
     expect(result.manualAttributions.source.aiAttributes).toEqual({
@@ -197,8 +270,7 @@ describe('AI attribution fields', () => {
         resourcePaths: ['/source'],
         attributions: {
           source: attributionFixture('source', {
-            licenseName: metadata.fields?.licenseName?.value as
-              string | undefined,
+            licenseName: metadata.fields?.licenseName?.value,
             aiAttributes: metadata,
           }),
         },
@@ -215,7 +287,7 @@ describe('AI attribution fields', () => {
   );
 
   it.each([undefined, {}])(
-    'writes empty fields on save: %j',
+    'preserves absent versus empty fields on save: %j',
     async (fields) => {
       await initializeAiAttributionFixture({
         resourcePaths: ['/source'],
@@ -226,7 +298,7 @@ describe('AI attribution fields', () => {
       });
       const { result } = await getSaveFileArgs();
       expect(result.manualAttributions.source.aiAttributes).toEqual({
-        fields: {},
+        ...(fields === undefined ? {} : { fields }),
         humanModified: false,
       });
     },
@@ -253,9 +325,8 @@ describe('AI attribution fields', () => {
     const [copy] = await linkedAttributionIds('/copy');
     expect(copy).not.toBe('target');
     const { result } = await getSaveFileArgs();
-    expect(result.manualAttributions[copy].aiAttributes).toHaveProperty(
+    expect(result.manualAttributions[copy].aiAttributes).not.toHaveProperty(
       'fields',
-      {},
     );
     expect(result.manualAttributions.target.aiAttributes?.fields).toEqual({
       packageName: {},

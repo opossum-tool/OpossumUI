@@ -62,6 +62,7 @@ describe('database initialization', () => {
               aiAttributes: {
                 humanModified: true,
                 arbitrary: { nested: [1, true] },
+                fields: {},
               },
             },
           },
@@ -101,7 +102,7 @@ describe('database initialization', () => {
         .where('attribution_uuid', '=', 'ai')
         .executeTakeFirstOrThrow(),
     ).resolves.toEqual({
-      additional_data: '{"arbitrary":{"nested":[1,true]}}',
+      additional_data: '{"arbitrary":{"nested":[1,true]},"fields":{}}',
     });
     await expect(
       getDb()
@@ -131,6 +132,13 @@ describe('database initialization', () => {
       getDb()
         .insertInto('attribution_ai')
         .values({ attribution_uuid: 'orphan', additional_data: '{}' })
+        .execute(),
+    ).rejects.toThrow();
+    await expect(
+      getDb()
+        .updateTable('attribution_ai')
+        .set({ original_first_party: 2 })
+        .where('attribution_uuid', '=', 'ai')
         .execute(),
     ).rejects.toThrow();
     await expect(

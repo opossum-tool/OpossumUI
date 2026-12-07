@@ -107,7 +107,9 @@ export const comments: Record<string, Record<string, string>> = {
       'Whether this attribution has only readonly resources, only writable resources, or both.',
   },
   attribution_ai: {
-    _table_: 'AI review metadata associated with an attribution',
+    _table_: 'Original AI attribution content and attribution-level metadata',
+    original_first_party:
+      'Original AI attribution type; NULL preserves an absent original value',
     additional_data:
       'Additional properties kept as JSON for compatibility, including unknown and unused properties',
     deferred_fields:
@@ -115,9 +117,7 @@ export const comments: Record<string, Record<string, string>> = {
   },
   attribution_ai_field: {
     _table_:
-      'Per-field AI review metadata; AI values remain unchanged when attribution content is edited',
-    value:
-      'Original AI value; firstParty booleans are stored as true/false text',
+      'Per-field evidence and review state; rows exist only when fields was supplied',
     modified:
       'Derived comparison of the current attribution field with its original AI value',
     metadata_present:
@@ -880,6 +880,16 @@ async function initializeAttributionAiTable(
         ),
       ),
     )
+    .addColumn('original_package_name', 'text')
+    .addColumn('original_package_namespace', 'text')
+    .addColumn('original_package_type', 'text')
+    .addColumn('original_package_version', 'text')
+    .addColumn('original_url', 'text')
+    .addColumn('original_license_name', 'text')
+    .addColumn('original_copyright', 'text')
+    .addColumn('original_first_party', 'integer', (col) =>
+      col.check(sql`original_first_party IN (0, 1)`),
+    )
     .execute();
 
   await trx.schema
@@ -897,7 +907,6 @@ async function initializeAttributionAiTable(
           sql`field_name IN (${sql.join(AI_FIELD_KEYS.map((key) => sql.lit(key)))})`,
         ),
     )
-    .addColumn('value', 'text')
     .addColumn('metadata_present', 'integer', (col) =>
       col.notNull().check(sql`metadata_present IN (0, 1)`),
     )
@@ -947,15 +956,29 @@ async function initializeAttributionAiTable(
       );
       insertAi({
         attribution_uuid: uuid,
+        original_package_name: fields?.packageName?.value ?? null,
+        original_package_namespace: fields?.packageNamespace?.value ?? null,
+        original_package_type: fields?.packageType?.value ?? null,
+        original_package_version: fields?.packageVersion?.value ?? null,
+        original_url: fields?.url?.value ?? null,
+        original_license_name: fields?.licenseName?.value ?? null,
+        original_copyright: fields?.copyright?.value ?? null,
+        original_first_party:
+          fields?.firstParty?.value === undefined
+            ? null
+            : Number(fields.firstParty.value),
         additional_data: JSON.stringify({
           ...additionalData,
-          ...(Object.keys(unknownFields).length
-            ? { fields: unknownFields }
-            : {}),
+          // Presence opts in to tracking, even with no supplied originals.
+          ...(fields === undefined ? {} : { fields: unknownFields }),
         }),
         deferred_fields:
           deferredFields === undefined ? null : JSON.stringify(deferredFields),
       });
+      // Legacy metadata provides no baseline for modification tracking.
+      if (fields === undefined) {
+        continue;
+      }
       for (const fieldName of AI_FIELD_KEYS) {
         const field = fields?.[fieldName];
         const { value, reason, details, deferred, ...additionalData } =
@@ -964,7 +987,6 @@ async function initializeAttributionAiTable(
           attribution_uuid: uuid,
           field_name: fieldName,
           metadata_present: Number(field !== undefined),
-          value: value === undefined ? null : String(value),
           modified: Number(
             isAiAttributionFieldModified(attribution, fieldName, value),
           ),

@@ -57,7 +57,11 @@ export function ReviewFieldRow({
   const [expanded, setExpanded] = useState(false);
   const detailsId = `${sectionId}-${field.key}-details`;
   const currentValue = formProps.packageInfo[field.key];
-  const { state, modified } = getAiReviewState(aiField, currentValue);
+  const { state, modified } = getAiReviewState(
+    aiField,
+    currentValue,
+    formProps.packageInfo.aiStatus?.isLegacy,
+  );
   const isEmpty =
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
   const toggle = () => setExpanded((current) => !current);

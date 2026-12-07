@@ -10,7 +10,6 @@ import type {
   AttributionValueFilters,
 } from '../../shared/attribution-filters';
 import type {
-  AiFieldKey,
   AiReviewFields,
   ExternalAttributionSources,
   LicenseOption,
@@ -19,7 +18,7 @@ import type {
   RawClassificationsConfig,
 } from '../../shared/shared-types';
 import {
-  aiFieldValueFromRow,
+  getAiFieldsByAttribution,
   packageInfoWithAiStatusFromRow,
   selectAttributionsWithAiStatus,
 } from '../db/attribution-ai';
@@ -272,22 +271,12 @@ export const queries = {
   }: {
     attributionUuid: string;
   }): Promise<{ result: AiReviewFields }> {
-    const rows = await getDb()
-      .selectFrom('attribution_ai_field')
-      .select(['field_name', 'value', 'reason', 'details', 'deferred'])
-      .where('attribution_uuid', '=', attributionUuid)
-      .where('metadata_present', '=', 1)
-      .execute();
-    const result: AiReviewFields = {};
-    for (const row of rows) {
-      result[row.field_name as AiFieldKey] = {
-        ...(row.value === null ? {} : { value: aiFieldValueFromRow(row) }),
-        ...(row.reason === null ? {} : { reason: row.reason }),
-        ...(row.details === null ? {} : { details: row.details }),
-        ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
-      };
-    }
-    return { result };
+    const fields = await getAiFieldsByAttribution(
+      getDb(),
+      [attributionUuid],
+      false,
+    );
+    return { result: fields.get(attributionUuid) ?? {} };
   },
 
   async getAttributionData(props: { attributionUuid: string }) {

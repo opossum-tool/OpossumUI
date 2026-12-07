@@ -163,10 +163,15 @@ export async function getSaveFileArgs(): Promise<{ result: SaveFileArgs }> {
       if (row.deferred_fields !== null) {
         aiAttributes.deferredFields = JSON.parse(row.deferred_fields);
       }
-      aiAttributes.fields = {
-        ...aiAttributes.fields,
-        ...queryResults.aiFields.get(row.uuid),
-      };
+      if (
+        aiAttributes.fields !== undefined ||
+        queryResults.aiFields.has(row.uuid)
+      ) {
+        aiAttributes.fields = {
+          ...aiAttributes.fields,
+          ...queryResults.aiFields.get(row.uuid),
+        };
+      }
       return [row.uuid, { ...packageInfo, aiAttributes }];
     }),
   );

@@ -369,7 +369,40 @@ describe('AI review form rendering', () => {
 });
 
 describe('AI review field editing', () => {
-  it.each<AiReviewField | undefined>([
+  it('does not infer modifications while editing legacy AI content without originals', async () => {
+    const packageInfo = faker.opossum.packageInfo({
+      packageName: 'Legacy name',
+      aiStatus: { isLegacy: true, deferred: false, humanModified: false },
+    });
+    await renderBody(packageInfo);
+    const row = within(
+      screen.getByRole('row', {
+        name: (name) => name.includes(`${text.attributionColumn.packageName} `),
+      }),
+    );
+    const stateCell = within(row.getAllByRole('cell')[1]);
+    expect(stateCell.getByText(text.aiReviewView.aiGenerated)).toBeVisible();
+    expect(
+      stateCell.queryByLabelText('Human-modified AI icon'),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      row.getByRole('button', {
+        name: text.attributionForm.editField(
+          text.attributionColumn.packageName,
+        ),
+      }),
+    );
+    await userEvent.type(
+      within(screen.getByRole('dialog')).getByRole('combobox'),
+      '-edited',
+    );
+    expect(stateCell.getByText(text.aiReviewView.aiGenerated)).toBeVisible();
+    expect(
+      stateCell.queryByLabelText('Human-modified AI icon'),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each<AiReviewField<'packageName'> | undefined>([
     undefined,
     {},
     { reason: 'No name found', deferred: true },
@@ -382,8 +415,7 @@ describe('AI review field editing', () => {
           [packageInfo.id]: {
             ...packageInfo,
             aiAttributes: {
-              fields:
-                field === undefined ? undefined : { packageName: { ...field } },
+              fields: field === undefined ? {} : { packageName: { ...field } },
             },
           },
         },

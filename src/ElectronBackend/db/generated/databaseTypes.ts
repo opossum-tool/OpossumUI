@@ -69,7 +69,7 @@ export interface Attribution {
 }
 
 /**
- * AI review metadata associated with an attribution
+ * Original AI attribution content and attribution-level metadata
  */
 export interface AttributionAi {
   /**
@@ -81,10 +81,21 @@ export interface AttributionAi {
    * Opaque deferredFields JSON object; NULL means the property was absent
    */
   deferred_fields: string | null;
+  original_copyright: string | null;
+  /**
+   * Original AI attribution type; NULL preserves an absent original value
+   */
+  original_first_party: number | null;
+  original_license_name: string | null;
+  original_package_name: string | null;
+  original_package_namespace: string | null;
+  original_package_type: string | null;
+  original_package_version: string | null;
+  original_url: string | null;
 }
 
 /**
- * Per-field AI review metadata; AI values remain unchanged when attribution content is edited
+ * Per-field evidence and review state; rows exist only when fields was supplied
  */
 export interface AttributionAiField {
   /**
@@ -110,10 +121,6 @@ export interface AttributionAiField {
    * Plain-text explanation, including the deferral reason
    */
   reason: string | null;
-  /**
-   * Original AI value; firstParty booleans are stored as true/false text
-   */
-  value: string | null;
 }
 
 export interface Classification {
