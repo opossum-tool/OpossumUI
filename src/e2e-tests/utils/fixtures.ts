@@ -24,7 +24,6 @@ import { writeOpossumFile } from '../../shared/write-file';
 import { AiReviewView } from '../page-objects/AiReviewView';
 import { AttributionDetails } from '../page-objects/AttributionDetails';
 import { AttributionsPanel } from '../page-objects/AttributionsPanel';
-import { ConfirmationDialog } from '../page-objects/ConfirmationDialog';
 import { ConfirmDeletePopup } from '../page-objects/ConfirmDeletePopup';
 import { ConfirmReplacePopup } from '../page-objects/ConfirmReplacePopup';
 import { ConfirmSavePopup } from '../page-objects/ConfirmSavePopup';
@@ -86,7 +85,6 @@ const pageObjectConstructors = {
   confirmDeletePopup: ConfirmDeletePopup,
   confirmReplacePopup: ConfirmReplacePopup,
   confirmSavePopup: ConfirmSavePopup,
-  confirmationDialog: ConfirmationDialog,
   diffPopup: DiffPopup,
   errorPopup: ErrorPopup,
   fileSupportPopup: FileSupportPopup,
