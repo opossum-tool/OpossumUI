@@ -39,6 +39,7 @@ function fakeConfigWithClassificationIds(
 
 function fakeProcessingStatusUpdater(): ProcessingStatusUpdater {
   return {
+    warn: () => {},
     info: () => {},
     error: () => {},
   } as unknown as ProcessingStatusUpdater;
