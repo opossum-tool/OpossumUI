@@ -96,6 +96,33 @@ async function renderBody(
   };
 }
 
+async function renderReviewedPreferredAttribution() {
+  const original = faker.opossum.packageInfo({ packageName: 'Current name' });
+  const packageInfo: PackageInfo = {
+    ...original,
+    id: faker.string.uuid(),
+    originalAttributionId: original.id,
+    originalAttributionWasPreferred: true,
+    aiFieldReviews: { packageName: true },
+  };
+  return renderBody(packageInfo, {
+    confirmEdits: true,
+    data: getParsedInputFileEnrichedWithTestData({
+      externalAttributions: { [original.id]: original },
+      manualAttributions: {
+        [packageInfo.id]: {
+          ...packageInfo,
+          aiAttributes: {
+            fields: {
+              packageName: { value: 'AI name', deferred: true, reviewed: true },
+            },
+          },
+        },
+      },
+    }),
+  });
+}
+
 describe('AI review form rendering', () => {
   it.each<{
     field: AiReviewField<'packageName'>;
@@ -484,13 +511,32 @@ describe('restoring original AI values', () => {
     expect(onUpdate).toHaveBeenCalledExactlyOnceWith({ copyright: value });
   });
 
-  it.each([undefined, '', 'Original holder\nAll rights reserved.'])(
-    'restores copyright with original=%j without changing its review flag',
-    async (value) => {
+  it.each([
+    {
+      name: 'missing',
+      value: undefined,
+      expectedValue: '',
+      expectedDisplay: text.aiReviewView.emptyValue,
+    },
+    {
+      name: 'empty',
+      value: '',
+      expectedValue: '',
+      expectedDisplay: text.aiReviewView.emptyValue,
+    },
+    {
+      name: 'multiline',
+      value: 'Original holder\nAll rights reserved.',
+      expectedValue: 'Original holder\nAll rights reserved.',
+      expectedDisplay: 'Original holder All rights reserved.',
+    },
+  ])(
+    'restores a $name copyright original and clears only its review flag',
+    async ({ value, expectedValue, expectedDisplay }) => {
       const packageInfo = faker.opossum.packageInfo({
         firstParty: false,
         copyright: 'Human-edited copyright',
-        aiFieldReviews: { copyright: true },
+        aiFieldReviews: { copyright: true, packageName: true },
       });
       const { onUpdate, onEdit } = await renderBody(packageInfo, {
         data: getParsedInputFileEnrichedWithTestData({
@@ -499,6 +545,11 @@ describe('restoring original AI values', () => {
               ...packageInfo,
               aiAttributes: {
                 fields: {
+                  packageName: {
+                    value: packageInfo.packageName,
+                    deferred: true,
+                    reviewed: true,
+                  },
                   copyright: {
                     value,
                     deferred: true,
@@ -545,11 +596,7 @@ describe('restoring original AI values', () => {
           name: text.aiReviewView.originalAiValue,
         }),
       );
-      expect(
-        original.getByText(
-          value?.replaceAll('\n', ' ') || text.aiReviewView.emptyValue,
-        ),
-      ).toBeVisible();
+      expect(original.getByText(expectedDisplay)).toBeVisible();
       expect(onUpdate).not.toHaveBeenCalled();
       await userEvent.click(
         screen.getByRole('button', {
@@ -558,7 +605,8 @@ describe('restoring original AI values', () => {
       );
       expect(onEdit).toHaveBeenCalledOnce();
       expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
-        copyright: value ?? '',
+        copyright: expectedValue,
+        aiFieldReviews: { packageName: true },
       });
       expect(
         screen.queryByRole('region', {
@@ -585,21 +633,53 @@ describe('restoring original AI values', () => {
       );
       expect(within(row!).getByLabelText('AI generated icon')).toBeVisible();
       expect(
+        within(row!).getByText(text.auditingOptions.deferred),
+      ).toBeVisible();
+      expect(
+        within(row!).queryByText(text.aiReviewView.reviewed),
+      ).not.toBeInTheDocument();
+      expect(
         within(row!).getByText('Found in the source header'),
       ).toBeVisible();
     },
   );
 
-  it.each([undefined, false, true])(
-    'restores the original attribution type %j',
-    async (value) => {
-      const packageInfo = faker.opossum.packageInfo({ firstParty: !value });
+  it.each([
+    {
+      name: 'missing',
+      value: undefined,
+      currentValue: true,
+      expectedValue: false,
+    },
+    {
+      name: 'third-party',
+      value: false,
+      currentValue: true,
+      expectedValue: false,
+    },
+    {
+      name: 'first-party',
+      value: true,
+      currentValue: false,
+      expectedValue: true,
+    },
+  ])(
+    'restores a $name attribution-type original and clears its review',
+    async ({ value, currentValue, expectedValue }) => {
+      const packageInfo = faker.opossum.packageInfo({
+        firstParty: currentValue,
+        aiFieldReviews: { firstParty: true },
+      });
       const { onUpdate } = await renderBody(packageInfo, {
         data: getParsedInputFileEnrichedWithTestData({
           manualAttributions: {
             [packageInfo.id]: {
               ...packageInfo,
-              aiAttributes: { fields: { firstParty: { value } } },
+              aiAttributes: {
+                fields: {
+                  firstParty: { value, deferred: true, reviewed: true },
+                },
+              },
             },
           },
         }),
@@ -615,7 +695,8 @@ describe('restoring original AI values', () => {
         screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
       );
       expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
-        firstParty: Boolean(value),
+        firstParty: expectedValue,
+        aiFieldReviews: {},
       });
       expect(
         screen.queryByRole('region', {
@@ -651,53 +732,110 @@ describe('restoring original AI values', () => {
     ).not.toBeInTheDocument();
   });
 
-  it.each(['cancel', 'ok'] as const)(
-    'handles %s when restoring a preferred attribution',
-    async (decision) => {
-      const original = faker.opossum.packageInfo({
-        packageName: 'Current name',
-      });
-      const packageInfo = {
-        ...original,
-        id: faker.string.uuid(),
-        originalAttributionId: original.id,
-        originalAttributionWasPreferred: true,
-      };
-      const { onUpdate } = await renderBody(packageInfo, {
-        confirmEdits: true,
-        data: getParsedInputFileEnrichedWithTestData({
-          externalAttributions: { [original.id]: original },
-          manualAttributions: {
-            [packageInfo.id]: {
-              ...packageInfo,
-              aiAttributes: { fields: { packageName: { value: 'AI name' } } },
+  it('restores an unreviewed value without changing another field’s review', async () => {
+    const packageInfo = faker.opossum.packageInfo({
+      firstParty: false,
+      copyright: 'Edited holder',
+      aiFieldReviews: { packageName: true },
+    });
+    const { onUpdate } = await renderBody(packageInfo, {
+      data: getParsedInputFileEnrichedWithTestData({
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields: {
+                packageName: {
+                  value: packageInfo.packageName,
+                  deferred: true,
+                  reviewed: true,
+                },
+                copyright: { value: 'Original holder', deferred: true },
+              },
             },
           },
-        }),
-      });
-      await userEvent.click(
-        screen.getByRole('button', {
-          name: text.aiReviewView.expandField(
-            text.attributionColumn.packageName,
-          ),
-        }),
-      );
+        },
+      }),
+    });
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(text.attributionForm.copyright),
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
+    );
+
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
+      copyright: 'Original holder',
+    });
+    expect(screen.getByText(text.aiReviewView.reviewed)).toBeVisible();
+  });
+
+  it('preserves the value and review when restoring a preferred attribution is cancelled', async () => {
+    const { onUpdate } = await renderReviewedPreferredAttribution();
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
+    );
+    expect(
+      await screen.findByLabelText(CONFIRMATION_DIALOG_LABEL),
+    ).toBeVisible();
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    await clickPopupButton(CONFIRMATION_DIALOG_LABEL, text.buttons.cancel);
+    await waitFor(() => {
       expect(
         screen.queryByLabelText(CONFIRMATION_DIALOG_LABEL),
       ).not.toBeInTheDocument();
-      await userEvent.click(
-        screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
-      );
+    });
+
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(screen.getByText(text.aiReviewView.reviewed)).toBeVisible();
+    expect(
+      screen.getAllByRole('button', {
+        name: text.attributionForm.editField(
+          text.attributionColumn.packageName,
+        ),
+      })[0],
+    ).toHaveTextContent('Current name');
+  });
+
+  it('restores the value and clears the review when a preferred-attribution restore is confirmed', async () => {
+    const { onUpdate } = await renderReviewedPreferredAttribution();
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(text.attributionColumn.packageName),
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
+    );
+    expect(
+      await screen.findByLabelText(CONFIRMATION_DIALOG_LABEL),
+    ).toBeVisible();
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    await clickPopupButton(CONFIRMATION_DIALOG_LABEL, text.buttons.ok);
+    await waitFor(() => {
       expect(
-        await screen.findByLabelText(CONFIRMATION_DIALOG_LABEL),
-      ).toBeVisible();
-      expect(onUpdate).not.toHaveBeenCalled();
-      await clickPopupButton(CONFIRMATION_DIALOG_LABEL, text.buttons[decision]);
-      expect(onUpdate.mock.calls).toEqual(
-        decision === 'ok' ? [[{ packageName: 'AI name' }]] : [],
-      );
-    },
-  );
+        screen.queryByLabelText(CONFIRMATION_DIALOG_LABEL),
+      ).not.toBeInTheDocument();
+    });
+
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
+      packageName: 'AI name',
+      aiFieldReviews: {},
+    });
+    expect(
+      screen.queryByText(text.aiReviewView.reviewed),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(text.auditingOptions.deferred)).toBeVisible();
+  });
 });
 
 describe('AI review field editing', () => {

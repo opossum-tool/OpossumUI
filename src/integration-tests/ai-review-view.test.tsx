@@ -228,6 +228,37 @@ async function expectAuditSelectionComplete(store: {
   );
 }
 
+const reviewedOriginalUrl = 'https://ai-original.example';
+
+async function renderReviewedUrlAttribution(
+  currentUrl = 'https://human-value.example',
+) {
+  const reviewData = structuredClone(data);
+  const attribution = reviewData.manualAttributions.attributions[aiId];
+  attribution.url = currentUrl;
+  const fields = {
+    ...getAiOriginalFields(attribution),
+    packageName: {
+      value: attribution.packageName,
+      deferred: true,
+      reviewed: true,
+    },
+    url: {
+      value: reviewedOriginalUrl,
+      deferred: true,
+      reviewed: true,
+      reason: 'Check the upstream URL',
+      details: 'Original **URL evidence**.',
+    },
+  };
+  attribution.aiAttributes = { fields };
+  const { store } = await renderApp({
+    data: reviewData,
+    actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
+  });
+  return { store, fields };
+}
+
 describe('AI Review view', () => {
   it.each([undefined, { license: 'Check upstream' }])(
     'keeps legacy modification tracking unavailable while preserving draft dirty state: %j',
@@ -395,6 +426,99 @@ describe('AI Review view', () => {
     expect(
       pills.getByRole('button', { name: 'No human review needed 1' }),
     ).toBeVisible();
+  });
+
+  it.each(['https://manually-edited.example', reviewedOriginalUrl])(
+    'preserves reviews when manually entering %s',
+    async (url) => {
+      const { store } = await renderReviewedUrlAttribution();
+      await expectAttributionDetailsReady();
+      await editAiReviewUrl(url);
+      expect(getTemporaryDisplayPackageInfo(store.getState()).url).toBe(url);
+      expect(
+        getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+      ).toEqual({ packageName: true, url: true });
+      await saveChangesInAttributionColumn();
+      const { result: saved } = await executeCommand('getAttributionData', {
+        attributionUuid: aiId,
+      });
+      expect(saved.packageInfo.url).toBe(url);
+      expect(saved.packageInfo.aiFieldReviews).toEqual({
+        packageName: true,
+        url: true,
+      });
+      expect(saved.packageInfo.aiStatus?.deferred).toBe(false);
+    },
+  );
+
+  it('restores the AI value and reopens only that field for review', async () => {
+    const { store, fields } = await renderReviewedUrlAttribution();
+    await expectAttributionDetailsReady();
+    await expandAiReviewField(text.attributionColumn.upstreamAddress);
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
+    );
+    expect(getTemporaryDisplayPackageInfo(store.getState()).url).toBe(
+      reviewedOriginalUrl,
+    );
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({ packageName: true });
+    expect(getIsPackageInfoDirty(store.getState())).toBe(true);
+    await expectAiReviewActionShown('review');
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result.url,
+    ).toEqual(fields.url);
+
+    await saveChangesInAttributionColumn();
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    const { result: saved } = await executeCommand('getAttributionData', {
+      attributionUuid: aiId,
+    });
+    expect(saved.packageInfo.url).toBe(reviewedOriginalUrl);
+    expect(saved.packageInfo.aiFieldReviews).toEqual({ packageName: true });
+    expect(saved.packageInfo.aiStatus).toEqual({
+      deferred: true,
+      humanModified: false,
+    });
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result.url,
+    ).toEqual({
+      value: reviewedOriginalUrl,
+      deferred: true,
+      reason: 'Check the upstream URL',
+      details: 'Original **URL evidence**.',
+    });
+  });
+
+  it('saves the cleared review even when restoring returns to the saved value', async () => {
+    const { store } = await renderReviewedUrlAttribution(reviewedOriginalUrl);
+    await expectAttributionDetailsReady();
+    await editAiReviewUrl('https://unsaved-edit.example');
+    await expandAiReviewField(text.attributionColumn.upstreamAddress);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
+    );
+
+    expect(getTemporaryDisplayPackageInfo(store.getState()).url).toBe(
+      reviewedOriginalUrl,
+    );
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({ packageName: true });
+    expect(getIsPackageInfoDirty(store.getState())).toBe(true);
+    await saveChangesInAttributionColumn();
+
+    const { result: saved } = await executeCommand('getAttributionData', {
+      attributionUuid: aiId,
+    });
+    expect(saved.packageInfo.url).toBe(reviewedOriginalUrl);
+    expect(saved.packageInfo.aiFieldReviews).toEqual({ packageName: true });
+    expect(saved.packageInfo.aiStatus?.deferred).toBe(true);
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
   });
 
   it('returns to a clean draft after reviewing and undoing a legacy reviewed=false field', async () => {

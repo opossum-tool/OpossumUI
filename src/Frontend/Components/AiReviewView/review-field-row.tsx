@@ -21,7 +21,10 @@ import type {
   AiReviewSupportedField,
 } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
-import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
+import type {
+  AttributionFormBodyProps,
+  PackagePatch,
+} from '../AttributionForm/attribution-form.types';
 import { AttributionTypeField } from '../AttributionForm/attribution-type-field';
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
 import { getAiReviewState } from './ai-review-state';
@@ -87,7 +90,31 @@ export function ReviewFieldRow({
             expanded: classes.expandedModifiedRow,
           }
         : undefined;
-  const toggle = () => setExpanded((current) => !current);
+  const toggleExpanded = () => setExpanded((current) => !current);
+
+  function getFieldReviewPatch(reviewed: boolean): PackagePatch {
+    const aiFieldReviews = { ...reviews };
+    if (reviewed) {
+      aiFieldReviews[field.key] = true;
+    } else {
+      delete aiFieldReviews[field.key];
+    }
+    return { aiFieldReviews };
+  }
+
+  function toggleReview() {
+    void formProps.onEdit?.(() => {
+      formProps.onUpdate(getFieldReviewPatch(!isReviewed));
+    });
+  }
+
+  function restoreOriginalValue(valuePatch: PackagePatch) {
+    if (!isReviewed) {
+      formProps.onUpdate(valuePatch);
+      return;
+    }
+    formProps.onUpdate({ ...valuePatch, ...getFieldReviewPatch(false) });
+  }
 
   function renderValue(multiline = false) {
     if (field.key === 'firstParty') {
@@ -126,7 +153,7 @@ export function ReviewFieldRow({
   return (
     <>
       <MuiTableRow
-        onClick={toggle}
+        onClick={toggleExpanded}
         sx={[
           classes.summaryRow,
           expanded
@@ -147,7 +174,7 @@ export function ReviewFieldRow({
             sx={{ p: 0 }}
             onClick={(event) => {
               event.stopPropagation();
-              toggle();
+              toggleExpanded();
             }}
           >
             {expanded ? (
@@ -208,19 +235,7 @@ export function ReviewFieldRow({
                           ? classes.undoReviewAction
                           : classes.markReviewedAction,
                       ]}
-                      onClick={() => {
-                        void formProps.onEdit?.(() => {
-                          const nextReviews = { ...reviews };
-                          if (isReviewed) {
-                            delete nextReviews[field.key];
-                          } else {
-                            nextReviews[field.key] = true;
-                          }
-                          formProps.onUpdate({
-                            aiFieldReviews: nextReviews,
-                          });
-                        });
-                      }}
+                      onClick={toggleReview}
                     >
                       <MuiBox component="span" sx={classes.reviewActionLabel}>
                         {isReviewed
@@ -273,7 +288,7 @@ export function ReviewFieldRow({
                           field={field.key}
                           value={aiField?.value}
                           onEdit={formProps.onEdit}
-                          onUpdate={formProps.onUpdate}
+                          onUpdate={restoreOriginalValue}
                         />
                       </MuiBox>
                     </>
