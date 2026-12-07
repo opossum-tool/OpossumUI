@@ -73,6 +73,7 @@ export function ReviewFieldRow({
   );
   const isEmpty =
     field.key !== 'firstParty' && !formProps.packageInfo[field.key];
+  const summaryReason = modified ? undefined : aiField?.reason;
   const toggle = () => setExpanded((current) => !current);
 
   function renderValue(multiline = false) {
@@ -150,10 +151,10 @@ export function ReviewFieldRow({
             component="span"
             sx={[
               classes.summaryValue,
-              !aiField?.reason ? classes.emptyValue : {},
+              !summaryReason ? classes.emptyValue : {},
             ]}
           >
-            {aiField?.reason || '—'}
+            {summaryReason || '—'}
           </MuiBox>
         </MuiTableCell>
       </MuiTableRow>

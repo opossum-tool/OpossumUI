@@ -512,6 +512,9 @@ describe('restoring original AI values', () => {
           },
         }),
       });
+      expect(
+        screen.queryByText('Found in the source header'),
+      ).not.toBeInTheDocument();
       await userEvent.click(
         screen.getByRole('button', {
           name: text.aiReviewView.expandField(text.attributionForm.copyright),
@@ -570,6 +573,9 @@ describe('restoring original AI values', () => {
         }),
       );
       expect(within(row!).getByLabelText('AI generated icon')).toBeVisible();
+      expect(
+        within(row!).getByText('Found in the source header'),
+      ).toBeVisible();
     },
   );
 
