@@ -14,7 +14,6 @@ import {
   setSelectedResourceId,
   setTargetSelectedResourceId,
 } from '../../../../state/actions/resource-actions/audit-view-simple-actions';
-import { openResourceInResourceBrowser } from '../../../../state/actions/resource-actions/navigation-actions';
 import { openPopup } from '../../../../state/actions/view-actions/view-actions';
 import { getAttributionSelectionPendingResourceId } from '../../../../state/selectors/resource-selectors';
 import { getOpenPopups } from '../../../../state/selectors/view-selector';
@@ -37,37 +36,12 @@ vi.mock('../../../../util/use-selected-attribution', () => ({
   useSelectedAttributionIsExternal: vi.fn(),
 }));
 
+// Selecting-through-real-navigation behavior is covered by the integration
+// tests in src/integration-tests/selecting-attributions.test.tsx. What
+// remains here are the delayed-selection edge cases that need control over
+// the transient loading, navigation, and remount states of the attributions
+// list, which the mocked useAuditAttributionsList provides deterministically.
 describe('PackagesPanel: selecting attributions while navigating resources', () => {
-  it('selects the attribution on the selected resource', async () => {
-    const resourceAttribution = faker.opossum.packageInfo({
-      relation: 'resource',
-    });
-    const unrelatedAttribution = faker.opossum.packageInfo({
-      relation: 'unrelated',
-    });
-    const { store } = await renderPackagesPanel({
-      attributions: faker.opossum.attributions({
-        [resourceAttribution.id]: resourceAttribution,
-        [unrelatedAttribution.id]: unrelatedAttribution,
-      }),
-    });
-
-    act(() =>
-      store.dispatch(
-        openResourceInResourceBrowser('/another-resource', 'auto'),
-      ),
-    );
-
-    await waitFor(() => {
-      expect(store.getState().resourceState.selectedAttributionId).toBe(
-        resourceAttribution.id,
-      );
-      expect(
-        getAttributionSelectionPendingResourceId(store.getState()),
-      ).toBeNull();
-    });
-  });
-
   it.each([
     { policy: 'auto', expectedSelectedId: 'attribution-id' },
     { policy: 'preserve', expectedSelectedId: '' },
@@ -219,55 +193,6 @@ describe('PackagesPanel: selecting attributions while navigating resources', () 
     });
   });
 
-  it('preserves the selected attribution during linked resource navigation', async () => {
-    const firstAttribution = faker.opossum.packageInfo({
-      relation: 'resource',
-    });
-    const selectedAttribution = faker.opossum.packageInfo({
-      relation: 'resource',
-    });
-    const { store } = await renderPackagesPanel({
-      attributions: faker.opossum.attributions({
-        [firstAttribution.id]: firstAttribution,
-        [selectedAttribution.id]: selectedAttribution,
-      }),
-      actions: [setSelectedAttributionId(selectedAttribution.id)],
-    });
-
-    act(() =>
-      store.dispatch(
-        openResourceInResourceBrowser('/linked-resource', 'preserve'),
-      ),
-    );
-
-    await waitFor(() => {
-      expect(store.getState().resourceState.selectedResourceId).toBe(
-        '/linked-resource',
-      );
-      expect(store.getState().resourceState.selectedAttributionId).toBe(
-        selectedAttribution.id,
-      );
-      expect(
-        getAttributionSelectionPendingResourceId(store.getState()),
-      ).toBeNull();
-    });
-
-    act(() =>
-      store.dispatch(
-        openResourceInResourceBrowser('/ordinary-resource', 'auto'),
-      ),
-    );
-
-    await waitFor(() => {
-      expect(store.getState().resourceState.attributionSelectionPolicy).toBe(
-        'auto',
-      );
-      expect(store.getState().resourceState.selectedAttributionId).toBe(
-        firstAttribution.id,
-      );
-    });
-  });
-
   it('does not auto-select when a resource navigation is cancelled', async () => {
     const selectedAttribution = faker.opossum.packageInfo({
       relation: 'unrelated',
@@ -366,7 +291,6 @@ describe('PackagesPanel: selecting attributions while navigating resources', () 
           ? { [selectedAttribution.id]: selectedAttribution }
           : {},
         loading: false,
-        relation: params.relation,
         relationCounts: isRoot
           ? { children: { visibleCount: 1, editableCount: 1 } }
           : {},

@@ -22,6 +22,15 @@ import {
   type PackagesPanelChildrenProps,
 } from '../PackagesPanel';
 
+// Shared setup for the PackagesPanel unit tests. The vi.mock declarations
+// themselves must stay in each test file (Vitest hoists them), everything
+// else that is identical across the suites lives here.
+//
+// mockAttributions hand-crafts the return shape of useAuditAttributionsList,
+// mirroring backend.listAttributionRelationCounts.useQuery plus the
+// useAttributionPages result. Behavior that needs no such control (sorting,
+// select-all basics, selection through real navigation, tab switching) is
+// covered by integration tests in src/integration-tests instead.
 export function mockAttributions(
   attributions: Attributions,
   visibleAttributions: Attributions = attributions,

@@ -9,8 +9,6 @@ import { text } from '../../../../../shared/text';
 import { faker } from '../../../../../testing/Faker';
 import {
   expectSelectedTabIs,
-  expectTabsNotShown,
-  expectTabsShown,
   PACKAGES_PANEL,
   selectTab,
 } from '../../../../../testing/ui';
@@ -38,41 +36,12 @@ vi.mock('../../../../util/use-selected-attribution', () => ({
   useSelectedAttributionIsExternal: vi.fn(),
 }));
 
+// Basic tab display and switching are covered by the integration tests in
+// src/integration-tests/selecting-attributions.test.tsx. What remains here
+// exercises the tab state machine (pinned/lagging relation changes, signal tab
+// reveal) that requires hand-controlled navigation data from the mocked
+// useAuditAttributionsList.
 describe('PackagesPanel tabs', () => {
-  it('shows tabs corresponding to available attributions', async () => {
-    const packageInfo1 = faker.opossum.packageInfo({ relation: 'resource' });
-    const packageInfo2 = faker.opossum.packageInfo({ relation: 'resource' });
-    const packageInfo3 = faker.opossum.packageInfo({ relation: 'unrelated' });
-    await renderPackagesPanel({
-      attributions: faker.opossum.attributions({
-        [packageInfo1.id]: packageInfo1,
-        [packageInfo2.id]: packageInfo2,
-        [packageInfo3.id]: packageInfo3,
-      }),
-    });
-
-    await expectTabsShown(PACKAGES_PANEL, ['resource', 'unrelated']);
-    await expectTabsNotShown(PACKAGES_PANEL, ['children']);
-    await expectSelectedTabIs(PACKAGES_PANEL, 'resource');
-  });
-
-  it('switches tabs', async () => {
-    const packageInfo1 = faker.opossum.packageInfo({ relation: 'resource' });
-    const packageInfo2 = faker.opossum.packageInfo({ relation: 'resource' });
-    const packageInfo3 = faker.opossum.packageInfo({ relation: 'unrelated' });
-    await renderPackagesPanel({
-      attributions: faker.opossum.attributions({
-        [packageInfo1.id]: packageInfo1,
-        [packageInfo2.id]: packageInfo2,
-        [packageInfo3.id]: packageInfo3,
-      }),
-    });
-
-    await selectTab(PACKAGES_PANEL, 'unrelated');
-
-    await expectSelectedTabIs(PACKAGES_PANEL, 'unrelated');
-  });
-
   it('selects the first available tab after a resource change', async () => {
     const packageInfo1 = faker.opossum.packageInfo({ relation: 'resource' });
     const packageInfo2 = faker.opossum.packageInfo({ relation: 'unrelated' });

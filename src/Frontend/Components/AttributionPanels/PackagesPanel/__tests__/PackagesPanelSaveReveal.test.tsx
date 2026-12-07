@@ -32,6 +32,10 @@ vi.mock('../../../../util/use-selected-attribution', () => ({
   useSelectedAttributionIsExternal: vi.fn(),
 }));
 
+// The reveal timing can only be pinned down deterministically under a
+// component-level test: the scheduler manipulation requires controlling when
+// react-query flushes its notifications, which no full-app or real-backend
+// run lets us orchestrate reproducibly.
 describe('PackagesPanel save reveal', () => {
   it('reveals the refreshed index when query notifications are delayed until after save completion', async () => {
     const selected = faker.opossum.packageInfo({ relation: 'resource' });

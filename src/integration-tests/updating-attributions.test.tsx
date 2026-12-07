@@ -17,7 +17,9 @@ import {
   clickAttributionColumnButton,
   clickAttributionLicenseTextToggle,
   clickAttributionTypeButton,
+  clickPackageCard,
   clickPanelButton,
+  clickPathBarBreadcrumb,
   clickPopupButton,
   clickTopBarOpenFileButton,
   clickTopBarViewButton,
@@ -34,6 +36,7 @@ import {
   expectMergeDialogMergesIntoCurrentProject,
   expectMergeDialogOpen,
   expectMergeDialogShowsCurrentFile,
+  expectPackageCardOrder,
   expectPackageCardPreferredStatus,
   expectPopupHidden,
   expectPopupShown,
@@ -46,8 +49,12 @@ import {
   fillAttributionLicenseText,
   fillFormField,
   gotoResource,
+  gotoResourceTreeRoot,
   saveChangesInAttributionColumn,
   selectLicenseExpressionOption,
+  selectTab,
+  sortPanelBy,
+  UNSAVED_CHANGES_POPUP_LABEL,
 } from '../testing/ui';
 
 const [
@@ -70,12 +77,14 @@ const [attributionId1, packageInfo1] = faker.opossum.rawAttribution({
 const [attributionId2, packageInfo2] = faker.opossum.rawAttribution({
   packageType: undefined,
   licenseName: license1.fullName,
+  classification: 2,
 });
 const originId = faker.string.uuid();
 const [wasPreferredOriginalAttributionId, wasPreferredOriginalPackageInfo] =
   faker.opossum.rawAttribution({
     wasPreferred: true,
     originIds: [originId],
+    classification: 1,
   });
 const [wasPreferredAttributionId, wasPreferredPackageInfo] =
   faker.opossum.rawAttribution({ ...wasPreferredOriginalPackageInfo });
@@ -189,6 +198,72 @@ describe('updating attributions', () => {
 
     fillFormField('comment', faker.lorem.sentence());
     await expectPopupShown('confirmation dialog');
+  });
+
+  it('warns user of unsaved changes if user attempts to sort before saving', async () => {
+    await renderApp({ data });
+
+    await gotoResource(resourceName1);
+    await expectAttributionFormMatchesPackageInfo(packageInfo1);
+    fillFormField('comment', faker.lorem.sentences());
+
+    await sortPanelBy(ATTRIBUTIONS_PANEL, text.sortings.classification);
+    await expectUnsavedChangesPopupOpen();
+
+    await clickPopupButton(
+      UNSAVED_CHANGES_POPUP_LABEL,
+      text.unsavedChangesPopup.discard,
+    );
+    await expectPopupHidden(UNSAVED_CHANGES_POPUP_LABEL);
+    // The sorting is applied only once the unsaved-changes prompt is resolved.
+    await gotoResourceTreeRoot();
+    await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [
+      packageInfo2,
+      wasPreferredPackageInfo,
+      packageInfo1,
+    ]);
+    await expectAttributionFormIsEmpty();
+  });
+
+  it('warns user of unsaved changes when sorting after switching tabs', async () => {
+    await renderApp({ data });
+
+    await gotoResource(resourceName1);
+    await selectTab(ATTRIBUTIONS_PANEL, 'unrelated');
+    await clickPackageCard(ATTRIBUTIONS_PANEL, packageInfo2);
+    fillFormField('comment', faker.lorem.sentences());
+
+    await sortPanelBy(ATTRIBUTIONS_PANEL, text.sortings.classification);
+    await expectUnsavedChangesPopupOpen();
+
+    await clickPopupButton(
+      UNSAVED_CHANGES_POPUP_LABEL,
+      text.unsavedChangesPopup.discard,
+    );
+    await expectPopupHidden(UNSAVED_CHANGES_POPUP_LABEL);
+    await gotoResourceTreeRoot();
+    await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [
+      packageInfo2,
+      wasPreferredPackageInfo,
+      packageInfo1,
+    ]);
+  });
+
+  it('keeps the unsaved changes when the user cancels navigating away', async () => {
+    await renderApp({ data });
+    const comment = faker.lorem.sentences();
+    await gotoResource(resourceName1);
+    await clickPackageCard(ATTRIBUTIONS_PANEL, packageInfo1);
+    fillFormField('comment', comment);
+
+    await clickPathBarBreadcrumb('Home');
+    await expectUnsavedChangesPopupOpen();
+
+    await clickPopupButton(UNSAVED_CHANGES_POPUP_LABEL, text.buttons.cancel);
+    // The navigation is undone: the resource stays selected and the edited
+    // attribution remains attached to it.
+    await expectFormFieldValues({ comment });
+    await expectAttributionColumnButtonEnabled('save', true);
   });
 
   it('warns user of unsaved changes if user attempts to open new file before saving', async () => {
