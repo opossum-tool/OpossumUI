@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import { ATTRIBUTION_PAGE_SIZE } from '../../Frontend/util/attribution-page-query';
 import { text } from '../../shared/text';
@@ -10,7 +10,6 @@ import { faker, test } from '../utils';
 
 const packageVersion = '1.0.0';
 const manualAttributionCount = ATTRIBUTION_PAGE_SIZE + 20;
-const settleCheckDelayMs = 150;
 const resourceNames = {
   origin: 'origin',
   destination: 'destination',
@@ -226,18 +225,6 @@ test.describe('selected manual attribution', () => {
     const scroller = window
       .getByTestId('attributions-panel')
       .locator('[data-virtuoso-scroller]');
-    // One extra save lets the reveal finish re-aligning the selected row:
-    // the alignment target depends on Virtuoso's cached row sizes, which can
-    // disagree with the rendered rows by a couple of pixels for a moment.
-    // After this save the row rests at the alignment target, so the strict
-    // assertion below only reacts to real scroll changes.
-    await attributionDetails.attributionForm.comment.fill('settling comment');
-    await attributionDetails.saveButton.click();
-    await confirmSavePopup.saveGloballyButton.click();
-    await confirmSavePopup.assert.isHidden();
-    await attributionDetails.assert.saveButtonIsDisabled();
-    await attributionsPanel.packageCard.assert.isInViewport(target);
-    await waitUntilScrollSettled(window, scroller);
     const scrollTop = await scroller.evaluate((element) => element.scrollTop);
     await attributionDetails.attributionForm.comment.fill('visible comment');
     await attributionDetails.saveButton.click();
@@ -661,19 +648,3 @@ test.describe('selected signal', () => {
     await attributionDetails.assert.linkButtonIsEnabled();
   });
 });
-
-async function waitUntilScrollSettled(
-  window: Page,
-  scroller: Locator,
-): Promise<void> {
-  await expect(async () => {
-    const firstScrollTop = await scroller.evaluate(
-      (element) => element.scrollTop,
-    );
-    await window.waitForTimeout(settleCheckDelayMs);
-    const secondScrollTop = await scroller.evaluate(
-      (element) => element.scrollTop,
-    );
-    expect(secondScrollTop).toBe(firstScrollTop);
-  }).toPass({ timeout: 10_000 });
-}
