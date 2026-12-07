@@ -28,9 +28,7 @@ import {
 //
 // mockAttributions hand-crafts the return shape of useAuditAttributionsList,
 // mirroring backend.listAttributionRelationCounts.useQuery plus the
-// useAttributionPages result. Behavior that needs no such control (sorting,
-// select-all basics, selection through real navigation, tab switching) is
-// covered by integration tests in src/integration-tests instead.
+// useAttributionPages result.
 export function mockAttributions(
   attributions: Attributions,
   visibleAttributions: Attributions = attributions,

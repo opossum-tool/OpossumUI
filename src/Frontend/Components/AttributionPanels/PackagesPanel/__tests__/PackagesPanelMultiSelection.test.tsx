@@ -27,11 +27,6 @@ vi.mock('../../../../util/use-selected-attribution', () => ({
   useSelectedAttributionIsExternal: vi.fn(),
 }));
 
-// The basic select-all semantics (enabled, checked, indeterminate, reset on
-// tab change) are covered by the integration tests in
-// src/integration-tests/selecting-attributions.test.tsx. What remains here
-// are cases that need fine-grained control over the rendered rows or the
-// picker mode and are therefore asserted against the packages panel internals.
 describe('PackagesPanel multi-selection', () => {
   it('disables select-all checkbox when there are attribution IDs but a picker mode is active', async () => {
     const packageInfo = faker.opossum.packageInfo();

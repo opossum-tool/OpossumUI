@@ -36,8 +36,8 @@ import {
 
 const [resourceName1, resourceName2, resourceName3, resourceName4] =
   faker.opossum.resourceNames({ count: 4 });
-// A guaranteed-unique file without attributions, so select-all is disabled
-// there (resource names may collide, so it is derived from one of them).
+// A guaranteed-unique resource name, derived from one of the file names
+// since resource names may collide.
 const emptyResourceName = `${resourceName4}-few-jobs`;
 const [attributionId1, packageInfo1] = faker.opossum.rawAttribution({
   packageName: 'a',
@@ -57,7 +57,6 @@ const data = getParsedInputFileEnrichedWithTestData({
       },
     },
     [resourceName4]: 1,
-    // file without attributions, so select-all is disabled there
     [emptyResourceName]: 1,
   }),
   manualAttributions: deserializeAttributions({

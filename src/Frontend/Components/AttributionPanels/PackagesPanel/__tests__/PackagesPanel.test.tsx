@@ -36,11 +36,6 @@ vi.mock('../../../../util/use-selected-attribution', () => ({
   useSelectedAttributionIsExternal: vi.fn(),
 }));
 
-// Selecting-through-real-navigation behavior is covered by the integration
-// tests in src/integration-tests/selecting-attributions.test.tsx. What
-// remains here are the delayed-selection edge cases that need control over
-// the transient loading, navigation, and remount states of the attributions
-// list, which the mocked useAuditAttributionsList provides deterministically.
 describe('PackagesPanel: selecting attributions while navigating resources', () => {
   it.each([
     { policy: 'auto', expectedSelectedId: 'attribution-id' },

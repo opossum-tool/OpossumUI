@@ -36,11 +36,6 @@ vi.mock('../../../../util/use-selected-attribution', () => ({
   useSelectedAttributionIsExternal: vi.fn(),
 }));
 
-// Basic tab display and switching are covered by the integration tests in
-// src/integration-tests/selecting-attributions.test.tsx. What remains here
-// exercises the tab state machine (pinned/lagging relation changes, signal tab
-// reveal) that requires hand-controlled navigation data from the mocked
-// useAuditAttributionsList.
 describe('PackagesPanel tabs', () => {
   it('selects the first available tab after a resource change', async () => {
     const packageInfo1 = faker.opossum.packageInfo({ relation: 'resource' });
