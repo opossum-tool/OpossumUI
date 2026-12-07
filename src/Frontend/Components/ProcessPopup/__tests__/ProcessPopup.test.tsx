@@ -367,6 +367,25 @@ describe('ProcessPopup', () => {
     },
   );
 
+  it('shows a focused list of warnings and errors once processing completed', async () => {
+    const infoMessage = faker.lorem.sentence();
+    const warningMessage = faker.lorem.sentence();
+    const errorMessage = faker.lorem.sentence();
+    await renderComponent(<ProcessPopup />);
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(infoMessage);
+    simulateMessageFromBackend(warningMessage, 'warn');
+    simulateMessageFromBackend(errorMessage, 'error');
+    expect(screen.getByText(infoMessage)).toBeVisible();
+
+    simulateBackendProcessingDone();
+
+    expect(screen.getByText(warningMessage)).toBeVisible();
+    expect(screen.getByText(errorMessage)).toBeVisible();
+    expect(screen.queryByText(infoMessage)).not.toBeInTheDocument();
+  });
+
   it('shows a warning that occurred under a reference dialog after it closes', async () => {
     const message = faker.lorem.sentence();
     const { store } = await renderComponent(
