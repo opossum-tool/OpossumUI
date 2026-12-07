@@ -13,6 +13,7 @@ import {
   type SyntheticFileProfile,
 } from '../synthetic-file/profiles';
 import { getSyntheticFilePath } from '../synthetic-file/writer';
+import { PerformanceDiagnostics } from './performance-diagnostics';
 import { runWithCleanup } from './run-with-cleanup';
 
 const APP_LOAD_TIMEOUT = 180000;
@@ -190,12 +191,24 @@ interface PerformanceScenario {
 export type RunScenario = (scenario: PerformanceScenario) => Promise<void>;
 
 type PerformanceFixtures = {
+  performanceDiagnostics: PerformanceDiagnostics;
   performanceProfile: SyntheticFileProfile;
   runFilePath: string;
   runScenario: RunScenario;
 };
 
 export const test = baseTest.extend<PerformanceFixtures>({
+  performanceDiagnostics: [
+    async ({ window }, provide, testInfo) => {
+      const diagnostics = new PerformanceDiagnostics(window, testInfo);
+      try {
+        await provide(diagnostics);
+      } finally {
+        await diagnostics.dispose();
+      }
+    },
+    { auto: true },
+  ],
   performanceProfile: profileConfig,
   runFilePath: async ({ window }, provide, testInfo) => {
     if (window.startupDurationMs === null) {
@@ -220,7 +233,11 @@ export const test = baseTest.extend<PerformanceFixtures>({
     await fs.copyFile(performanceFilePath, runFilePath);
     await provide(runFilePath);
   },
-  runScenario: async ({ window }, provide, testInfo) => {
+  runScenario: async (
+    { window, performanceDiagnostics },
+    provide,
+    testInfo,
+  ) => {
     await provide(
       async ({ id, title, operation, variant, setup, execute, teardown }) => {
         const isSelected =
@@ -253,58 +270,77 @@ export const test = baseTest.extend<PerformanceFixtures>({
           };
 
           await runWithCleanup(id, async () => {
-            await setup?.();
+            await performanceDiagnostics.runPhase(id, 'setup', async () => {
+              await setup?.();
+            });
 
-            if (tracing) {
-              await window.app.evaluate(async ({ contentTracing }, config) => {
-                await contentTracing.startRecording(config);
-              }, TRACE_CONFIG);
-              recordingStarted = true;
-              await mark(window, 'opossum.workflow.setup-complete');
-              await mark(window, 'opossum.workflow.action-start');
-            }
-            const start = performance.now();
-            await execute();
-            durationMs = performance.now() - start;
-            if (tracing) {
-              await mark(window, 'opossum.workflow.complete');
-              await measureTrace(
-                window,
-                `opossum.workflow.${id}`,
-                'opossum.workflow.action-start',
-                'opossum.workflow.complete',
-              );
-              completed = true;
-            }
-            if (measured) {
-              await writeResult({
-                durationMs,
-                scenario: id,
-                testInfo,
-                metadata: await getMetadata(),
-              });
-            }
-          }, [
-            async () => {
-              if (recordingStarted) {
+            await performanceDiagnostics.runPhase(id, 'execute', async () => {
+              if (tracing) {
                 await window.app.evaluate(
-                  async ({ contentTracing }, outputPath) => {
-                    await contentTracing.stopRecording(outputPath);
+                  async ({ contentTracing }, config) => {
+                    await contentTracing.startRecording(config);
                   },
-                  tracePath,
+                  TRACE_CONFIG,
                 );
-                await writeTraceMetadata({
-                  scenario: id,
+                recordingStarted = true;
+                await mark(window, 'opossum.workflow.setup-complete');
+                await mark(window, 'opossum.workflow.action-start');
+              }
+              const start = performance.now();
+              await execute();
+              durationMs = performance.now() - start;
+              if (tracing) {
+                await mark(window, 'opossum.workflow.complete');
+                await measureTrace(
+                  window,
+                  `opossum.workflow.${id}`,
+                  'opossum.workflow.action-start',
+                  'opossum.workflow.complete',
+                );
+                completed = true;
+              }
+              if (measured) {
+                await writeResult({
                   durationMs,
-                  tracePath,
-                  completed,
+                  scenario: id,
                   testInfo,
                   metadata: await getMetadata(),
                 });
               }
+            });
+          }, [
+            async () => {
+              await performanceDiagnostics.runPhase(
+                id,
+                'trace-finalization',
+                async () => {
+                  if (recordingStarted) {
+                    await window.app.evaluate(
+                      async ({ contentTracing }, outputPath) => {
+                        await contentTracing.stopRecording(outputPath);
+                      },
+                      tracePath,
+                    );
+                    await writeTraceMetadata({
+                      scenario: id,
+                      durationMs,
+                      tracePath,
+                      completed,
+                      testInfo,
+                      metadata: await getMetadata(),
+                    });
+                  }
+                },
+              );
             },
             async () => {
-              await teardown?.();
+              await performanceDiagnostics.runPhase(
+                id,
+                'teardown',
+                async () => {
+                  await teardown?.();
+                },
+              );
             },
           ]);
         });
