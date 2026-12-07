@@ -155,13 +155,22 @@ export async function runMutationWorkflows({
       await signalsPanel.filterByLicense(
         model.scenarios.denseSignals.licenseName,
       );
-      await signalsPanel.selectAllCheckbox.click();
-      await attributionsPanel.assert.onResourceCountIs(
-        denseSignalResourceInitialAttributionCount,
-      );
+      await Promise.all([
+        signalsPanel.assert.onResourceCountIs(
+          model.scenarios.denseSignals.bulkSignals.length,
+        ),
+        signalsPanel.assert.loadingIndicatorIsHidden(),
+        attributionsPanel.assert.onResourceCountIs(
+          denseSignalResourceInitialAttributionCount,
+        ),
+      ]);
+      await signalsPanel.selectAllCheckbox.check();
+      await expect(signalsPanel.selectAllCheckbox).toBeChecked();
+      await signalsPanel.assert.linkButtonIsEnabled();
     },
     execute: async () => {
       await signalsPanel.linkButton.click();
+      await signalsPanel.assert.linkButtonIsNotLoading(appLoadTimeout);
       await Promise.all([
         signalsPanel.assert.selectAllCheckboxIsUnchecked(appLoadTimeout),
         signalsPanel.assert.linkButtonIsDisabled(),
