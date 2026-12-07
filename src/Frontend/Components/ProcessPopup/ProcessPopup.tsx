@@ -53,15 +53,16 @@ export function ProcessPopup() {
   );
 
   function renderDialogContent() {
+    const presentedEvents = processing
+      ? processingStatusUpdatedEvents
+      : processingStatusUpdatedEvents.filter((event) => event.level !== 'info');
     return (
       <DialogContent>
-        {processingStatusUpdatedEvents.map((log, index) => (
+        {presentedEvents.map((log, index) => (
           <GridLogDisplay
             key={index}
             log={log}
-            isInProgress={
-              processing && index === processingStatusUpdatedEvents.length - 1
-            }
+            isInProgress={processing && index === presentedEvents.length - 1}
             showDate={true}
           />
         ))}
