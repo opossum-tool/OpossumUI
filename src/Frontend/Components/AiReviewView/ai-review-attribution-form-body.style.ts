@@ -114,6 +114,7 @@ export const aiReviewBodyClasses = {
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: Sizing.SmallGap,
+    minWidth: 0,
   },
   reviewAction: {
     flexShrink: 0,
@@ -147,5 +148,30 @@ export const aiReviewBodyClasses = {
   reviewActionLabel: {
     textBoxTrim: 'trim-both',
     textBoxEdge: 'cap alphabetic',
+  },
+  suggestionSection: {
+    display: 'grid',
+    gridTemplateColumns: 'subgrid',
+    gridColumn: '1 / -1',
+    rowGap: 2,
+    alignItems: 'first baseline',
+  },
+  modifiedSuggestion: {
+    borderTop: 2,
+    borderColor: OpossumColors.lavender,
+    pt: 1,
+    color: OpossumColors.darkLavender,
+    '& .MuiTypography-root, & > .MuiBox-root, & a': { color: 'inherit' },
+  },
+  suggestionHeading: {
+    gridColumn: '1 / -1',
+    px: reviewCellPadding,
+    typography: 'overline',
+  },
+  originalAction: {
+    color: 'inherit',
+    '&:hover': {
+      backgroundColor: OpossumColors.lavender,
+    },
   },
 } satisfies Record<string, SxProps<Theme>>;

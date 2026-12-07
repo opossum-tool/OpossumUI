@@ -27,6 +27,7 @@ import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-bod
 import { getAiReviewState } from './ai-review-state';
 import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
+import { OriginalAiValue } from './original-ai-value';
 
 export interface ReviewField {
   key: AiReviewSupportedField;
@@ -207,35 +208,71 @@ export function ReviewFieldRow({
                   </MuiButton>
                 )}
               </MuiBox>
-              <MuiTypography sx={classes.detailLabel}>
-                {text.aiReviewView.reason}
-              </MuiTypography>
-              <MuiTypography
-                sx={[
-                  classes.detailValueCell,
-                  classes.detailValue,
-                  !aiField?.reason ? classes.emptyValue : {},
-                ]}
-              >
-                {aiField?.reason || '—'}
-              </MuiTypography>
-              <MuiTypography sx={classes.detailLabel}>
-                {text.aiReviewView.details}
-              </MuiTypography>
               <MuiBox
+                component="section"
+                aria-labelledby={
+                  modified ? `${detailsId}-suggestion` : undefined
+                }
+                aria-label={
+                  !modified ? text.aiReviewView.originalAiSuggestion : undefined
+                }
                 sx={[
-                  classes.detailValueCell,
-                  classes.detailValue,
-                  aiField?.details ? classes.markdown : classes.emptyValue,
+                  classes.suggestionSection,
+                  modified ? classes.modifiedSuggestion : {},
                 ]}
               >
-                {aiField?.details ? (
-                  <Markdown components={markdownComponents} skipHtml>
-                    {aiField.details}
-                  </Markdown>
-                ) : (
-                  '—'
+                {modified && (
+                  <>
+                    <MuiTypography
+                      component="h3"
+                      id={`${detailsId}-suggestion`}
+                      sx={classes.suggestionHeading}
+                    >
+                      {text.aiReviewView.originalAiSuggestion}
+                    </MuiTypography>
+                    <MuiTypography sx={classes.detailLabel}>
+                      {text.aiReviewView.value}
+                    </MuiTypography>
+                    <MuiBox sx={classes.detailValueCell}>
+                      <OriginalAiValue
+                        field={field.key}
+                        value={aiField?.value}
+                        onEdit={formProps.onEdit}
+                        onUpdate={formProps.onUpdate}
+                      />
+                    </MuiBox>
+                  </>
                 )}
+                <MuiTypography sx={classes.detailLabel}>
+                  {text.aiReviewView.reason}
+                </MuiTypography>
+                <MuiTypography
+                  sx={[
+                    classes.detailValueCell,
+                    classes.detailValue,
+                    !aiField?.reason ? classes.emptyValue : {},
+                  ]}
+                >
+                  {aiField?.reason || '—'}
+                </MuiTypography>
+                <MuiTypography sx={classes.detailLabel}>
+                  {text.aiReviewView.details}
+                </MuiTypography>
+                <MuiBox
+                  sx={[
+                    classes.detailValueCell,
+                    classes.detailValue,
+                    aiField?.details ? classes.markdown : classes.emptyValue,
+                  ]}
+                >
+                  {aiField?.details ? (
+                    <Markdown components={markdownComponents} skipHtml>
+                      {aiField.details}
+                    </Markdown>
+                  ) : (
+                    '—'
+                  )}
+                </MuiBox>
               </MuiBox>
             </MuiBox>
           </MuiTableCell>
