@@ -71,6 +71,7 @@ export async function loadFile(
   onProgress?: ProgressReporter,
 ): Promise<LoadFileResult> {
   const reportProgress = (message: string): void => onProgress?.info(message);
+  const reportWarning = (message: string): void => onProgress?.warn(message);
   if (!fs.existsSync(filePath)) {
     return {
       ok: false,
@@ -103,7 +104,7 @@ export async function loadFile(
   const configuration = refineConfiguration(
     parsedInputData.config,
     externalAttributions,
-    { info: reportProgress },
+    { warn: reportWarning },
   );
 
   // When no output exists yet we build it in memory only. The file itself is
