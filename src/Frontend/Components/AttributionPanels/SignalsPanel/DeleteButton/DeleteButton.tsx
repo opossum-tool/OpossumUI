@@ -5,11 +5,11 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import MuiIconButton from '@mui/material/IconButton';
 import MuiTooltip from '@mui/material/Tooltip';
-import { useIsMutating } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { text } from '../../../../../shared/text';
 import { backend } from '../../../../util/backendClient';
+import { useAreAttributionMutationsPending } from '../../../../util/use-attribution-mutations-pending';
 import type { PackagesPanelChildrenProps } from '../../PackagesPanel/PackagesPanel';
 
 export const DeleteButton: React.FC<PackagesPanelChildrenProps> = ({
@@ -21,7 +21,7 @@ export const DeleteButton: React.FC<PackagesPanelChildrenProps> = ({
   clearBulkSelection,
 }) => {
   const resolveAttributions = backend.resolveAttributions.useMutation();
-  const mutationsPending = useIsMutating() > 0;
+  const mutationsPending = useAreAttributionMutationsPending();
   const selectedCount =
     selection.mode === 'allMatching'
       ? (selectionSummary?.selectedCount ?? 0)

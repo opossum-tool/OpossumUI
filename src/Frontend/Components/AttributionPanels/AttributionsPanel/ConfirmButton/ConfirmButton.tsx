@@ -5,11 +5,11 @@
 import CheckIcon from '@mui/icons-material/Check';
 import MuiIconButton from '@mui/material/IconButton';
 import MuiTooltip from '@mui/material/Tooltip';
-import { useIsMutating } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import type { AttributionSelection } from '../../../../../shared/attribution-selection';
 import { text } from '../../../../../shared/text';
+import { useAreAttributionMutationsPending } from '../../../../util/use-attribution-mutations-pending';
 import { AttributionFormConfirmSavePopup } from '../../../ConfirmSavePopup/AttributionFormConfirmSavePopup';
 import type { PackagesPanelChildrenProps } from '../../PackagesPanel/PackagesPanel';
 
@@ -38,7 +38,7 @@ export const ConfirmButton: React.FC<PackagesPanelChildrenProps> = ({
           },
         }
       : { mode: 'explicit', attributionUuids: preSelectedAttributionIds };
-  const mutationsPending = useIsMutating() > 0;
+  const mutationsPending = useAreAttributionMutationsPending();
 
   return (
     <>

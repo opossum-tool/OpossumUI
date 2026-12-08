@@ -5,7 +5,6 @@
 import CallMergeIcon from '@mui/icons-material/CallMerge';
 import MuiIconButton from '@mui/material/IconButton';
 import MuiTooltip from '@mui/material/Tooltip';
-import { useIsMutating } from '@tanstack/react-query';
 
 import { text } from '../../../../../shared/text';
 import { setTargetAttributionRelation } from '../../../../state/actions/resource-actions/audit-view-simple-actions';
@@ -16,6 +15,7 @@ import {
   getSelectedResourceId,
 } from '../../../../state/selectors/resource-selectors';
 import { backend } from '../../../../util/backendClient';
+import { useAreAttributionMutationsPending } from '../../../../util/use-attribution-mutations-pending';
 import { useFocusedAttributionOutcomeBeforeInvalidation } from '../../../../util/use-focused-attribution-outcome';
 import {
   useIsSelectedResourceBreakpoint,
@@ -45,7 +45,7 @@ export const LinkButton: React.FC<PackagesPanelChildrenProps> = ({
   const createOrMatch = backend.createOrMatchAttributions.useMutation({
     onBeforeInvalidation: handleFocusedAttributionOutcome,
   });
-  const mutationsPending = useIsMutating() > 0;
+  const mutationsPending = useAreAttributionMutationsPending();
   const selectedCount =
     selection.mode === 'allMatching'
       ? (selectionSummary?.selectedCount ?? 0)

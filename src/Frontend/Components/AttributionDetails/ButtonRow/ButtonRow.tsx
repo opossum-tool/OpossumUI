@@ -13,7 +13,6 @@ import UndoIcon from '@mui/icons-material/Undo';
 import MuiButton from '@mui/material/Button';
 import MuiCircularProgress from '@mui/material/CircularProgress';
 import MuiTooltip from '@mui/material/Tooltip';
-import { useIsMutating } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
 import type {
@@ -35,6 +34,7 @@ import { usePickerMode } from '../../../state/variables/use-picker-mode';
 import { backend } from '../../../util/backendClient';
 import { getCardLabels } from '../../../util/get-card-labels';
 import { isPackageInvalid } from '../../../util/input-validation';
+import { useAreAttributionMutationsPending } from '../../../util/use-attribution-mutations-pending';
 import { useFocusedAttributionOutcomeBeforeInvalidation } from '../../../util/use-focused-attribution-outcome';
 import { ConfirmDeletePopup } from '../../ConfirmDeletePopup/ConfirmDeletePopup';
 import { ConfirmReplacePopup } from '../../ConfirmReplacePopup/ConfirmReplacePopup';
@@ -62,7 +62,7 @@ export function ButtonRow(props: Props) {
   const linkAttribution = backend.createOrMatchAttributions.useMutation({
     onBeforeInvalidation: handleFocusedAttributionOutcome,
   });
-  const mutationPending = useIsMutating() > 0;
+  const mutationPending = useAreAttributionMutationsPending();
 
   const {
     packageInfo: initialPackageInfo,
