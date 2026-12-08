@@ -8,6 +8,7 @@ import MuiTypography from '@mui/material/Typography';
 import type { SxProps } from '@mui/system';
 
 import { borderThin, OpossumColors } from '../../shared-styles';
+import { getIconColumnWidth } from '../ReportTableItem/ReportTableItem';
 import { tableConfigs } from '../ReportView/TableConfig';
 import { TableFilterButton } from '../ReportView/TableFilterButton';
 
@@ -42,11 +43,15 @@ export function ReportTableHeader({ empty = false }: { empty?: boolean }) {
           scope={'col'}
           sx={{
             minWidth: ({ spacing }) => spacing(config.width),
-            // the icons column grows with its content, so no maxWidth here
+            // the icons column's width is reserved upfront so it cannot grow
+            // once rows render, which would shift the rest of the table
             ...(config.attributionProperty !== 'id' && {
               maxWidth: ({ spacing }) => spacing(config.width),
             }),
-            ...(config.attributionProperty === 'id' && classes.iconsCell),
+            ...(config.attributionProperty === 'id' && {
+              ...classes.iconsCell,
+              width: (theme: Theme) => getIconColumnWidth(theme),
+            }),
             ...classes.headerCell,
           }}
           key={`table-header-${config.attributionProperty}`}

@@ -9,7 +9,7 @@ import MuiLink from '@mui/material/Link';
 import { type Theme, useTheme } from '@mui/material/styles';
 import MuiTypography from '@mui/material/Typography';
 import { skipToken } from '@tanstack/react-query';
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import type { PackageInfo } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
@@ -52,11 +52,63 @@ import { getFormattedCellData } from './ReportTableItem.util';
 export const REPORT_VIEW_ROW_HEIGHT = 150;
 const PADDING = Sizing.SmallGap;
 
+const ICON_SLOT_KEYS = [
+  'edit',
+  'needs-review',
+  'follow-up',
+  'first-party',
+  'exclude-from-notice',
+  'pre-selected',
+  'preferred',
+  'ai-status',
+  'human-modified',
+] as const;
+type IconSlotKey = (typeof ICON_SLOT_KEYS)[number];
+
+function toPx(value: string): number {
+  return parseFloat(value);
+}
+
+interface IconGeometry {
+  iconOuterSize: number;
+  columnWidth: number;
+}
+
+// The icons grid wraps into rows of `repeat(auto-fill, iconOuterSize)` within
+// the row height. Mirroring that geometry here lets the table column reserve
+// its final width before any row renders, preventing a layout jump.
+function getIconGeometry(theme: Theme): IconGeometry {
+  const iconPaddingPx = toPx(theme.spacing(baseIconPadding));
+  const iconGapPx = toPx(theme.spacing(Sizing.Tiny));
+  const cellPaddingPx = toPx(theme.spacing(PADDING));
+  const iconOuterSizePx =
+    toPx(baseIconSize) + 2 * iconPaddingPx + 2 * toPx(borderMedium);
+
+  const gridHeightPx = REPORT_VIEW_ROW_HEIGHT - 2 * cellPaddingPx;
+  const slotRows = Math.max(
+    1,
+    Math.floor((gridHeightPx + iconGapPx) / (iconOuterSizePx + iconGapPx)),
+  );
+  const slotColumns = Math.ceil(ICON_SLOT_KEYS.length / slotRows);
+
+  const columnWidth =
+    slotColumns * iconOuterSizePx +
+    (slotColumns - 1) * iconGapPx +
+    2 * cellPaddingPx;
+
+  return { iconOuterSize: iconOuterSizePx, columnWidth };
+}
+
+export function getIconColumnWidth(theme: Theme): number {
+  return getIconGeometry(theme).columnWidth;
+}
+
 function getStyles(theme: Theme) {
+  const geometry = getIconGeometry(theme);
   const glyphSize = baseIconSize;
   const iconPadding = theme.spacing(baseIconPadding);
   const iconBorderWidth = borderMedium;
-  const iconOuterSize = `calc(${glyphSize} + 2 * ${iconPadding} + 2 * ${iconBorderWidth})`;
+  const iconOuterSize = `${geometry.iconOuterSize}px`;
 
   return {
     tableData: {
@@ -107,6 +159,7 @@ function getStyles(theme: Theme) {
       position: 'sticky',
       left: 0,
       background: '#e3e3e3',
+      width: geometry.columnWidth,
     },
     borders: {
       borderRight: `${borderThin} solid ${OpossumColors.mediumGrey}`,
@@ -223,96 +276,65 @@ export function ReportTableItem({ packageInfo }: ReportTableItemProps) {
 
   function getIcons(packageInfo: PackageInfo) {
     const aiStatus = packageInfo.aiStatus;
-    // Each entry is one potentially visible slot. Mutually exclusive AI states
-    // share an entry so reserving the full list doesn't overcount them.
-    const icons = [
-      {
-        key: 'edit',
-        content: (
-          <IconButton
-            wrapperSx={classes.iconSlot}
-            sx={{
-              ...classes.iconSlot,
-              ...classes.editButton,
-            }}
-            tooltipTitle={text.reportView.openInAuditView}
-            tooltipPlacement={'right'}
-            onClick={() => {
-              dispatch(
-                setPendingAttributionNavigation({
-                  attributionUuid: packageInfo.id,
-                  fallbackResourcePath: ROOT_PATH,
-                }),
-              );
-              dispatch(resetManualAuditFiltersPreservingSort());
-              dispatch(
-                changeSelectedAttributionOrOpenUnsavedPopup(packageInfo),
-              );
-              dispatch(navigateToView(View.Audit));
-            }}
-            icon={<EditorIcon sx={{ ...classes.icon, ...classes.editIcon }} />}
-          />
-        ),
-      },
-      {
-        key: 'needs-review',
-        content: packageInfo.needsReview && (
-          <NeedsReviewIcon tooltipPlacement="right" sx={classes.icon} />
-        ),
-      },
-      {
-        key: 'follow-up',
-        content: packageInfo.followUp && (
-          <FollowUpIcon tooltipPlacement="right" sx={classes.icon} />
-        ),
-      },
-      {
-        key: 'first-party',
-        content: packageInfo.firstParty && (
-          <FirstPartyIcon tooltipPlacement="right" sx={classes.icon} />
-        ),
-      },
-      {
-        key: 'exclude-from-notice',
-        content: packageInfo.excludeFromNotice && (
-          <ExcludeFromNoticeIcon tooltipPlacement="right" sx={classes.icon} />
-        ),
-      },
-      {
-        key: 'pre-selected',
-        content: packageInfo.preSelected && (
-          <PreSelectedIcon tooltipPlacement="right" sx={classes.icon} />
-        ),
-      },
-      {
-        key: 'preferred',
-        content: packageInfo.preferred && (
-          <PreferredIcon tooltipPlacement="right" sx={classes.icon} />
-        ),
-      },
-      {
-        key: 'ai-status',
-        content:
-          aiStatus &&
-          (aiStatus.deferred ? (
-            <DeferredIcon tooltipPlacement="right" sx={classes.icon} />
-          ) : (
-            <AiGeneratedIcon tooltipPlacement="right" sx={classes.icon} />
-          )),
-      },
-      {
-        key: 'human-modified',
-        content: aiStatus?.humanModified && (
-          <HumanModifiedIcon tooltipPlacement="right" sx={classes.icon} />
-        ),
-      },
-    ];
+    const slots: Record<IconSlotKey, ReactNode> = {
+      edit: (
+        <IconButton
+          wrapperSx={classes.iconSlot}
+          sx={{
+            ...classes.iconSlot,
+            ...classes.editButton,
+          }}
+          tooltipTitle={text.reportView.openInAuditView}
+          tooltipPlacement={'right'}
+          onClick={() => {
+            dispatch(
+              setPendingAttributionNavigation({
+                attributionUuid: packageInfo.id,
+                fallbackResourcePath: ROOT_PATH,
+              }),
+            );
+            dispatch(resetManualAuditFiltersPreservingSort());
+            dispatch(changeSelectedAttributionOrOpenUnsavedPopup(packageInfo));
+            dispatch(navigateToView(View.Audit));
+          }}
+          icon={<EditorIcon sx={{ ...classes.icon, ...classes.editIcon }} />}
+        />
+      ),
+      'needs-review': packageInfo.needsReview && (
+        <NeedsReviewIcon tooltipPlacement="right" sx={classes.icon} />
+      ),
+      'follow-up': packageInfo.followUp && (
+        <FollowUpIcon tooltipPlacement="right" sx={classes.icon} />
+      ),
+      'first-party': packageInfo.firstParty && (
+        <FirstPartyIcon tooltipPlacement="right" sx={classes.icon} />
+      ),
+      'exclude-from-notice': packageInfo.excludeFromNotice && (
+        <ExcludeFromNoticeIcon tooltipPlacement="right" sx={classes.icon} />
+      ),
+      'pre-selected': packageInfo.preSelected && (
+        <PreSelectedIcon tooltipPlacement="right" sx={classes.icon} />
+      ),
+      preferred: packageInfo.preferred && (
+        <PreferredIcon tooltipPlacement="right" sx={classes.icon} />
+      ),
+      'ai-status':
+        aiStatus &&
+        (aiStatus.deferred ? (
+          <DeferredIcon tooltipPlacement="right" sx={classes.icon} />
+        ) : (
+          <AiGeneratedIcon tooltipPlacement="right" sx={classes.icon} />
+        )),
+      'human-modified': aiStatus?.humanModified && (
+        <HumanModifiedIcon tooltipPlacement="right" sx={classes.icon} />
+      ),
+    };
 
     return (
       <MuiBox sx={classes.iconTableData}>
-        {icons.map(({ key, content }) =>
-          content ? (
-            <Fragment key={key}>{content}</Fragment>
+        {ICON_SLOT_KEYS.map((key) =>
+          slots[key] ? (
+            <Fragment key={key}>{slots[key]}</Fragment>
           ) : (
             <MuiBox
               key={key}
