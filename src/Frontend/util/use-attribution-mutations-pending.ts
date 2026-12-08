@@ -4,7 +4,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useIsMutating } from '@tanstack/react-query';
 
-const MUTATION_KEY_PREFIX = 'backend';
+import { MUTATION_KEY_PREFIX } from './backendClient';
+
+// Backend mutations that do not touch attribution data. Keep in sync with
+// src/ElectronBackend/api/mutations.ts when new non-attribution mutations
+// are added.
 const NON_ATTRIBUTION_MUTATIONS = new Set(['updateRootBaseURL']);
 
 /**
@@ -14,7 +18,7 @@ const NON_ATTRIBUTION_MUTATIONS = new Set(['updateRootBaseURL']);
  * selection-related queries with `awaitRefetch`, so UI acting on
  * attributions or bulk selections must be blocked while they run.
  *
- * Mutations unrelated to attribution data (e.g. `updateRootBaseURL`)
+ * Mutations unrelated to attribution data (see NON_ATTRIBUTION_MUTATIONS)
  * and frontend-local mutations without a backend key (e.g. package
  * enrichment) are ignored.
  */

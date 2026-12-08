@@ -35,7 +35,10 @@ describe('useAreAttributionMutationsPending', () => {
   });
 
   it('is true while a backend attribution mutation is pending and false afterwards', async () => {
-    const backendCall = Promise.withResolvers<unknown>();
+    const backendCall =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof window.electronAPI.api>>
+      >();
     vi.mocked(window.electronAPI.api).mockReturnValue(backendCall.promise);
     const { result: guard } = renderHook(
       () => useAreAttributionMutationsPending(),
@@ -54,7 +57,10 @@ describe('useAreAttributionMutationsPending', () => {
     await waitFor(() => expect(mutation.current.isPending).toBe(true));
     expect(guard.current).toBe(true);
 
-    backendCall.resolve({ invalidates: [], result: [] });
+    backendCall.resolve({
+      invalidates: [],
+      result: { focusedAttributionOutcome: { status: 'unchanged' } },
+    });
     await waitFor(() => expect(guard.current).toBe(false));
   });
 

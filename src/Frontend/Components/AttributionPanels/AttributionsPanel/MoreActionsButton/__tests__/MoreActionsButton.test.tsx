@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import { useMutation } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect } from 'react';
 
 import type { MutationReturn } from '../../../../../../ElectronBackend/api/mutations';
 import { getDb } from '../../../../../../ElectronBackend/db/db';
@@ -19,6 +21,29 @@ import { MoreActionsButton } from '../MoreActionsButton';
 type UpdateAttributionPropertyResponse = Awaited<
   MutationReturn<'updateAttributionProperty'>
 >;
+
+/**
+ * Starts a never-settling frontend-local mutation (no mutation key), like
+ * the package enrichment mutation. Guards must ignore it.
+ */
+function PendingLocalMutationWrapper({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { mutate, isPending } = useMutation({
+    mutationFn: () => new Promise(() => undefined),
+  });
+  useEffect(() => {
+    mutate(undefined);
+  }, [mutate]);
+  return (
+    <>
+      {isPending ? 'local mutation pending' : 'local mutation idle'}
+      {children}
+    </>
+  );
+}
 
 describe('MoreActionsButton', () => {
   const defaultProps: PackagesPanelChildrenProps = {
@@ -78,6 +103,19 @@ describe('MoreActionsButton', () => {
     expect(
       screen.getByRole('button', { name: text.packageLists.moreActions }),
     ).toBeDisabled();
+  });
+
+  it('stays enabled while an unrelated frontend-local mutation is pending', async () => {
+    await renderComponent(
+      <PendingLocalMutationWrapper>
+        <MoreActionsButton {...defaultProps} />
+      </PendingLocalMutationWrapper>,
+    );
+
+    await screen.findByText('local mutation pending');
+    expect(
+      screen.getByRole('button', { name: text.packageLists.moreActions }),
+    ).toBeEnabled();
   });
 
   it('opens menu when clicked', async () => {
