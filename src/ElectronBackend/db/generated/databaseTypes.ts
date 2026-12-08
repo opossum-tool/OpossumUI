@@ -8,6 +8,7 @@
  * Please do not edit it manually.
  */
 
+import type { AiFieldKey } from "../../../shared/shared-types";
 import type { ColumnType } from "kysely";
 
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
@@ -108,7 +109,7 @@ export interface AttributionAiField {
    * Markdown details
    */
   details: string | null;
-  field_name: string;
+  field_name: AiFieldKey;
   /**
    * Whether field metadata was explicitly provided; synthesized empty baselines are omitted on export
    */

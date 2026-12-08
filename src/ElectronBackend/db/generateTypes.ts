@@ -16,6 +16,14 @@ export async function generateTypes(
   const db_types = await generate({
     db,
     dialect: new CodegenDialect(),
+    customImports: {
+      AiFieldKey: '../../../shared/shared-types',
+    },
+    overrides: {
+      columns: {
+        'attribution_ai_field.field_name': 'AiFieldKey',
+      },
+    },
   });
 
   let result = db_types;

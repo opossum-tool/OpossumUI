@@ -113,7 +113,7 @@ export async function getAiFieldsByAttribution(
       };
       attributionFields[key] = field;
     };
-    addField(row.field_name as AiFieldKey);
+    addField(row.field_name);
     fields.set(row.attribution_uuid, attributionFields);
   }
   return fields;
@@ -357,8 +357,8 @@ export async function updateAttributionAiModified(
     const modified = Number(
       isAiAttributionFieldModified(
         content,
-        field.field_name as AiFieldKey,
-        aiOriginalContentFromRow(field)[field.field_name as AiFieldKey],
+        field.field_name,
+        aiOriginalContentFromRow(field)[field.field_name],
       ),
     );
     if (modified !== field.modified) {
