@@ -55,8 +55,7 @@ test('shows consistent AI status in attribution cards and details', async () => 
     {
       id: 'both',
       aiAttributes: {
-        fields: { packageName: { value: 'original' } },
-        deferredFields: { license: 'Needs review' },
+        fields: { packageName: { value: 'original', deferred: true } },
       },
       icons: ['Deferred AI icon', 'Human-modified AI icon'],
       badges: ['Needs human review', 'Human-modified'],

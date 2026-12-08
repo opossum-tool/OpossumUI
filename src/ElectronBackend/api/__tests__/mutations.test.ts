@@ -430,8 +430,7 @@ describe('attribution resource access', () => {
     {
       name: 'human-modified attribution with deferred fields',
       aiAttributes: {
-        fields: { packageName: { value: 'original' } },
-        deferredFields: {},
+        fields: { packageName: { value: 'original', deferred: true } },
       },
       expected: { humanModified: true, deferred: true },
     },

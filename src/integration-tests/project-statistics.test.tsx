@@ -89,8 +89,7 @@ describe('project statistics', () => {
       criticality: RawCriticality[Criticality.Medium],
       packageName: 'AI deferred modified',
       aiAttributes: {
-        deferredFields: {},
-        fields: { packageName: { value: 'original' } },
+        fields: { packageName: { value: 'original', deferred: true } },
       },
     });
   const [aiOutputId, aiOutputPackageInfo] = faker.opossum.rawAttribution({
@@ -109,8 +108,12 @@ describe('project statistics', () => {
     packageName: 'Ordinary',
   });
 
-  deferredPackageInfo.aiAttributes!.fields =
-    getAiOriginalFields(deferredPackageInfo);
+  deferredPackageInfo.aiAttributes = {
+    fields: {
+      ...getAiOriginalFields(deferredPackageInfo),
+      packageName: { value: deferredPackageInfo.packageName, deferred: true },
+    },
+  };
   aiOutputPackageInfo.aiAttributes!.fields =
     getAiOriginalFields(aiOutputPackageInfo);
 

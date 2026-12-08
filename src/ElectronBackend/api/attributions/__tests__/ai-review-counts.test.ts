@@ -32,16 +32,14 @@ beforeEach(async () => {
       deferred: attributionFixture('deferred', {
         packageName: 'AI deferred',
         aiAttributes: {
-          deferredFields: {},
-          fields: { packageName: { value: 'AI deferred' } },
+          fields: { packageName: { value: 'AI deferred', deferred: true } },
         },
       }),
       allStatuses: attributionFixture('allStatuses', {
         packageName: 'AI all statuses',
         followUp: true,
         aiAttributes: {
-          deferredFields: { licenseName: {} },
-          fields: { packageName: { value: 'original' } },
+          fields: { packageName: { value: 'original', deferred: true } },
         },
       }),
       followUp: attributionFixture('followUp', {
@@ -56,8 +54,7 @@ beforeEach(async () => {
       readonly: attributionFixture('readonly', {
         packageName: 'AI readonly',
         aiAttributes: {
-          deferredFields: {},
-          fields: { packageName: { value: 'AI readonly' } },
+          fields: { packageName: { value: 'AI readonly', deferred: true } },
         },
       }),
       unlinked: attributionFixture('unlinked', {

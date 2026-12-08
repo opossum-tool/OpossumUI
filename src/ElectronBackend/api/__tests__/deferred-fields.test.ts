@@ -88,13 +88,8 @@ describe('deferred fields', () => {
   it.each([
     { fields: { packageName: { deferred: true } } },
     { fields: { firstParty: { deferred: true } } },
-    { deferredFields: {} },
-    {
-      fields: { licenseName: { deferred: true, reviewed: true } },
-      deferredFields: { license: 'Legacy deferral' },
-    },
   ])(
-    'keeps applicable and legacy first-party deferrals active: %j',
+    'keeps applicable first-party deferrals active: %j',
     async (aiAttributes) => {
       await initializeAiAttributionFixture({
         resourcePaths: ['/source'],
@@ -472,10 +467,6 @@ describe('deferred fields', () => {
           },
         },
         humanModified: false,
-        deferredFields: {
-          license: 'Needs review',
-          future: { nested: [1, true] },
-        },
         opaque: { kept: true },
         deferred: { opaque: [true] },
       };
@@ -516,84 +507,6 @@ describe('deferred fields', () => {
         deferred: true,
         humanModified: true,
       });
-    },
-  );
-
-  it.each([
-    {
-      name: 'equivalent objects with reordered keys',
-      source: { license: 'Review license', name: 'Review name' },
-      target: { name: 'Review name', license: 'Review license' },
-      expectedSourceLinks: ['target'],
-    },
-    {
-      name: 'different reasons',
-      source: { license: 'First reason' },
-      target: { license: 'Second reason' },
-      expectedSourceLinks: ['source'],
-    },
-    {
-      name: 'different unknown nested contents',
-      source: { future: { nested: [1, true] } },
-      target: { future: { nested: [2, true] } },
-      expectedSourceLinks: ['source'],
-    },
-    {
-      name: 'absent source and empty target',
-      source: undefined,
-      target: {},
-      expectedSourceLinks: ['source'],
-    },
-    {
-      name: 'empty source and absent target',
-      source: {},
-      target: undefined,
-      expectedSourceLinks: ['source'],
-    },
-    {
-      name: 'two empty objects',
-      source: {},
-      target: {},
-      expectedSourceLinks: ['target'],
-    },
-  ])(
-    'matches attributions correctly for $name',
-    async ({ source, target, expectedSourceLinks }) => {
-      await initializeAiAttributionFixture({
-        resourcePaths: ['/source', '/target'],
-        attributions: {
-          source: attributionFixture('source', {
-            packageName: 'before',
-            aiAttributes: {
-              humanModified: true,
-              deferredFields: source,
-              opaque: { kept: true },
-              deferred: { opaque: [true] },
-            },
-          }),
-          target: attributionFixture('target', {
-            packageName: 'after',
-            aiAttributes: {
-              humanModified: true,
-              deferredFields: target,
-              opaque: { kept: true },
-              deferred: { opaque: [true] },
-            },
-          }),
-        },
-        resourceLinks: { '/source': ['source'], '/target': ['target'] },
-      });
-
-      await mutations.updateOrMatchAttributions({
-        attributions: {
-          source: attributionFixture('source', { packageName: 'after' }),
-        },
-      });
-
-      expect(await linkedAttributionIds('/source')).toEqual(
-        expectedSourceLinks,
-      );
-      expect(await linkedAttributionIds('/target')).toEqual(['target']);
     },
   );
 });

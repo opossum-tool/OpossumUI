@@ -138,33 +138,39 @@ function getAttributionAiQuery(eb: ExpressionBuilder<DB, 'attribution'>) {
     .whereRef('attribution_ai.attribution_uuid', '=', 'attribution.uuid');
 }
 
-// Keep the existing legacy condition until deferredFields support is removed.
 export function getAiDeferredExpression(
   eb: ExpressionBuilder<DB, 'attribution_ai'>,
 ) {
   const fields = eb
     .selectFrom('attribution_ai_field')
-    .innerJoin(
-      'attribution',
-      'attribution.uuid',
-      'attribution_ai_field.attribution_uuid',
-    )
     .select('attribution_uuid')
     .whereRef(
       'attribution_ai_field.attribution_uuid',
       '=',
       'attribution_ai.attribution_uuid',
+    );
+  const outstandingFields = fields
+    .innerJoin(
+      'attribution',
+      'attribution.uuid',
+      'attribution_ai_field.attribution_uuid',
     )
     .where((eb) =>
       eb.or([
         eb('attribution.first_party', '=', 0),
         eb('field_name', 'not in', AI_REVIEW_THIRD_PARTY_FIELDS),
       ]),
-    );
-  return eb.or([
-    eb.exists(fields.where('deferred', '=', 1).where('reviewed', '=', 0)),
-    eb('attribution_ai.deferred_fields', 'is not', null),
-  ]);
+    )
+    .where('deferred', '=', 1)
+    .where('reviewed', '=', 0);
+  // Tracking rows exist only when the file supplies fields. Otherwise the
+  // legacy object's presence is the only available deferral information.
+  return eb
+    .case()
+    .when(eb.exists(fields))
+    .then(eb.exists(outstandingFields))
+    .else(eb('attribution_ai.deferred_fields', 'is not', null))
+    .end();
 }
 
 export function getAiHumanModifiedExpression(

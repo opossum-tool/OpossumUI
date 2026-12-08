@@ -105,8 +105,7 @@ const [manualId, manualPackage] = faker.opossum.rawAttribution({
 const [secondAiId, secondAiPackage] = faker.opossum.rawAttribution({
   packageName: 'Other AI attribution',
   aiAttributes: {
-    fields: { packageName: { value: 'original' } },
-    deferredFields: {},
+    fields: { packageName: { value: 'original', deferred: true } },
   },
 });
 const data = getParsedInputFileEnrichedWithTestData({
@@ -736,8 +735,10 @@ describe('AI Review view', () => {
     const deferredPackage = {
       ...data.manualAttributions.attributions[aiId],
       aiAttributes: {
-        deferredFields: { licenseName: {} },
-        fields: getAiOriginalFields(aiPackage),
+        fields: {
+          ...getAiOriginalFields(aiPackage),
+          licenseName: { value: aiPackage.licenseName, deferred: true },
+        },
       },
     };
     await renderApp({

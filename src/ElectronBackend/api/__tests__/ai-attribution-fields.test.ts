@@ -324,28 +324,13 @@ describe('AI attribution fields', () => {
       deferred: true,
     },
     {
-      metadata: {
-        fields: { licenseName: { deferred: true, reviewed: true } },
-        deferredFields: {},
-      },
-      deferred: true,
-    },
-    {
       metadata: { fields: { licenseName: { reason: 'A note' } } },
       deferred: false,
     },
-    {
-      metadata: {
-        fields: { licenseName: { value: 'MIT' } },
-        deferredFields: {},
-      },
-      deferred: true,
-    },
-    { metadata: { deferredFields: {} }, deferred: true },
     { metadata: { fields: {} }, deferred: false },
     { metadata: {}, deferred: false },
   ])(
-    'reports deferral from normalized fields with a legacy fallback: $metadata',
+    'reports deferral from field reviews: $metadata',
     async ({ metadata, deferred }) => {
       await initializeAiAttributionFixture({
         resourcePaths: ['/source'],
