@@ -6340,9 +6340,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:6.51.1":
-  version: 6.51.1
-  resolution: "knip@npm:6.51.1"
+"knip@npm:6.52.0":
+  version: 6.52.0
+  resolution: "knip@npm:6.52.0"
   dependencies:
     formatly: "npm:^0.12.3"
     get-tsconfig: "npm:4.14.3"
@@ -6358,7 +6358,7 @@ __metadata:
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10/cf04715d423769cd60928908f2138d05f1f9d71ec71569fca97baa31207861e837d5fa64a4cdf7768708a087986ffec6dcfcd0513613c2b5aa90794cab010435
+  checksum: 10/979e8c0aa83954c3907538a4280a061d1bd51acb81c7b8644ad94d2ffe31c807370c78847270765ed10ccecbef2c0ab9440de2d5390bd6fc54a5dc4c64c35393
   languageName: node
   linkType: hard
 
@@ -7551,7 +7551,7 @@ __metadata:
     happy-dom: "npm:21.0.4"
     husky: "npm:9.1.7"
     js-yaml: "npm:5.5.0"
-    knip: "npm:6.51.1"
+    knip: "npm:6.52.0"
     kysely: "npm:0.29.9"
     kysely-codegen: "npm:0.20.0"
     lint-staged: "npm:17.6.3"
