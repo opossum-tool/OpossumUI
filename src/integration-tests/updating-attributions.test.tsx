@@ -71,13 +71,17 @@ const apacheLicense = faker.opossum.license({
   shortName: 'Apache-2.0',
   fullName: 'Apache License 2.0',
 });
+// The package names pin the default alphabetical card order:
+// packageInfo1 ('a'), packageInfo2 ('b'), wasPreferredPackageInfo ('c').
 const [attributionId1, packageInfo1] = faker.opossum.rawAttribution({
   packageType: undefined,
+  packageName: 'a',
 });
 const [attributionId2, packageInfo2] = faker.opossum.rawAttribution({
   packageType: undefined,
   licenseName: license1.fullName,
   classification: 2,
+  packageName: 'b',
 });
 const originId = faker.string.uuid();
 const [wasPreferredOriginalAttributionId, wasPreferredOriginalPackageInfo] =
@@ -85,6 +89,7 @@ const [wasPreferredOriginalAttributionId, wasPreferredOriginalPackageInfo] =
     wasPreferred: true,
     originIds: [originId],
     classification: 1,
+    packageName: 'c',
   });
 const [wasPreferredAttributionId, wasPreferredPackageInfo] =
   faker.opossum.rawAttribution({ ...wasPreferredOriginalPackageInfo });
@@ -203,12 +208,20 @@ describe('updating attributions', () => {
   it('warns user of unsaved changes if user attempts to sort before saving', async () => {
     await renderApp({ data });
 
-    await gotoResource(resourceName1);
+    await gotoResourceTreeRoot();
+    await clickPackageCard(ATTRIBUTIONS_PANEL, packageInfo1);
     await expectAttributionFormMatchesPackageInfo(packageInfo1);
     fillFormField('comment', faker.lorem.sentences());
 
     await sortPanelBy(ATTRIBUTIONS_PANEL, text.sortings.classification);
     await expectUnsavedChangesPopupOpen();
+    // The sorting is deferred: the original order is kept while the
+    // unsaved-changes prompt is open.
+    await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [
+      packageInfo1,
+      packageInfo2,
+      wasPreferredPackageInfo,
+    ]);
 
     await clickPopupButton(
       UNSAVED_CHANGES_POPUP_LABEL,
@@ -216,7 +229,6 @@ describe('updating attributions', () => {
     );
     await expectPopupHidden(UNSAVED_CHANGES_POPUP_LABEL);
     // The sorting is applied only once the unsaved-changes prompt is resolved.
-    await gotoResourceTreeRoot();
     await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [
       packageInfo2,
       wasPreferredPackageInfo,
@@ -235,6 +247,12 @@ describe('updating attributions', () => {
 
     await sortPanelBy(ATTRIBUTIONS_PANEL, text.sortings.classification);
     await expectUnsavedChangesPopupOpen();
+    // The sorting is deferred: the original order is kept while the
+    // unsaved-changes prompt is open.
+    await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [
+      packageInfo2,
+      wasPreferredPackageInfo,
+    ]);
 
     await clickPopupButton(
       UNSAVED_CHANGES_POPUP_LABEL,
@@ -247,6 +265,29 @@ describe('updating attributions', () => {
       wasPreferredPackageInfo,
       packageInfo1,
     ]);
+  });
+
+  it('keeps the original order and unsaved changes when the user cancels sorting', async () => {
+    await renderApp({ data });
+    const comment = faker.lorem.sentences();
+
+    await gotoResourceTreeRoot();
+    await clickPackageCard(ATTRIBUTIONS_PANEL, packageInfo1);
+    await expectAttributionFormMatchesPackageInfo(packageInfo1);
+    fillFormField('comment', comment);
+
+    await sortPanelBy(ATTRIBUTIONS_PANEL, text.sortings.classification);
+    await expectUnsavedChangesPopupOpen();
+
+    await clickPopupButton(UNSAVED_CHANGES_POPUP_LABEL, text.buttons.cancel);
+    await expectPopupHidden(UNSAVED_CHANGES_POPUP_LABEL);
+    // Cancel keeps both the pre-sort order and the pending edits.
+    await expectPackageCardOrder(ATTRIBUTIONS_PANEL, [
+      packageInfo1,
+      packageInfo2,
+      wasPreferredPackageInfo,
+    ]);
+    await expectFormFieldValues({ comment });
   });
 
   it('keeps the unsaved changes when the user cancels navigating away', async () => {
