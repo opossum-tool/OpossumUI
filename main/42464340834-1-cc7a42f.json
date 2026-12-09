@@ -1,0 +1,22 @@
+{
+  "summary": {
+    "generatedAt": "2026-11-08T08:46:25Z",
+    "testStatus": "failed",
+    "expectedSampleCount": 3,
+    "complete": false,
+    "validForBaseline": false,
+    "validationErrors": [
+      "reconstructed from log table"
+    ],
+    "environment": null,
+    "seed": null,
+    "results": []
+  },
+  "githubRunId": 42464340834,
+  "githubRunAttempt": 1,
+  "sha": "cc7a42f",
+  "tag": null,
+  "event": "schedule",
+  "createdAt": "2026-11-08T08:46:25Z",
+  "source": "log-reconstruction"
+}
