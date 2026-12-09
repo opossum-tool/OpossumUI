@@ -28,13 +28,23 @@ import {
 //
 // mockAttributions hand-crafts the return shape of useAuditAttributionsList,
 // mirroring backend.listAttributionRelationCounts.useQuery plus the
-// useAttributionPages result.
+// useAttributionPages result. Passing `navigation` makes the mock report the
+// result of a completed navigation targeting the given relation, with the
+// full `attributions` set as its result and `visibleAttributions` as the
+// currently rendered page.
 export function mockAttributions(
   attributions: Attributions,
-  visibleAttributions: Attributions = attributions,
-  scopeByRelation = true,
-  navigationRelation: Relation = 'resource',
-  loading = false,
+  {
+    visibleAttributions = attributions,
+    scopeByRelation = true,
+    loading = false,
+    navigation = null,
+  }: {
+    visibleAttributions?: Attributions;
+    scopeByRelation?: boolean;
+    loading?: boolean;
+    navigation?: { relation: Relation } | null;
+  } = {},
 ) {
   const relationCounts = Object.values(attributions).reduce<
     Partial<Record<Relation, { visibleCount: number; editableCount: number }>>
@@ -48,6 +58,18 @@ export function mockAttributions(
     counts[relation] = current;
     return counts;
   }, {});
+  const navigationResult = navigation
+    ? {
+        found: true,
+        targetRelation: navigation.relation,
+        prefix: {
+          attributions,
+          offset: 0,
+          limit: 200,
+          hasNextPage: false,
+        },
+      }
+    : undefined;
   vi.mocked(useAuditAttributionsList).mockImplementation(({ relation }) => ({
     attributions: scopeByRelation
       ? Object.fromEntries(
@@ -71,24 +93,10 @@ export function mockAttributions(
     navigationLoading: false,
     navigationFetching: false,
     navigationIsError: false,
-    navigationIsSuccess: visibleAttributions !== attributions,
-    navigationResult:
-      visibleAttributions !== attributions
-        ? {
-            found: true,
-            targetRelation: navigationRelation,
-            prefix: {
-              attributions,
-              offset: 0,
-              limit: 200,
-              hasNextPage: false,
-            },
-          }
-        : undefined,
-    navigationAttributions:
-      visibleAttributions !== attributions ? attributions : {},
-    navigationRelation:
-      visibleAttributions !== attributions ? navigationRelation : null,
+    navigationIsSuccess: navigation !== null,
+    navigationResult,
+    navigationAttributions: navigation !== null ? attributions : {},
+    navigationRelation: navigation !== null ? navigation.relation : null,
   }));
 }
 
@@ -123,7 +131,7 @@ export async function renderPackagesPanel({
   actions,
   data,
   scopeByRelation,
-  navigationRelation,
+  navigation,
   external = false,
   selectedAttributionIsExternal = external,
   useAttributionFilters,
@@ -134,17 +142,16 @@ export async function renderPackagesPanel({
   actions?: Array<Action>;
   data?: ParsedFileContent;
   scopeByRelation?: boolean;
-  navigationRelation?: Relation;
+  navigation?: { relation: Relation } | null;
   external?: boolean;
   selectedAttributionIsExternal?: boolean;
   useAttributionFilters?: UseAttributionFilters;
 }) {
-  mockAttributions(
-    attributions,
+  mockAttributions(attributions, {
     visibleAttributions,
     scopeByRelation,
-    navigationRelation,
-  );
+    navigation,
+  });
   vi.mocked(useSelectedAttributionIsExternal).mockReturnValue(
     selectedAttributionIsExternal,
   );
@@ -163,14 +170,14 @@ export function rerenderPackagesPanel(
   {
     external = false,
     visibleAttributions = attributions,
-    navigationRelation,
+    navigation = null,
   }: {
     external?: boolean;
     visibleAttributions?: Attributions;
-    navigationRelation?: Relation;
+    navigation?: { relation: Relation } | null;
   } = {},
 ) {
-  mockAttributions(attributions, visibleAttributions, true, navigationRelation);
+  mockAttributions(attributions, { visibleAttributions, navigation });
   vi.mocked(useSelectedAttributionIsExternal).mockReturnValue(external);
   rerender(packagesPanelElement(() => null, { external }));
 }

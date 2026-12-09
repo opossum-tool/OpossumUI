@@ -49,7 +49,10 @@ describe('PackagesPanel: selecting attributions while navigating resources', () 
       });
       const attributions = { [attribution.id]: attribution };
       const { store, rerender } = await renderPackagesPanel({ attributions });
-      mockAttributions({}, {}, true, 'resource', true);
+      mockAttributions(
+        {},
+        { loading: true, navigation: { relation: 'resource' } },
+      );
 
       await act(() =>
         store.dispatch(setSelectedResourceId('/destination', 'auto')),
@@ -177,6 +180,7 @@ describe('PackagesPanel: selecting attributions while navigating resources', () 
         [unrelatedAttribution.id]: unrelatedAttribution,
       }),
       visibleAttributions: {},
+      navigation: { relation: 'resource' },
     });
 
     await act(() =>
@@ -252,6 +256,7 @@ describe('PackagesPanel: selecting attributions while navigating resources', () 
       visibleAttributions: faker.opossum.attributions({
         [loadedAttribution.id]: loadedAttribution,
       }),
+      navigation: { relation: 'resource' },
       actions: [setSelectedAttributionId(selectedAttribution.id)],
       data: {
         ...getParsedInputFileEnrichedWithTestData({

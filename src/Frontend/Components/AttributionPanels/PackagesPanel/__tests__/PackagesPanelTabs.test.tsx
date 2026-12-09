@@ -128,7 +128,7 @@ describe('PackagesPanel tabs', () => {
     const { store } = await renderPackagesPanel({
       attributions,
       visibleAttributions: {},
-      navigationRelation: 'children',
+      navigation: { relation: 'children' },
       children: captureRelation,
       actions: [
         setSelectedAttributionId(selectedAttribution.id),
@@ -186,7 +186,10 @@ describe('PackagesPanel tabs', () => {
     );
     await waitFor(() => expect(activeRelation).toBe('resource'));
 
-    mockAttributions(attributions, {}, true, 'children');
+    mockAttributions(attributions, {
+      visibleAttributions: {},
+      navigation: { relation: 'children' },
+    });
     rerender(makePanel());
 
     await waitFor(() => expect(activeRelation).toBe('children'));
@@ -203,7 +206,7 @@ describe('PackagesPanel tabs', () => {
     const { rerender, store } = await renderPackagesPanel({
       attributions: initialAttributions,
       visibleAttributions: {},
-      navigationRelation: 'children',
+      navigation: { relation: 'children' },
       external: true,
       actions: [setSelectedAttributionId(selectedSignal.id)],
     });
@@ -218,7 +221,7 @@ describe('PackagesPanel tabs', () => {
     rerenderPackagesPanel(rerender, refreshedAttributions, {
       external: true,
       visibleAttributions: {},
-      navigationRelation: 'children',
+      navigation: { relation: 'children' },
     });
     await expectSelectedTabIs(PACKAGES_PANEL, 'resource');
 
@@ -228,14 +231,14 @@ describe('PackagesPanel tabs', () => {
     rerenderPackagesPanel(rerender, refreshedAttributions, {
       external: true,
       visibleAttributions: {},
-      navigationRelation: 'children',
+      navigation: { relation: 'children' },
     });
     await expectSelectedTabIs(PACKAGES_PANEL, 'children');
 
     rerenderPackagesPanel(rerender, refreshedAttributions, {
       external: true,
       visibleAttributions: {},
-      navigationRelation: 'parents',
+      navigation: { relation: 'parents' },
     });
     await act(() => store.dispatch(setSelectedAttributionId(nextSignal.id)));
     await expectSelectedTabIs(PACKAGES_PANEL, 'parents');

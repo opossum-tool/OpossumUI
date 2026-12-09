@@ -62,6 +62,7 @@ describe('PackagesPanel multi-selection', () => {
       visibleAttributions: faker.opossum.attributions({
         [visibleAttribution.id]: visibleAttribution,
       }),
+      navigation: { relation: 'resource' },
       children: (props) => {
         latestProps = props;
         return (
