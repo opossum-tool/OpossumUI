@@ -25,7 +25,7 @@ export const aiReviewBodyClasses = {
     display: 'grid',
     gridTemplateColumns: [
       '[expand] max-content', // Expand button: fit the control.
-      '[state] 7rem', // State: room for an icon and short labels.
+      '[state] 11rem', // Keep states aligned with room for "Needs human review".
       '[field] min(25%, 14rem)', // Field: proportional, capped for the static labels.
       '[value] minmax(0, 1fr)', // Value: half the remaining space, allowing truncation.
       '[reason] minmax(0, 1fr)', // Reason: the other half.
@@ -108,5 +108,44 @@ export const aiReviewBodyClasses = {
     minWidth: 0,
     overflowWrap: 'anywhere',
     whiteSpace: 'pre-wrap',
+  },
+  valueRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: Sizing.SmallGap,
+  },
+  reviewAction: {
+    flexShrink: 0,
+    minWidth: 0,
+    alignItems: 'center',
+    gap: Sizing.Tiny,
+    borderRadius: 4,
+    px: Sizing.SmallGap,
+    py: Sizing.Tiny,
+    textTransform: 'none',
+    transition: 'none',
+    '& .MuiButton-startIcon': {
+      margin: 0,
+      alignItems: 'center',
+    },
+  },
+  markReviewedAction: {
+    backgroundColor: OpossumColors.darkBlue,
+    color: OpossumColors.white,
+    '&:hover': {
+      backgroundColor: OpossumColors.darkBlue,
+      filter: 'brightness(0.9)',
+    },
+  },
+  undoReviewAction: {
+    color: 'text.secondary',
+    '&:hover': {
+      backgroundColor: OpossumColors.lightestBlue,
+    },
+  },
+  reviewActionLabel: {
+    textBoxTrim: 'trim-both',
+    textBoxEdge: 'cap alphabetic',
   },
 } satisfies Record<string, SxProps<Theme>>;

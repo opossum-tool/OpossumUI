@@ -41,7 +41,7 @@ test('shows consistent AI status in attribution cards and details', async () => 
       id: 'deferred',
       aiAttributes: { deferredFields: {} },
       icons: ['Deferred AI icon'],
-      badges: ['Deferred'],
+      badges: ['Needs human review'],
     },
     {
       id: 'explicitly-unmodified-deferred',
@@ -50,16 +50,15 @@ test('shows consistent AI status in attribution cards and details', async () => 
         deferredFields: { license: 'Needs review' },
       },
       icons: ['Deferred AI icon'],
-      badges: ['Deferred'],
+      badges: ['Needs human review'],
     },
     {
       id: 'both',
       aiAttributes: {
-        fields: { packageName: { value: 'original' } },
-        deferredFields: { license: 'Needs review' },
+        fields: { packageName: { value: 'original', deferred: true } },
       },
       icons: ['Deferred AI icon', 'Human-modified AI icon'],
-      badges: ['Deferred', 'Human-modified'],
+      badges: ['Needs human review', 'Human-modified'],
     },
   ];
   await renderApp({
@@ -102,7 +101,7 @@ test.each([
       deferredFields: { license: 'Needs review' },
     },
     icons: ['Deferred AI icon'],
-    badges: ['Deferred'],
+    badges: ['Needs human review'],
   },
   {
     name: 'ordinary attribution',

@@ -2,7 +2,10 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { AI_FIELD_KEYS, type AiAttributes } from '../../../shared/shared-types';
+import {
+  AI_REVIEW_SUPPORTED_FIELDS,
+  type AiAttributes,
+} from '../../../shared/shared-types';
 import { getDb } from '../../db/db';
 import { getSaveFileArgs } from '../getSaveFileArgs';
 import { mutations } from '../mutations';
@@ -123,7 +126,7 @@ describe('AI attribution fields', () => {
 
   it('stores all AI fields in queryable columns and round-trips optional and unknown properties', async () => {
     const fields = Object.fromEntries(
-      AI_FIELD_KEYS.map((key) => [
+      AI_REVIEW_SUPPORTED_FIELDS.map((key) => [
         key,
         { value: key === 'firstParty' ? false : `AI ${key}` },
       ]),
@@ -133,13 +136,18 @@ describe('AI attribution fields', () => {
         ...fields,
         copyright: {
           deferred: true,
+          reviewed: true,
           reason: 'No confirmed holder',
           details: '**Sources**',
           future: { nested: true },
         },
-        licenseName: { value: 'MIT', deferred: false, reason: '' },
+        licenseName: {
+          value: 'MIT',
+          deferred: false,
+          reason: '',
+        },
         url: { details: 'Only a note' },
-        futureField: { value: 'kept', extra: [1, true] },
+        futureField: { value: 'kept', reviewed: false, extra: [1, true] },
         futureScalar: 'also kept',
       },
       model: 'preserved',
@@ -158,13 +166,14 @@ describe('AI attribution fields', () => {
       .selectFrom('attribution_ai_field')
       .selectAll()
       .execute();
-    expect(rows).toHaveLength(AI_FIELD_KEYS.length);
+    expect(rows).toHaveLength(AI_REVIEW_SUPPORTED_FIELDS.length);
     expect(rows).toContainEqual({
       attribution_uuid: 'source',
       field_name: 'copyright',
       metadata_present: 1,
       modified: 0,
       deferred: 1,
+      reviewed: 1,
       reason: 'No confirmed holder',
       details: '**Sources**',
       additional_data: '{"future":{"nested":true}}',
@@ -175,6 +184,7 @@ describe('AI attribution fields', () => {
       metadata_present: 1,
       modified: 1,
       deferred: 0,
+      reviewed: 0,
       reason: '',
       details: null,
       additional_data: '{}',
@@ -210,14 +220,59 @@ describe('AI attribution fields', () => {
     ).toEqual([]);
   });
 
-  it('preserves unknown-only fields with implicit empty baselines and no deferrals', async () => {
-    const metadata: AiAttributes = {
-      fields: { futureField: { deferred: true, nested: [1, null] } },
+  it('normalizes legacy reviewed=false to an absent flag without changing AI evidence', async () => {
+    const field = {
+      value: 'original',
+      deferred: true,
+      reason: 'Check upstream',
+      details: '**Evidence**',
     };
     await initializeAiAttributionFixture({
       resourcePaths: ['/source'],
       attributions: {
-        source: attributionFixture('source', { aiAttributes: metadata }),
+        source: attributionFixture('source', {
+          packageName: 'original',
+          aiAttributes: {
+            fields: { packageName: { ...field, reviewed: false } },
+          },
+        }),
+      },
+      resourceLinks: { '/source': ['source'] },
+    });
+
+    expect(
+      (await queries.getAiReviewFields({ attributionUuid: 'source' })).result
+        .packageName,
+    ).toEqual(field);
+    const { result: details } = await queries.getAttributionData({
+      attributionUuid: 'source',
+    });
+    expect(details.packageInfo.aiFieldReviews).toEqual({});
+    expect(details.packageInfo.aiStatus?.deferred).toBe(true);
+    const { result: saved } = await getSaveFileArgs();
+    expect(saved.manualAttributions.source.aiAttributes?.fields).toEqual({
+      packageName: field,
+    });
+  });
+
+  it('preserves unsupported fields as opaque metadata without tracking modifications or deferrals', async () => {
+    const metadata: AiAttributes = {
+      fields: {
+        futureField: { deferred: true, nested: [1, null] },
+        packagePURLAppendix: { value: 'original appendix', deferred: true },
+        licenseText: { value: 'original license text', deferred: true },
+        comment: { value: 'original comment', deferred: true },
+      },
+    };
+    await initializeAiAttributionFixture({
+      resourcePaths: ['/source'],
+      attributions: {
+        source: attributionFixture('source', {
+          packagePURLAppendix: 'changed appendix',
+          licenseText: 'changed license text',
+          comment: 'changed comment',
+          aiAttributes: metadata,
+        }),
       },
       resourceLinks: { '/source': ['source'] },
     });
@@ -225,7 +280,7 @@ describe('AI attribution fields', () => {
       .selectFrom('attribution_ai_field')
       .selectAll()
       .execute();
-    expect(rows).toHaveLength(AI_FIELD_KEYS.length);
+    expect(rows).toHaveLength(AI_REVIEW_SUPPORTED_FIELDS.length);
     expect(
       rows.every((row) => row.metadata_present === 0 && row.modified === 0),
     ).toBe(true);
@@ -250,21 +305,32 @@ describe('AI attribution fields', () => {
       deferred: false,
     },
     {
-      metadata: { fields: { licenseName: { reason: 'A note' } } },
+      metadata: { fields: { licenseName: { deferred: true, reviewed: true } } },
       deferred: false,
     },
     {
       metadata: {
-        fields: { licenseName: { value: 'MIT' } },
-        deferredFields: {},
+        fields: { licenseName: { deferred: true, reviewed: false } },
       },
       deferred: true,
     },
-    { metadata: { deferredFields: {} }, deferred: true },
+    {
+      metadata: {
+        fields: {
+          licenseName: { deferred: true, reviewed: true },
+          copyright: { deferred: true },
+        },
+      },
+      deferred: true,
+    },
+    {
+      metadata: { fields: { licenseName: { reason: 'A note' } } },
+      deferred: false,
+    },
     { metadata: { fields: {} }, deferred: false },
     { metadata: {}, deferred: false },
   ])(
-    'reports deferral from normalized fields with a legacy fallback: $metadata',
+    'reports deferral from field reviews: $metadata',
     async ({ metadata, deferred }) => {
       await initializeAiAttributionFixture({
         resourcePaths: ['/source'],

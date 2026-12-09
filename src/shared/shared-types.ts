@@ -11,6 +11,7 @@ import type {
   CommandParams,
   CommandReturn,
 } from '../ElectronBackend/api/commands';
+import type { AttributionContent } from './attribution-comparison';
 import type {
   AttributionFilterKey,
   AttributionValueFilters,
@@ -62,40 +63,33 @@ export interface Source {
 export type Relation = 'resource' | 'children' | 'parents' | 'unrelated';
 type AttributionResourceAccess = 'readonly' | 'writable' | 'mixed';
 
-export const AI_FIELD_KEYS = [
-  'packageName',
-  'packageNamespace',
-  'packageType',
-  'packageVersion',
-  'url',
-  'licenseName',
-  'copyright',
-  'firstParty',
-] as const;
+export type AiFieldValue<
+  K extends keyof AttributionContent = AiReviewSupportedField,
+> = NonNullable<CommonPackageInfo[K]>;
 
-export type AiFieldKey = (typeof AI_FIELD_KEYS)[number];
-
-export type AiFieldValue<K extends AiFieldKey = AiFieldKey> = NonNullable<
-  CommonPackageInfo[K]
->;
-
-export interface AiReviewField<K extends AiFieldKey = AiFieldKey> {
+export interface AiReviewField<
+  K extends keyof AttributionContent = AiReviewSupportedField,
+> {
   value?: AiFieldValue<K>;
   reason?: string;
   details?: string;
   deferred?: boolean;
+  reviewed?: boolean;
 }
 
 export type AiReviewFields = {
-  [K in AiFieldKey]?: AiReviewField<K>;
+  [K in AiReviewSupportedField]?: AiReviewField<K>;
 };
 
-interface AiField<K extends AiFieldKey> extends AiReviewField<K> {
+interface AiField<K extends keyof AttributionContent> extends AiReviewField<K> {
   [key: string]: unknown;
 }
 
 export interface AiAttributes {
-  fields?: { [K in AiFieldKey]?: AiField<K> } & Record<string, unknown>;
+  fields?: { [K in keyof AttributionContent]?: AiField<K> } & Record<
+    string,
+    unknown
+  >;
   humanModified?: boolean;
   deferredFields?: Record<string, unknown>;
   [key: string]: unknown;
@@ -108,6 +102,8 @@ type Never<T, K extends keyof T> = Expand<
 >;
 
 export interface EphemeralPackageInfoProps {
+  /** Reviewed fields; when supplied, replaces the existing review flags. */
+  aiFieldReviews?: Partial<Record<AiReviewSupportedField, true>>;
   count?: number;
   writableLinkedResourceCount?: number;
   id: string;
@@ -148,6 +144,20 @@ export interface CommonPackageInfo extends EphemeralPackageInfoProps {
   url?: string;
   wasPreferred?: boolean;
 }
+
+export const AI_REVIEW_SUPPORTED_FIELDS = [
+  'packageName',
+  'packageNamespace',
+  'packageType',
+  'packageVersion',
+  'url',
+  'licenseName',
+  'copyright',
+  'firstParty',
+] as const satisfies ReadonlyArray<keyof CommonPackageInfo>;
+
+export type AiReviewSupportedField =
+  (typeof AI_REVIEW_SUPPORTED_FIELDS)[number];
 
 export interface AiAttributionStatus {
   deferred: boolean;

@@ -15,21 +15,25 @@ import {
   type AiReviewFilter,
   isAiAttributionFieldModified,
 } from '../../shared/ai-review';
-import type { AttributionContent } from '../../shared/attribution-comparison';
-import type {
-  AiAttributes,
-  AiFieldKey,
-  AiReviewField,
-  CommonPackageInfo,
-  PackageInfo,
-} from '../../shared/shared-types';
 import {
-  ATTRIBUTION_CONTENT_COLUMNS,
-  attributionContentFromRow,
-  packageInfoFromAttributionRow,
-} from './attributionData';
+  type AttributionContent,
+  THIRD_PARTY_KEYS,
+} from '../../shared/attribution-comparison';
+import {
+  AI_REVIEW_SUPPORTED_FIELDS,
+  type AiAttributes,
+  type AiReviewField,
+  type AiReviewSupportedField,
+  type CommonPackageInfo,
+  type PackageInfo,
+} from '../../shared/shared-types';
+import { packageInfoFromAttributionRow } from './attributionData';
 import type { Attribution, AttributionAi, DB } from './generated/databaseTypes';
 import { jsonArraySelection } from './json-array-selection';
+
+const AI_REVIEW_THIRD_PARTY_FIELDS = AI_REVIEW_SUPPORTED_FIELDS.filter((key) =>
+  THIRD_PARTY_KEYS.includes(key),
+);
 
 const AI_ORIGINAL_CONTENT_COLUMNS = [
   'original_package_name',
@@ -48,7 +52,7 @@ function aiOriginalContentFromRow(
     Selectable<AttributionAi>,
     (typeof AI_ORIGINAL_CONTENT_COLUMNS)[number]
   >,
-): Pick<CommonPackageInfo, AiFieldKey> {
+): Pick<CommonPackageInfo, AiReviewSupportedField> {
   return {
     packageName: row.original_package_name ?? undefined,
     packageNamespace: row.original_package_namespace ?? undefined,
@@ -101,7 +105,7 @@ export async function getAiFieldsByAttribution(
       continue;
     }
     const attributionFields = fields.get(row.attribution_uuid) ?? {};
-    const addField = <K extends AiFieldKey>(key: K) => {
+    const addField = <K extends AiReviewSupportedField>(key: K) => {
       const field: AiReviewField<K> & Record<string, unknown> = {
         ...(includeExtensions
           ? (JSON.parse(row.additional_data) as Record<string, unknown>)
@@ -110,6 +114,7 @@ export async function getAiFieldsByAttribution(
         ...(row.reason === null ? {} : { reason: row.reason }),
         ...(row.details === null ? {} : { details: row.details }),
         ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
+        ...(row.reviewed === 1 ? { reviewed: true } : {}),
       };
       attributionFields[key] = field;
     };
@@ -133,7 +138,6 @@ function getAttributionAiQuery(eb: ExpressionBuilder<DB, 'attribution'>) {
     .whereRef('attribution_ai.attribution_uuid', '=', 'attribution.uuid');
 }
 
-// Keep the existing legacy condition until deferredFields support is removed.
 export function getAiDeferredExpression(
   eb: ExpressionBuilder<DB, 'attribution_ai'>,
 ) {
@@ -145,10 +149,28 @@ export function getAiDeferredExpression(
       '=',
       'attribution_ai.attribution_uuid',
     );
-  return eb.or([
-    eb.exists(fields.where('deferred', '=', 1)),
-    eb('attribution_ai.deferred_fields', 'is not', null),
-  ]);
+  const outstandingFields = fields
+    .innerJoin(
+      'attribution',
+      'attribution.uuid',
+      'attribution_ai_field.attribution_uuid',
+    )
+    .where((eb) =>
+      eb.or([
+        eb('attribution.first_party', '=', 0),
+        eb('field_name', 'not in', AI_REVIEW_THIRD_PARTY_FIELDS),
+      ]),
+    )
+    .where('deferred', '=', 1)
+    .where('reviewed', '=', 0);
+  // Tracking rows exist only when the file supplies fields. Otherwise the
+  // legacy object's presence is the only available deferral information.
+  return eb
+    .case()
+    .when(eb.exists(fields))
+    .then(eb.exists(outstandingFields))
+    .else(eb('attribution_ai.deferred_fields', 'is not', null))
+    .end();
 }
 
 export function getAiHumanModifiedExpression(
@@ -292,16 +314,6 @@ export async function initializeAttributionAiFromSource(
     return;
   }
   await initializeAttributionAiFieldsFromSource(trx, sourceUuid, targetUuid);
-  const target = await trx
-    .selectFrom('attribution')
-    .select(ATTRIBUTION_CONTENT_COLUMNS)
-    .where('uuid', '=', targetUuid)
-    .executeTakeFirstOrThrow();
-  await updateAttributionAiModified(
-    trx,
-    targetUuid,
-    attributionContentFromRow(target),
-  );
 }
 
 async function initializeAttributionAiFieldsFromSource(
@@ -315,9 +327,11 @@ async function initializeAttributionAiFieldsFromSource(
       'attribution_uuid',
       'field_name',
       'metadata_present',
+      'modified',
       'reason',
       'details',
       'deferred',
+      'reviewed',
       'additional_data',
     ])
     .expression((eb) =>
@@ -327,9 +341,11 @@ async function initializeAttributionAiFieldsFromSource(
           eb.val(targetUuid).as('attribution_uuid'),
           'field_name',
           'metadata_present',
+          'modified',
           'reason',
           'details',
           'deferred',
+          'reviewed',
           'additional_data',
         ])
         .where('attribution_uuid', '=', sourceUuid),
@@ -337,10 +353,10 @@ async function initializeAttributionAiFieldsFromSource(
     .execute();
 }
 
-export async function updateAttributionAiModified(
+export async function updateAttributionAiReview(
   trx: Kysely<DB>,
   attributionUuid: string,
-  content: AttributionContent,
+  content: AttributionContent & Pick<PackageInfo, 'aiFieldReviews'>,
 ) {
   const fields = await trx
     .selectFrom('attribution_ai_field')
@@ -349,11 +365,18 @@ export async function updateAttributionAiModified(
       'attribution_ai.attribution_uuid',
       'attribution_ai_field.attribution_uuid',
     )
-    .select(['field_name', 'modified'])
+    .select([
+      'field_name',
+      'modified',
+      'reviewed',
+      'metadata_present',
+      'deferred',
+    ])
     .select(AI_ORIGINAL_CONTENT_COLUMNS)
     .where('attribution_ai_field.attribution_uuid', '=', attributionUuid)
     .execute();
   for (const field of fields) {
+    const fieldName = field.field_name as AiReviewSupportedField;
     const modified = Number(
       isAiAttributionFieldModified(
         content,
@@ -361,10 +384,18 @@ export async function updateAttributionAiModified(
         aiOriginalContentFromRow(field)[field.field_name],
       ),
     );
-    if (modified !== field.modified) {
+    let reviewed = field.reviewed;
+    if (
+      content.aiFieldReviews !== undefined &&
+      field.metadata_present &&
+      field.deferred === 1
+    ) {
+      reviewed = content.aiFieldReviews[fieldName] ? 1 : 0;
+    }
+    if (modified !== field.modified || reviewed !== field.reviewed) {
       await trx
         .updateTable('attribution_ai_field')
-        .set({ modified })
+        .set({ modified, reviewed })
         .where('attribution_uuid', '=', attributionUuid)
         .where('field_name', '=', field.field_name)
         .execute();

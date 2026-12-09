@@ -4,9 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 /* eslint-disable @typescript-eslint/no-magic-numbers */
 import {
-  AI_FIELD_KEYS,
-  type AiFieldKey,
+  AI_REVIEW_SUPPORTED_FIELDS,
   type AiReviewField,
+  type AiReviewSupportedField,
   type CommonPackageInfo,
   type RawPackageInfo,
 } from '../../shared/shared-types';
@@ -120,7 +120,7 @@ function addSyntheticAiMetadata(
   index: number,
   isHighFanout: boolean,
 ): void {
-  const fieldKeys = AI_FIELD_KEYS.filter(
+  const fieldKeys = AI_REVIEW_SUPPORTED_FIELDS.filter(
     (key) => typeof info[key] === 'string',
   );
   const fields: NonNullable<
@@ -138,12 +138,15 @@ function addSyntheticAiMetadata(
   };
   // Defer roughly one fifth of AI attributions, rather than a field in every one.
   const isDeferred = isHighFanout || index % 5 === 0;
-  function addField<K extends AiFieldKey>(key: K, fieldIndex: number) {
+  function addField<K extends AiReviewSupportedField>(
+    key: K,
+    fieldIndex: number,
+  ) {
     const omitOriginal = !isHighFanout && key === 'url' && index % 5 <= 1;
     if (omitOriginal) {
       info.url = '';
     }
-    const content: Pick<CommonPackageInfo, AiFieldKey> = info;
+    const content: Pick<CommonPackageInfo, AiReviewSupportedField> = info;
     const storedValue = content[key];
     const variant = (index + fieldIndex) % 5;
     const field: AiReviewField<K> & Record<string, unknown> = {

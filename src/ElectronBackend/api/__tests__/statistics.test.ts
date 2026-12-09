@@ -1015,8 +1015,7 @@ describe('aiAttributionStatistics', () => {
             id: 'deferredModified',
             criticality: Criticality.None,
             aiAttributes: {
-              deferredFields: {},
-              fields: { packageName: { value: 'original' } },
+              fields: { packageName: { value: 'original', deferred: true } },
             },
           },
           deferredUnmodified: {

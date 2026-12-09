@@ -115,8 +115,7 @@ const [deferredModifiedId, deferredModifiedPackageInfo] =
   faker.opossum.rawAttribution({
     packageName: 'deferred-modified-attribution',
     aiAttributes: {
-      deferredFields: {},
-      fields: { packageName: { value: 'original' } },
+      fields: { packageName: { value: 'original', deferred: true } },
     },
   });
 const [deferredUnmodifiedId, deferredUnmodifiedPackageInfo] =
@@ -137,9 +136,15 @@ const [nonDeferredUnmodifiedId, nonDeferredUnmodifiedPackageInfo] =
 const [nonAiId, nonAiPackageInfo] = faker.opossum.rawAttribution({
   packageName: 'non-ai-attribution',
 });
-deferredUnmodifiedPackageInfo.aiAttributes!.fields = getAiOriginalFields(
-  deferredUnmodifiedPackageInfo,
-);
+deferredUnmodifiedPackageInfo.aiAttributes = {
+  fields: {
+    ...getAiOriginalFields(deferredUnmodifiedPackageInfo),
+    packageName: {
+      value: deferredUnmodifiedPackageInfo.packageName,
+      deferred: true,
+    },
+  },
+};
 nonDeferredUnmodifiedPackageInfo.aiAttributes!.fields = getAiOriginalFields(
   nonDeferredUnmodifiedPackageInfo,
 );

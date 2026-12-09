@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import type { PackageInfo } from '../../../../../shared/shared-types';
 import { faker } from '../../../../../testing/Faker';
 import { createAppStore } from '../../../configure-store';
 import {
@@ -88,4 +89,25 @@ describe('acceptSavedPackageInfoEditing', () => {
       expect(getIsPackageInfoDirty(store.getState())).toBe(true);
     },
   );
+
+  it('accepts saved field review state as part of the draft', () => {
+    const { store, attribution, submittedPackageInfo, resourceId } =
+      createDirtyStore();
+    const reviewedPackageInfo: PackageInfo = {
+      ...submittedPackageInfo,
+      aiFieldReviews: { packageName: true },
+    };
+    store.dispatch(setTemporaryDisplayPackageInfo(reviewedPackageInfo));
+    store.dispatch(
+      acceptSavedPackageInfoEditing({
+        attributionId: attribution.id,
+        resourceId,
+        submittedPackageInfo: reviewedPackageInfo,
+      }),
+    );
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    expect(getTemporaryDisplayPackageInfo(store.getState())).toEqual(
+      reviewedPackageInfo,
+    );
+  });
 });

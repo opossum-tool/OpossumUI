@@ -140,14 +140,16 @@ describe('loadFile', () => {
     {
       name: 'with nested deferred fields',
       deferredFields: {
-        license: 'Needs review',
+        packageName: 'Needs review',
         future: { nested: [1, true] },
       },
       expectedDeferred: true,
     },
-  ])('AI metadata $name', ({ deferredFields, expectedDeferred }) => {
+  ])('AI compatibility $name', ({ deferredFields, expectedDeferred }) => {
     const metadata = {
-      fields: { packageName: { value: 'before' } },
+      fields: {
+        packageName: { value: 'before', deferred: expectedDeferred },
+      },
       humanModified: false,
       deferredFields,
       opaque: { kept: true },

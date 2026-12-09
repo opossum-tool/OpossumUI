@@ -8,7 +8,7 @@
  * Please do not edit it manually.
  */
 
-import type { AiFieldKey } from "../../../shared/shared-types";
+import type { AiReviewSupportedField } from "../../../shared/shared-types";
 import type { ColumnType } from "kysely";
 
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
@@ -109,7 +109,7 @@ export interface AttributionAiField {
    * Markdown details
    */
   details: string | null;
-  field_name: AiFieldKey;
+  field_name: AiReviewSupportedField;
   /**
    * Whether field metadata was explicitly provided; synthesized empty baselines are omitted on export
    */
@@ -122,6 +122,10 @@ export interface AttributionAiField {
    * Plain-text explanation, including the deferral reason
    */
   reason: string | null;
+  /**
+   * Human review of an AI deferral; the original deferred flag is preserved
+   */
+  reviewed: Generated<number>;
 }
 
 export interface Classification {

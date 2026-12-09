@@ -24,7 +24,20 @@ const statePresentation = {
   modified: {
     label: text.aiReviewView.modified,
     icon: <HumanModifiedIcon noTooltip />,
-    sx: { backgroundColor: OpossumColors.lightBlue },
+    sx: { backgroundColor: OpossumColors.lavender },
+  },
+  reviewed: {
+    label: text.aiReviewView.reviewed,
+    icon: (
+      <AiGeneratedIcon
+        noTooltip
+        sx={{ color: `${OpossumColors.white} !important` }}
+      />
+    ),
+    sx: {
+      backgroundColor: OpossumColors.darkBlue,
+      color: OpossumColors.white,
+    },
   },
 } satisfies Record<AiReviewState, Pick<ChipProps, 'label' | 'icon' | 'sx'>>;
 
@@ -36,9 +49,11 @@ export function AiReviewStateChip({
   modified?: boolean;
 }) {
   const tooltip =
-    state === 'deferred' && modified
-      ? text.aiReviewView.stateTooltips.deferredModified
-      : text.aiReviewView.stateTooltips[state];
+    state === 'reviewed' && modified
+      ? text.aiReviewView.stateTooltips.reviewedModified
+      : state === 'deferred' && modified
+        ? text.aiReviewView.stateTooltips.deferredModified
+        : text.aiReviewView.stateTooltips[state];
   return (
     <MuiTooltip title={tooltip} describeChild disableInteractive>
       <MuiChip
@@ -46,7 +61,14 @@ export function AiReviewStateChip({
         {...statePresentation[state]}
         icon={
           modified ? (
-            <HumanModifiedIcon noTooltip />
+            <HumanModifiedIcon
+              noTooltip
+              sx={
+                state === 'reviewed'
+                  ? { color: `${OpossumColors.white} !important` }
+                  : undefined
+              }
+            />
           ) : (
             statePresentation[state].icon
           )

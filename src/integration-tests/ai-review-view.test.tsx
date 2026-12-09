@@ -34,13 +34,25 @@ import {
   ATTRIBUTIONS_PANEL,
   clearPanelSearch,
   clearTreeSearch,
+  clickAiReviewAction,
+  clickAttributionColumnButton,
   clickPackageCard,
+  clickPopupButton,
   clickTopBarViewButton,
+  CONFIRMATION_DIALOG_LABEL,
   editAiReviewComment,
+  editAiReviewUrl,
+  expandAiReviewField,
+  expectAiReviewActionShown,
+  expectAiReviewFilterCount,
+  expectAiReviewStateNotShown,
   expectAttributionDetailsLoading,
   expectAttributionDetailsReady,
+  expectAttributionSaveButtonIsEnabled,
   expectAttributionFormMatchesPackageInfo as expectAuditFormMatchesPackageInfo,
   expectPackageCards,
+  expectPopupHidden,
+  expectPopupShown,
   expectResourceItemsNotShown,
   expectResourceItemsShown,
   expectTextVisible,
@@ -93,8 +105,7 @@ const [manualId, manualPackage] = faker.opossum.rawAttribution({
 const [secondAiId, secondAiPackage] = faker.opossum.rawAttribution({
   packageName: 'Other AI attribution',
   aiAttributes: {
-    fields: { packageName: { value: 'original' } },
-    deferredFields: {},
+    fields: { packageName: { value: 'original', deferred: true } },
   },
 });
 const data = getParsedInputFileEnrichedWithTestData({
@@ -218,6 +229,245 @@ async function expectAuditSelectionComplete(store: {
 }
 
 describe('AI Review view', () => {
+  it.each([undefined, { license: 'Check upstream' }])(
+    'keeps legacy modification tracking unavailable while preserving draft dirty state: %j',
+    async (deferredFields) => {
+      const legacyData = structuredClone(data);
+      legacyData.manualAttributions.attributions[aiId].aiAttributes = {
+        deferredFields,
+        humanModified: true,
+      };
+      await renderApp({
+        data: legacyData,
+        actions: [
+          setSelectedAttributionId(aiId),
+          navigateToView(View.AiReview),
+        ],
+      });
+      await expectAttributionDetailsReady();
+      await expectAiReviewStateNotShown(text.aiReviewView.modified);
+      await expectAttributionSaveButtonIsEnabled(false);
+
+      await editAiReviewUrl('https://legacy-edited.example');
+      await expectAttributionSaveButtonIsEnabled(true);
+      await expectAiReviewStateNotShown(text.aiReviewView.modified);
+
+      await saveChangesInAttributionColumn();
+      await expectAttributionSaveButtonIsEnabled(false);
+      await expectAiReviewStateNotShown(text.aiReviewView.modified);
+      // Only the other, new-style attribution is counted as modified.
+      await expectAiReviewFilterCount('humanModified', 1);
+    },
+  );
+
+  it.each([
+    { reviewFlags: { reviewed: true }, action: 'undo' },
+    { reviewFlags: {}, action: 'review' },
+  ] as const)(
+    'preserves review state and a clean draft when cancelling the $action action on a preferred attribution',
+    async ({ reviewFlags, action }) => {
+      const reviewData = structuredClone(data);
+      const attribution = reviewData.manualAttributions.attributions[aiId];
+      const originalId = faker.string.uuid();
+      reviewData.externalAttributions.attributions[originalId] = {
+        ...attribution,
+        id: originalId,
+        preferred: true,
+      };
+      attribution.originalAttributionId = originalId;
+      attribution.originalAttributionWasPreferred = true;
+      const field = {
+        value: attribution.packageName,
+        deferred: true,
+        ...reviewFlags,
+      };
+      attribution.aiAttributes = { fields: { packageName: field } };
+      const { store } = await renderApp({
+        data: reviewData,
+        actions: [
+          setSelectedAttributionId(aiId),
+          navigateToView(View.AiReview),
+        ],
+      });
+      await expectAttributionDetailsReady();
+      await expandAiReviewField(text.attributionColumn.packageName);
+      const initialDraft = getTemporaryDisplayPackageInfo(store.getState());
+      await expectAttributionSaveButtonIsEnabled(false);
+      await clickAiReviewAction(action);
+      await expectPopupShown(CONFIRMATION_DIALOG_LABEL);
+      expect(getTemporaryDisplayPackageInfo(store.getState())).toEqual(
+        initialDraft,
+      );
+      await clickPopupButton(CONFIRMATION_DIALOG_LABEL, text.buttons.cancel);
+      await expectPopupHidden(CONFIRMATION_DIALOG_LABEL);
+
+      expect(getTemporaryDisplayPackageInfo(store.getState())).toEqual(
+        initialDraft,
+      );
+      await expectAttributionSaveButtonIsEnabled(false);
+      await expectAiReviewActionShown(action);
+      expect(
+        (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+          .result.packageName,
+      ).toEqual(field);
+    },
+  );
+
+  it('reviews expanded fields through the draft workflow without changing AI values or evidence', async () => {
+    const reviewData = structuredClone(data);
+    const fields = {
+      packageName: {
+        value: aiPackage.packageName,
+        deferred: true,
+        reason: 'Check upstream',
+        details: 'Supporting **evidence**.',
+      },
+      packageVersion: { value: aiPackage.packageVersion, deferred: true },
+    };
+    reviewData.manualAttributions.attributions[aiId].aiAttributes = { fields };
+    const { store } = await renderApp({
+      data: reviewData,
+      actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
+    });
+    await expectAttributionDetailsReady();
+    await expandAiReviewField(text.attributionColumn.packageName);
+    await clickAiReviewAction('review');
+    expect(getIsPackageInfoDirty(store.getState())).toBe(true);
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({ packageName: true });
+    expect(screen.getByText(text.aiReviewView.reviewed)).toBeVisible();
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result.packageName?.deferred,
+    ).toBe(true);
+    await clickAiReviewAction('undo');
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({});
+    expect(
+      screen.queryByText(text.aiReviewView.reviewed),
+    ).not.toBeInTheDocument();
+    await clickAiReviewAction('review');
+    await clickAttributionColumnButton('revert');
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    await clickAiReviewAction('review');
+    await saveChangesInAttributionColumn();
+    await expectAiReviewActionShown('undo');
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result,
+    ).toEqual({
+      ...fields,
+      packageName: { ...fields.packageName, reviewed: true },
+    });
+    expect(screen.getByText(text.aiReviewView.reviewed)).toBeVisible();
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({ packageName: true });
+    expect(getTemporaryDisplayPackageInfo(store.getState()).packageName).toBe(
+      aiPackage.packageName,
+    );
+    expect(screen.getByText('evidence', { selector: 'strong' })).toBeVisible();
+    // Reviewing the last field updates the attribution-level status and counts.
+    await expandAiReviewField(text.attributionColumn.packageVersion);
+    await clickAiReviewAction('review');
+    await saveChangesInAttributionColumn();
+    expect(screen.getAllByText(text.aiReviewView.reviewed)).toHaveLength(2);
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result,
+    ).toEqual({
+      packageName: { ...fields.packageName, reviewed: true },
+      packageVersion: { ...fields.packageVersion, reviewed: true },
+    });
+    expect(
+      (await executeCommand('getAttributionData', { attributionUuid: aiId }))
+        .result.packageInfo.aiStatus?.deferred,
+    ).toBe(false);
+    const pills = within(
+      screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
+    );
+    expect(
+      await pills.findByRole('button', { name: 'Needs human review 1' }),
+    ).toBeVisible();
+    expect(
+      pills.getByRole('button', { name: 'No human review needed 1' }),
+    ).toBeVisible();
+  });
+
+  it('returns to a clean draft after reviewing and undoing a legacy reviewed=false field', async () => {
+    const reviewData = structuredClone(data);
+    reviewData.manualAttributions.attributions[aiId].aiAttributes = {
+      fields: {
+        packageName: {
+          value: aiPackage.packageName,
+          deferred: true,
+          reviewed: false,
+        },
+      },
+    };
+    const { store } = await renderApp({
+      data: reviewData,
+      actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
+    });
+    await expectAttributionDetailsReady();
+    await expandAiReviewField(text.attributionColumn.packageName);
+    await clickAiReviewAction('review');
+    expect(getIsPackageInfoDirty(store.getState())).toBe(true);
+    await clickAiReviewAction('undo');
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    expect(
+      getTemporaryDisplayPackageInfo(store.getState()).aiFieldReviews,
+    ).toEqual({});
+  });
+
+  it('undoes a saved review through the draft workflow and saves the restored deferral', async () => {
+    const reviewData = structuredClone(data);
+    const field = {
+      value: aiPackage.packageName,
+      deferred: true,
+      reviewed: true,
+      reason: 'Check upstream',
+      details: 'Supporting **evidence**.',
+    };
+    reviewData.manualAttributions.attributions[aiId].aiAttributes = {
+      fields: { packageName: field },
+    };
+    const { store } = await renderApp({
+      data: reviewData,
+      actions: [setSelectedAttributionId(aiId), navigateToView(View.AiReview)],
+    });
+    await expectAttributionDetailsReady();
+    await expandAiReviewField(text.attributionColumn.packageName);
+    await clickAiReviewAction('undo');
+    expect(getIsPackageInfoDirty(store.getState())).toBe(true);
+    await expectAiReviewActionShown('review');
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result.packageName,
+    ).toEqual(field);
+
+    await saveChangesInAttributionColumn();
+
+    expect(getIsPackageInfoDirty(store.getState())).toBe(false);
+    expect(
+      (await executeCommand('getAiReviewFields', { attributionUuid: aiId }))
+        .result.packageName,
+    ).toEqual({
+      value: field.value,
+      deferred: field.deferred,
+      reason: field.reason,
+      details: field.details,
+    });
+    expect(
+      (await executeCommand('getAttributionData', { attributionUuid: aiId }))
+        .result.packageInfo.aiStatus?.deferred,
+    ).toBe(true);
+    expect(screen.getByText('evidence', { selector: 'strong' })).toBeVisible();
+  });
+
   it('hides details when review metadata fails instead of showing incorrect field states', async () => {
     await renderApp({
       data,
@@ -410,7 +660,9 @@ describe('AI Review view', () => {
     const all = await pills.findByRole('button', { name: 'All 2' });
     expect(all).toHaveAttribute('aria-pressed', 'true');
 
-    await userEvent.click(pills.getByRole('button', { name: 'Deferred 1' }));
+    await userEvent.click(
+      pills.getByRole('button', { name: 'Needs human review 1' }),
+    );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
       [secondAiPackage],
@@ -418,29 +670,25 @@ describe('AI Review view', () => {
     );
     await expectAiReviewDetailsMatchesPackageInfo(secondAiPackage);
     expect(all).toHaveAttribute('aria-pressed', 'false');
-    expect(pills.getByRole('button', { name: 'Deferred 1' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     expect(
-      pills.getByRole('button', { name: 'Fully resolved 1' }),
+      pills.getByRole('button', { name: 'Needs human review 1' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      pills.getByRole('button', { name: 'No human review needed 1' }),
     ).toBeVisible();
 
-    await userEvent.click(
-      pills.getByRole('button', { name: 'Human modified 1' }),
-    );
+    await userEvent.click(pills.getByRole('button', { name: 'Modified 1' }));
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
       [secondAiPackage],
       [aiPackage],
     );
-    expect(pills.getByRole('button', { name: 'Deferred 1' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(
+      pills.getByRole('button', { name: 'Needs human review 1' }),
+    ).toHaveAttribute('aria-pressed', 'false');
 
     await userEvent.click(
-      pills.getByRole('button', { name: 'Fully resolved 1' }),
+      pills.getByRole('button', { name: 'No human review needed 1' }),
     );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
@@ -467,14 +715,13 @@ describe('AI Review view', () => {
       screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
     );
     await userEvent.click(
-      await pills.findByRole('button', { name: 'Deferred 1' }),
+      await pills.findByRole('button', { name: 'Needs human review 1' }),
     );
     await fillPanelSearch('ai-review-attributions-header', 'AI package');
     expect(await pills.findByRole('button', { name: 'All 1' })).toBeVisible();
-    expect(pills.getByRole('button', { name: 'Deferred 0' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(
+      pills.getByRole('button', { name: 'Needs human review 0' }),
+    ).toHaveAttribute('aria-pressed', 'true');
     await expectTextVisible(text.aiReviewView.noMatchingAttributions);
     await clearPanelSearch('ai-review-attributions-header');
     await expectPackageCards(
@@ -488,8 +735,10 @@ describe('AI Review view', () => {
     const deferredPackage = {
       ...data.manualAttributions.attributions[aiId],
       aiAttributes: {
-        deferredFields: { licenseName: {} },
-        fields: getAiOriginalFields(aiPackage),
+        fields: {
+          ...getAiOriginalFields(aiPackage),
+          licenseName: { value: aiPackage.licenseName, deferred: true },
+        },
       },
     };
     await renderApp({
@@ -510,29 +759,25 @@ describe('AI Review view', () => {
       screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
     );
     expect(
-      await pills.findByRole('button', { name: 'Human modified 1' }),
+      await pills.findByRole('button', { name: 'Modified 1' }),
     ).toBeVisible();
-    expect(pills.getByRole('button', { name: 'Deferred 2' })).toBeVisible();
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: text.attributionForm.editField(
-          text.attributionColumn.upstreamAddress,
-        ),
-      }),
-    );
-    const input = within(screen.getByRole('dialog')).getByRole('combobox');
-    await userEvent.clear(input);
-    await userEvent.type(input, 'https://human-reviewed.example');
-    await userEvent.keyboard('{Escape}');
+    expect(
+      pills.getByRole('button', { name: 'Needs human review 2' }),
+    ).toBeVisible();
+    await editAiReviewUrl('https://human-reviewed.example');
     await saveChangesInAttributionColumn();
     expect(
-      await pills.findByRole('button', { name: 'Human modified 2' }),
+      await pills.findByRole('button', { name: 'Modified 2' }),
     ).toBeVisible();
-    expect(pills.getByRole('button', { name: 'Deferred 2' })).toBeVisible();
     expect(
-      pills.getByRole('button', { name: 'Fully resolved 0' }),
+      pills.getByRole('button', { name: 'Needs human review 2' }),
     ).toBeVisible();
-    await userEvent.click(pills.getByRole('button', { name: 'Deferred 2' }));
+    expect(
+      pills.getByRole('button', { name: 'No human review needed 0' }),
+    ).toBeVisible();
+    await userEvent.click(
+      pills.getByRole('button', { name: 'Needs human review 2' }),
+    );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
       [aiPackage, secondAiPackage],
@@ -551,7 +796,7 @@ describe('AI Review view', () => {
       screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
     );
     await userEvent.click(
-      await pills.findByRole('button', { name: 'Deferred 1' }),
+      await pills.findByRole('button', { name: 'Needs human review 1' }),
     );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,

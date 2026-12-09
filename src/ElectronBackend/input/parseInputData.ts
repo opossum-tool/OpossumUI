@@ -263,6 +263,7 @@ export function serializeAttributions(
           suffix,
           synthetic,
           resourceAccess,
+          aiFieldReviews,
           ...attribution
         },
       ],

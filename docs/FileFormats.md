@@ -66,8 +66,9 @@ Entries in `manualAttributions` can contain an optional `aiAttributes` object wi
   - `reason`: an optional plain-text explanation, including the reason for a deferral.
   - `details`: optional Markdown evidence and explanations.
   - `deferred`: an optional boolean indicating that the field requires human review.
+  - `reviewed`: an optional boolean recording human review of a deferred field.
 - `humanModified`: a derived boolean written on export for compatibility. Its imported value is ignored.
-- `deferredFields`: a legacy object containing metadata about fields requiring human review. Its presence, even as an empty object, still marks the attribution as deferred.
+- `deferredFields`: a legacy object, whose presence marks the attribution as deferred. Superseded by `fields`
 
 Modification status is derived by comparing the current top-level values with their original AI values. An omitted field entry or an omitted `value` establishes an empty original value (`false` for `firstParty`), so entering a value counts as a modification. Empty and missing current text values are equivalent. Legal fields are excluded from modification tracking for first-party attributions.
 

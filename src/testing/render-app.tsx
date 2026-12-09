@@ -105,6 +105,7 @@ export interface RenderAppOptions {
 export interface RenderAppResult {
   requestedUpdateUrls: string[];
   store: Awaited<ReturnType<typeof createTestStore>>;
+  unmount: () => void;
   /**
    * Simulates the Electron main process sending an event on an IPC channel,
    * e.g. a click on a native menu item.
@@ -173,7 +174,7 @@ export async function renderApp(
     ? setUpUpdates(updates, sendToChannel)
     : [];
 
-  render(
+  const { unmount } = render(
     <>
       <App />
       <Toaster />
@@ -209,5 +210,5 @@ export async function renderApp(
     });
   }
 
-  return { store, sendToChannel, requestedUpdateUrls };
+  return { store, sendToChannel, requestedUpdateUrls, unmount };
 }

@@ -96,6 +96,86 @@ async function renderBody(
 }
 
 describe('AI review form rendering', () => {
+  it.each<{
+    field: AiReviewField<'packageName'>;
+    currentValue: string;
+    label: string;
+    tooltip: string;
+    iconLabel: string;
+  }>([
+    {
+      field: { value: 'AI value' },
+      currentValue: 'AI value',
+      label: text.aiReviewView.aiGenerated,
+      tooltip: text.aiReviewView.stateTooltips.aiGenerated,
+      iconLabel: 'AI generated icon',
+    },
+    {
+      field: { value: 'AI value' },
+      currentValue: 'Human value',
+      label: text.aiReviewView.modified,
+      tooltip: text.aiReviewView.stateTooltips.modified,
+      iconLabel: 'Human-modified AI icon',
+    },
+    {
+      field: { value: 'AI value', deferred: true },
+      currentValue: 'AI value',
+      label: text.auditingOptions.deferred,
+      tooltip: text.aiReviewView.stateTooltips.deferred,
+      iconLabel: 'AI generated icon',
+    },
+    {
+      field: { value: 'AI value', deferred: true },
+      currentValue: 'Human value',
+      label: text.auditingOptions.deferred,
+      tooltip: text.aiReviewView.stateTooltips.deferredModified,
+      iconLabel: 'Human-modified AI icon',
+    },
+    {
+      field: { value: 'AI value', deferred: true, reviewed: true },
+      currentValue: 'AI value',
+      label: text.aiReviewView.reviewed,
+      tooltip: text.aiReviewView.stateTooltips.reviewed,
+      iconLabel: 'AI generated icon',
+    },
+    {
+      field: { value: 'AI value', deferred: true, reviewed: true },
+      currentValue: 'Human value',
+      label: text.aiReviewView.reviewed,
+      tooltip: text.aiReviewView.stateTooltips.reviewedModified,
+      iconLabel: 'Human-modified AI icon',
+    },
+  ])(
+    'shows $label with the correct icon and tooltip for "$currentValue" and $field',
+    async ({ field, currentValue, label, tooltip, iconLabel }) => {
+      const packageInfo = faker.opossum.packageInfo({
+        packageName: currentValue,
+      });
+      await renderBody(packageInfo, {
+        data: getParsedInputFileEnrichedWithTestData({
+          manualAttributions: {
+            [packageInfo.id]: {
+              ...packageInfo,
+              aiAttributes: { fields: { packageName: { ...field } } },
+            },
+          },
+        }),
+      });
+      const row = screen.getAllByRole('row').find((row) =>
+        within(row).queryByRole('button', {
+          name: text.aiReviewView.expandField(
+            text.attributionColumn.packageName,
+          ),
+        }),
+      );
+      const chipLabel = within(row!).getByText(label);
+      expect(chipLabel).toBeVisible();
+      expect(within(row!).getByLabelText(iconLabel)).toBeVisible();
+      await userEvent.hover(chipLabel);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(tooltip);
+    },
+  );
+
   it.each([true, false])(
     'shows per-field review states and updates them when changing attributions, editable=%s',
     async (editable) => {
@@ -115,7 +195,7 @@ describe('AI review form rendering', () => {
                 packageNamespace: {},
                 packageVersion: { deferred: false },
                 url: { deferred: true },
-                copyright: { deferred: false },
+                copyright: { deferred: true, reviewed: true },
                 licenseName: { deferred: true },
               },
             },
@@ -155,7 +235,10 @@ describe('AI review form rendering', () => {
         expectFieldState(text.attributionColumn.packageVersion, modified);
         expectFieldState(text.attributionColumn.packageType, modified);
         expectFieldState(text.attributionColumn.upstreamAddress, deferred);
-        expectFieldState(text.attributionForm.copyright, modified);
+        expectFieldState(
+          text.attributionForm.copyright,
+          text.aiReviewView.reviewed,
+        );
         expectFieldState(text.attributionColumn.licenseExpression, deferred);
         expectFieldState(text.attributionForm.attributionType, aiGenerated);
       });
@@ -215,6 +298,13 @@ describe('AI review form rendering', () => {
         }),
       );
       expect(screen.getAllByText(/\*\*Plain text\*\*/)).toHaveLength(2);
+      expect(
+        Boolean(
+          screen.queryByRole('button', {
+            name: text.aiReviewView.markReviewed,
+          }),
+        ),
+      ).toBe(editable);
       expect(screen.getByRole('heading', { name: 'Evidence' })).toBeVisible();
       expect(
         screen.getByText('manifest', { selector: 'strong' }),

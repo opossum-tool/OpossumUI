@@ -14,7 +14,7 @@ import {
 
 import { isAiAttributionFieldModified } from '../../shared/ai-review';
 import {
-  AI_FIELD_KEYS,
+  AI_REVIEW_SUPPORTED_FIELDS,
   type BaseUrlsForSources,
   Criticality,
   type ExternalAttributionSources,
@@ -124,6 +124,8 @@ export const comments: Record<string, Record<string, string>> = {
       'Whether field metadata was explicitly provided; synthesized empty baselines are omitted on export',
     reason: 'Plain-text explanation, including the deferral reason',
     details: 'Markdown details',
+    reviewed:
+      'Human review of an AI deferral; the original deferred flag is preserved',
     additional_data: 'Unknown field properties preserved as JSON',
   },
   resource: {
@@ -904,7 +906,7 @@ async function initializeAttributionAiTable(
       col
         .notNull()
         .check(
-          sql`field_name IN (${sql.join(AI_FIELD_KEYS.map((key) => sql.lit(key)))})`,
+          sql`field_name IN (${sql.join(AI_REVIEW_SUPPORTED_FIELDS.map((key) => sql.lit(key)))})`,
         ),
     )
     .addColumn('metadata_present', 'integer', (col) =>
@@ -921,6 +923,12 @@ async function initializeAttributionAiTable(
     .addColumn('deferred', 'integer', (col) =>
       col.check(sql`deferred IN (0, 1)`),
     )
+    .addColumn('reviewed', 'integer', (col) =>
+      col
+        .notNull()
+        .defaultTo(0)
+        .check(sql`reviewed IN (0, 1)`),
+    )
     .addColumn('additional_data', 'text', (col) =>
       col.notNull().check(jsonConstraint(sql.ref('additional_data'), 'object')),
     )
@@ -936,7 +944,7 @@ async function initializeAttributionAiTable(
   const insertAi = createPreparedInserter<AttributionAiInsertRow>((row) =>
     trx.insertInto('attribution_ai').values(row),
   );
-  const knownFieldNames = new Set<string>(AI_FIELD_KEYS);
+  const knownFieldNames = new Set<string>(AI_REVIEW_SUPPORTED_FIELDS);
   for (const [uuid, attribution] of Object.entries(
     manualAttributions.attributions,
   )) {
@@ -979,10 +987,16 @@ async function initializeAttributionAiTable(
       if (fields === undefined) {
         continue;
       }
-      for (const fieldName of AI_FIELD_KEYS) {
+      for (const fieldName of AI_REVIEW_SUPPORTED_FIELDS) {
         const field = fields?.[fieldName];
-        const { value, reason, details, deferred, ...additionalData } =
-          field ?? {};
+        const {
+          value,
+          reason,
+          details,
+          deferred,
+          reviewed,
+          ...additionalData
+        } = field ?? {};
         insertField({
           attribution_uuid: uuid,
           field_name: fieldName,
@@ -993,6 +1007,7 @@ async function initializeAttributionAiTable(
           reason: reason ?? null,
           details: details ?? null,
           deferred: deferred === undefined ? null : Number(deferred),
+          reviewed: reviewed ? 1 : 0,
           additional_data: JSON.stringify(additionalData),
         });
       }

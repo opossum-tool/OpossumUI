@@ -542,8 +542,7 @@ describe('filtering attributions', () => {
     const [modifiedDeferredId, modifiedDeferredAttribution] =
       faker.opossum.rawAttribution({
         aiAttributes: {
-          deferredFields: {},
-          fields: { packageName: { value: 'original' } },
+          fields: { packageName: { value: 'original', deferred: true } },
         },
       });
     const [modifiedId, modifiedAttribution] = faker.opossum.rawAttribution({
@@ -619,8 +618,12 @@ describe('filtering attributions', () => {
       aiAttributes: { model: 'some-model' },
     });
     const [otherId, otherAttribution] = faker.opossum.rawAttribution();
-    deferredAttribution.aiAttributes!.fields =
-      getAiOriginalFields(deferredAttribution);
+    deferredAttribution.aiAttributes = {
+      fields: {
+        ...getAiOriginalFields(deferredAttribution),
+        packageName: { value: deferredAttribution.packageName, deferred: true },
+      },
+    };
     plainAiAttribution.aiAttributes!.fields =
       getAiOriginalFields(plainAiAttribution);
     const resourceName = faker.opossum.resourceNames({ count: 1 })[0];
@@ -686,8 +689,12 @@ describe('filtering attributions', () => {
       },
     });
     const [plainId, plainAttribution] = faker.opossum.rawAttribution();
-    deferredAttribution.aiAttributes!.fields =
-      getAiOriginalFields(deferredAttribution);
+    deferredAttribution.aiAttributes = {
+      fields: {
+        ...getAiOriginalFields(deferredAttribution),
+        packageName: { value: deferredAttribution.packageName, deferred: true },
+      },
+    };
 
     await renderApp({
       data: getParsedInputFileEnrichedWithTestData({

@@ -43,8 +43,7 @@ async function renderAiProject(selectAiBar = true) {
           criticality: 0,
           packageName: 'Pending A',
           aiAttributes: {
-            deferredFields: {},
-            fields: { packageName: { value: 'Pending A' } },
+            fields: { packageName: { value: 'Pending A', deferred: true } },
           },
         },
         b: {
@@ -52,8 +51,7 @@ async function renderAiProject(selectAiBar = true) {
           criticality: 0,
           packageName: 'Pending B',
           aiAttributes: {
-            deferredFields: {},
-            fields: { packageName: { value: 'Pending B' } },
+            fields: { packageName: { value: 'Pending B', deferred: true } },
           },
         },
         c: {
@@ -61,8 +59,7 @@ async function renderAiProject(selectAiBar = true) {
           criticality: 0,
           packageName: 'Modified deferred',
           aiAttributes: {
-            deferredFields: {},
-            fields: { packageName: { value: 'original' } },
+            fields: { packageName: { value: 'original', deferred: true } },
           },
         },
         d: {
@@ -192,8 +189,7 @@ test('reselecting the current pending AI attribution reveals it after switching 
           criticality: 0,
           packageName: 'Pending',
           aiAttributes: {
-            deferredFields: {},
-            fields: { packageName: { value: 'Pending' } },
+            fields: { packageName: { value: 'Pending', deferred: true } },
           },
         },
       },
@@ -333,8 +329,7 @@ test('reveals a pending attribution beyond the first page when navigating from R
           criticality: 0,
           packageName: 'ZZZ pending',
           aiAttributes: {
-            deferredFields: {},
-            fields: { packageName: { value: 'ZZZ pending' } },
+            fields: { packageName: { value: 'ZZZ pending', deferred: true } },
           },
         },
       },

@@ -2,9 +2,12 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import CheckIcon from '@mui/icons-material/Check';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
+import UndoIcon from '@mui/icons-material/Undo';
 import MuiBox from '@mui/material/Box';
+import MuiButton from '@mui/material/Button';
 import MuiIconButton from '@mui/material/IconButton';
 import MuiLink from '@mui/material/Link';
 import MuiTableCell from '@mui/material/TableCell';
@@ -13,7 +16,10 @@ import MuiTypography from '@mui/material/Typography';
 import { useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 
-import type { AiReviewField } from '../../../shared/shared-types';
+import type {
+  AiReviewField,
+  AiReviewSupportedField,
+} from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import { AttributionTypeField } from '../AttributionForm/attribution-type-field';
@@ -21,10 +27,9 @@ import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-bod
 import { getAiReviewState } from './ai-review-state';
 import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
-import type { ReviewFieldAttribute } from './review-field-input';
 
 export interface ReviewField {
-  key: Exclude<ReviewFieldAttribute, 'comment'> | 'firstParty';
+  key: AiReviewSupportedField;
   label: string;
 }
 
@@ -57,8 +62,11 @@ export function ReviewFieldRow({
   const [expanded, setExpanded] = useState(false);
   const detailsId = `${sectionId}-${field.key}-details`;
   const currentValue = formProps.packageInfo[field.key];
+  const reviews = formProps.packageInfo.aiFieldReviews;
+  const isReviewed =
+    reviews === undefined ? aiField?.reviewed : reviews[field.key];
   const { state, modified } = getAiReviewState(
-    aiField,
+    { ...aiField, reviewed: isReviewed },
     currentValue,
     formProps.packageInfo.aiStatus?.isLegacy,
   );
@@ -155,14 +163,49 @@ export function ReviewFieldRow({
               <MuiTypography sx={classes.detailLabel}>
                 {text.aiReviewView.value}
               </MuiTypography>
-              <MuiBox
-                sx={[
-                  classes.detailValueCell,
-                  classes.detailValue,
-                  isEmpty ? classes.emptyValue : {},
-                ]}
-              >
-                {renderValue(true)}
+              <MuiBox sx={[classes.detailValueCell, classes.valueRow]}>
+                <MuiBox
+                  sx={[
+                    classes.detailValue,
+                    { flex: 1 },
+                    isEmpty ? classes.emptyValue : {},
+                  ]}
+                >
+                  {renderValue(true)}
+                </MuiBox>
+                {aiField?.deferred && formProps.onEdit && (
+                  <MuiButton
+                    size="small"
+                    variant={isReviewed ? 'text' : 'contained'}
+                    disableElevation
+                    startIcon={isReviewed ? <UndoIcon /> : <CheckIcon />}
+                    sx={[
+                      classes.reviewAction,
+                      isReviewed
+                        ? classes.undoReviewAction
+                        : classes.markReviewedAction,
+                    ]}
+                    onClick={() => {
+                      void formProps.onEdit?.(() => {
+                        const nextReviews = { ...reviews };
+                        if (isReviewed) {
+                          delete nextReviews[field.key];
+                        } else {
+                          nextReviews[field.key] = true;
+                        }
+                        formProps.onUpdate({
+                          aiFieldReviews: nextReviews,
+                        });
+                      });
+                    }}
+                  >
+                    <MuiBox component="span" sx={classes.reviewActionLabel}>
+                      {isReviewed
+                        ? text.aiReviewView.undoReview
+                        : text.aiReviewView.markReviewed}
+                    </MuiBox>
+                  </MuiButton>
+                )}
               </MuiBox>
               <MuiTypography sx={classes.detailLabel}>
                 {text.aiReviewView.reason}
