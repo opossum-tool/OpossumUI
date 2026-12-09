@@ -75,8 +75,12 @@ interface IconGeometry {
 }
 
 // The icons grid wraps into rows of `repeat(auto-fill, iconOuterSize)` within
-// the row height. Mirroring that geometry here lets the table column reserve
-// its final width before any row renders, preventing a layout jump.
+// the row height. Mirroring that geometry and reserving it as min/max width on
+// the icons cells lets the table column keep its final width before any row
+// renders, preventing a layout jump. The width must also act as a minimum and
+// maximum: with `table-layout: auto`, the specified `width` alone neither
+// prevents the column from starting narrower nor from growing once rows with
+// icons render.
 function getIconGeometry(theme: Theme): IconGeometry {
   const iconPaddingPx = toPx(theme.spacing(baseIconPadding));
   const iconGapPx = toPx(theme.spacing(Sizing.Tiny));
@@ -159,6 +163,8 @@ function getStyles(theme: Theme) {
       position: 'sticky',
       left: 0,
       background: '#e3e3e3',
+      minWidth: geometry.columnWidth,
+      maxWidth: geometry.columnWidth,
       width: geometry.columnWidth,
     },
     borders: {

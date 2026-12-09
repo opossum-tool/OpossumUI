@@ -43,13 +43,16 @@ export function ReportTableHeader({ empty = false }: { empty?: boolean }) {
           scope={'col'}
           sx={{
             minWidth: ({ spacing }) => spacing(config.width),
-            // the icons column's width is reserved upfront so it cannot grow
-            // once rows render, which would shift the rest of the table
             ...(config.attributionProperty !== 'id' && {
               maxWidth: ({ spacing }) => spacing(config.width),
             }),
             ...(config.attributionProperty === 'id' && {
               ...classes.iconsCell,
+              // The icons column's width is reserved upfront as min and max
+              // width so it cannot shrink or grow once rows render, which
+              // would shift the rest of the table.
+              minWidth: (theme: Theme) => getIconColumnWidth(theme),
+              maxWidth: (theme: Theme) => getIconColumnWidth(theme),
               width: (theme: Theme) => getIconColumnWidth(theme),
             }),
             ...classes.headerCell,
