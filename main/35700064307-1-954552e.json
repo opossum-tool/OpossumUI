@@ -1,0 +1,73 @@
+{
+  "summary": {
+    "generatedAt": "2026-09-22T07:31:53Z",
+    "testStatus": "failed",
+    "expectedSampleCount": 3,
+    "complete": false,
+    "validForBaseline": false,
+    "validationErrors": [
+      "reconstructed from log table"
+    ],
+    "environment": null,
+    "seed": null,
+    "results": [
+      {
+        "scenario": "application-startup",
+        "operation": "application-startup",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 413.48,
+          "meanMs": 586.52
+        }
+      },
+      {
+        "scenario": "expand-and-select-resource",
+        "operation": "expand-and-select-resource",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 1472.78,
+          "meanMs": 1469.3
+        }
+      },
+      {
+        "scenario": "load-file",
+        "operation": "load-file",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 40967.96,
+          "meanMs": 40473.37
+        }
+      },
+      {
+        "scenario": "open-high-fanout-attribution-details",
+        "operation": "open-high-fanout-attribution-details",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 115.48,
+          "meanMs": 127.48
+        }
+      },
+      {
+        "scenario": "search-resource-tree",
+        "operation": "search-resource-tree",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 893.86,
+          "meanMs": 900.4
+        }
+      }
+    ]
+  },
+  "githubRunId": 35700064307,
+  "githubRunAttempt": 1,
+  "sha": "954552e",
+  "tag": null,
+  "event": "schedule",
+  "createdAt": "2026-09-22T07:31:53Z",
+  "source": "log-reconstruction"
+}
