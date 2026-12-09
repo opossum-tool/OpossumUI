@@ -109,7 +109,10 @@ const licenseNavigationData = getParsedInputFileEnrichedWithTestData({
   resourcesToManualAttributions: { '/manual-only.ts': ['manualMit'] },
 });
 
-const aiStatesText = text.projectStatisticsPopup.charts.aiAttributionStates;
+const aiStatesText = {
+  ...text.aiAttributionStates.labels,
+  nonAi: text.projectStatisticsPopup.charts.aiAttributionStates.nonAi,
+};
 const [aiResourceName] = faker.opossum.resourceNames({ count: 1 });
 const [deferredModifiedId, deferredModifiedPackageInfo] =
   faker.opossum.rawAttribution({
@@ -148,8 +151,7 @@ deferredUnmodifiedPackageInfo.aiAttributes = {
 nonDeferredUnmodifiedPackageInfo.aiAttributes!.fields = getAiOriginalFields(
   nonDeferredUnmodifiedPackageInfo,
 );
-const notDeferredModifiedAttributions = [
-  deferredUnmodifiedPackageInfo,
+const notNeedingReviewAttributions = [
   nonDeferredModifiedPackageInfo,
   nonDeferredUnmodifiedPackageInfo,
   nonAiPackageInfo,
@@ -575,19 +577,19 @@ describe('statistics navigation', () => {
     await expectPackageCards(SIGNALS_PANEL, [licensed, unlicensed]);
   });
 
-  it('Deferred, human-modified shows only deferred human-modified attributions', async () => {
+  it('Needs human review shows pending attributions whether modified or not', async () => {
     const { sendToChannel } = await renderApp({ data: aiNavigationData });
     await openProjectStatisticsPopup(sendToChannel);
     await clickStatisticsChartLegend(
       'aiAttributionStatesBarChart',
-      aiStatesText.deferredModified,
+      aiStatesText.needsReview,
     );
     await expectPopupHidden(PROJECT_STATISTICS_POPUP_LABEL);
     await expectViewIsActive('audit');
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
-      [deferredModifiedPackageInfo],
-      notDeferredModifiedAttributions,
+      [deferredModifiedPackageInfo, deferredUnmodifiedPackageInfo],
+      notNeedingReviewAttributions,
     );
   });
 
@@ -606,18 +608,18 @@ describe('statistics navigation', () => {
     await openProjectStatisticsPopup(sendToChannel);
     await clickStatisticsChartLegend(
       'aiAttributionStatesBarChart',
-      aiStatesText.deferredModified,
+      aiStatesText.needsReview,
     );
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
-      [deferredModifiedPackageInfo],
-      notDeferredModifiedAttributions,
+      [deferredModifiedPackageInfo, deferredUnmodifiedPackageInfo],
+      notNeedingReviewAttributions,
     );
     expect(
       store.getState().variablesState[MANUAL_ATTRIBUTION_FILTERS_AUDIT],
     ).toEqual({
       ...initialAttributionFilters,
-      filters: ['aiDeferred', 'aiHumanModified'],
+      filters: ['aiDeferred'],
     });
   });
 
@@ -626,9 +628,9 @@ describe('statistics navigation', () => {
     await openProjectStatisticsPopup(sendToChannel);
     for (const state of [
       'nonAi',
-      'deferredUnmodified',
-      'nonDeferredModified',
-      'nonDeferredUnmodified',
+      'reviewed',
+      'humanModified',
+      'noReviewNeeded',
     ] as const) {
       await expectStatisticsChartEntryIsPlainText(
         'aiAttributionStatesBarChart',
@@ -645,13 +647,14 @@ describe('statistics navigation', () => {
     await openProjectStatisticsPopup(sendToChannel);
     await clickStatisticsChartLegend(
       'aiAttributionStatesBarChart',
-      aiStatesText.deferredModified,
+      aiStatesText.needsReview,
     );
     await clickPopupButton('unsaved changes popup', 'Cancel');
     await expectFormFieldValues({ comment: 'unsaved comment' });
     await expectPackageCards(ATTRIBUTIONS_PANEL, [
       deferredModifiedPackageInfo,
-      ...notDeferredModifiedAttributions,
+      deferredUnmodifiedPackageInfo,
+      ...notNeedingReviewAttributions,
     ]);
   });
 
@@ -663,13 +666,13 @@ describe('statistics navigation', () => {
     await openProjectStatisticsPopup(sendToChannel);
     await clickStatisticsChartLegend(
       'aiAttributionStatesBarChart',
-      aiStatesText.deferredModified,
+      aiStatesText.needsReview,
     );
     await clickPopupButton('unsaved changes popup', 'Discard and Proceed');
     await expectPackageCards(
       ATTRIBUTIONS_PANEL,
-      [deferredModifiedPackageInfo],
-      notDeferredModifiedAttributions,
+      [deferredModifiedPackageInfo, deferredUnmodifiedPackageInfo],
+      notNeedingReviewAttributions,
     );
     await clickPackageCard(ATTRIBUTIONS_PANEL, deferredModifiedPackageInfo);
     await expectFormFieldValues({ comment: '' });

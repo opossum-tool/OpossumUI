@@ -347,8 +347,11 @@ describe('AI attribution fields', () => {
       });
       expect(result.packageInfo.aiStatus?.deferred).toBe(deferred);
       const { result: progress } = await queries.getAiProgressBarData();
-      expect(progress.deferredUnmodified).toBe(Number(deferred));
-      expect(progress.nonDeferredUnmodified).toBe(Number(!deferred));
+      expect(progress.needsReview).toBe(Number(deferred));
+      const reviewed =
+        !deferred && Boolean(metadata.fields?.licenseName?.reviewed);
+      expect(progress.reviewed).toBe(Number(reviewed));
+      expect(progress.noReviewNeeded).toBe(Number(!deferred && !reviewed));
     },
   );
 

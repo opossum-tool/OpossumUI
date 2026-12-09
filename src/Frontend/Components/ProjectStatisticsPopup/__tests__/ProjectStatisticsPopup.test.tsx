@@ -395,7 +395,7 @@ describe('The ProjectStatisticsPopup', () => {
       screen.queryByText(aiAttributionStatesText.title),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByText(aiAttributionStatesText.deferredUnmodified),
+      screen.queryByText(text.aiAttributionStates.labels.needsReview),
     ).not.toBeInTheDocument();
   });
 

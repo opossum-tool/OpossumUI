@@ -16,8 +16,13 @@ import { faker } from '../testing/Faker';
 import { renderApp } from '../testing/render-app';
 import {
   ATTRIBUTIONS_PANEL,
+  clickAiReviewAction,
+  clickPackageCard,
   clickPopupButton,
   clickProgressBar,
+  clickTopBarViewButton,
+  expandAiReviewField,
+  expectAiProgressBarCounts,
   expectFormFieldValues,
   expectPackageCards,
   expectPopupHidden,
@@ -74,9 +79,23 @@ async function renderAiProject(selectAiBar = true) {
           packageName: 'Modified AI output',
           aiAttributes: { fields: { packageName: { value: 'original' } } },
         },
+        f: {
+          id: 'f',
+          criticality: 0,
+          packageName: 'Reviewed output',
+          aiAttributes: {
+            fields: {
+              packageName: {
+                value: 'Reviewed output',
+                deferred: true,
+                reviewed: true,
+              },
+            },
+          },
+        },
       },
       resourcesToManualAttributions: {
-        '/file.ts': ['ordinary', 'a', 'b', 'c', 'd', 'e'],
+        '/file.ts': ['ordinary', 'a', 'b', 'c', 'd', 'e', 'f'],
         '/other.ts': ['a'],
       },
     }),
@@ -102,65 +121,19 @@ test('checks AI availability on opening a file but only loads counts after selec
     api.mock.calls.some(([command]) => command === 'getAiProgressBarData'),
   ).toBe(false);
   await selectProgressBar('AI');
-  await expectAiTooltip({ deferredUnmodified: 2 });
+  await expectAiProgressBarCounts({ needsReview: 3 });
   expect(
     api.mock.calls.some(([command]) => command === 'getAiProgressBarData'),
   ).toBe(true);
 });
 
-async function expectAiTooltip(
-  counts: Partial<
-    Record<
-      | 'nonDeferredUnmodified'
-      | 'nonDeferredModified'
-      | 'deferredModified'
-      | 'deferredUnmodified',
-      number
-    >
-  >,
-) {
-  await userEvent.hover(screen.getByLabelText(aiText.ariaLabel));
-  const tooltip = await screen.findByRole('tooltip', {
-    name: /AI attributions/,
-  });
-  const table = within(tooltip).getByRole('table', { name: aiText.intro });
-  expect(
-    within(table)
-      .getAllByRole('columnheader')
-      .map((header) => header.textContent),
-  ).toEqual([aiText.status, aiText.unmodified, aiText.humanModified]);
-  await waitFor(() => {
-    for (const [key, count] of Object.entries(counts)) {
-      const rowLabel = key.startsWith('nonDeferred')
-        ? aiText.nonDeferred
-        : aiText.deferred;
-      const row = within(table).getByRole('row', {
-        name: new RegExp(`^${rowLabel}`),
-      });
-      const cells = within(row).getAllByRole('cell');
-      expect(cells[key.endsWith('Unmodified') ? 0 : 1]).toHaveTextContent(
-        String(count),
-      );
-    }
-    if (counts.deferredUnmodified !== undefined) {
-      expect(tooltip).toHaveTextContent(
-        `${aiText.needsManualInput}: ${counts.deferredUnmodified}`,
-      );
-      expect(tooltip).toHaveTextContent(
-        counts.deferredUnmodified ? aiText.navigationHint : aiText.completed,
-      );
-    }
-  });
-  await userEvent.unhover(screen.getByLabelText(aiText.ariaLabel));
-}
-
 test('shows four states, selects exact pending attributions, and updates after an edit', async () => {
   await renderAiProject();
-  await expectAiTooltip({
-    nonDeferredUnmodified: 1,
-    nonDeferredModified: 1,
-    deferredModified: 1,
-    deferredUnmodified: 2,
+  await expectAiProgressBarCounts({
+    noReviewNeeded: 1,
+    humanModified: 1,
+    reviewed: 1,
+    needsReview: 3,
   });
   await fillPanelSearch('attributions-panel-header', 'Ordinary');
   await clickProgressBar();
@@ -169,11 +142,33 @@ test('shows four states, selects exact pending attributions, and updates after a
   await expectFormFieldValues({ name: 'Pending B' });
   fillFormField('name', 'Pending B edited');
   await saveChangesInAttributionColumn();
-  await expectAiTooltip({ deferredModified: 2, deferredUnmodified: 1 });
+  await expectAiProgressBarCounts({ humanModified: 1, needsReview: 3 });
+  await clickProgressBar();
+  await expectFormFieldValues({ name: 'Modified deferred' });
   await clickProgressBar();
   await expectFormFieldValues({ name: 'Pending A' });
   await clickProgressBar();
-  await expectFormFieldValues({ name: 'Pending A' });
+  await expectFormFieldValues({ name: 'Pending B edited' });
+});
+
+test('moves an attribution to Reviewed only after saving its last field review', async () => {
+  await renderAiProject();
+  await clickTopBarViewButton('aiReview');
+  await clickPackageCard(ATTRIBUTIONS_PANEL, {
+    id: 'b',
+    criticality: 0,
+    packageName: 'Pending B',
+  });
+  await expandAiReviewField(text.attributionColumn.packageName);
+  await clickAiReviewAction('review');
+  await expectAiProgressBarCounts({ needsReview: 3, reviewed: 1 });
+  await saveChangesInAttributionColumn();
+  await expectAiProgressBarCounts({
+    needsReview: 2,
+    reviewed: 2,
+    humanModified: 1,
+    noReviewNeeded: 1,
+  });
 });
 
 test('reselecting the current pending AI attribution reveals it after switching tabs', async () => {
@@ -279,11 +274,11 @@ test('offers a completed AI review bar when no AI attribution is deferred', asyn
     text.topBar.switchableProgressBar.selectAriaLabel,
   );
   await selectProgressBar('AI');
-  await expectAiTooltip({
-    nonDeferredUnmodified: 1,
-    nonDeferredModified: 0,
-    deferredModified: 0,
-    deferredUnmodified: 0,
+  await expectAiProgressBarCounts({
+    noReviewNeeded: 1,
+    humanModified: 0,
+    reviewed: 0,
+    needsReview: 0,
   });
   await clickProgressBar();
   expect(

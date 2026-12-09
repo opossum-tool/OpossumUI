@@ -76,9 +76,7 @@ describe('deferred fields', () => {
             expect(counts.deferred).toBe(Number(deferred));
             expect(counts.reviewed).toBe(Number(reviewed));
             const { result: progress } = await queries.getAiProgressBarData();
-            expect(
-              progress.deferredModified + progress.deferredUnmodified,
-            ).toBe(Number(deferred));
+            expect(progress.needsReview).toBe(Number(deferred));
           }
         },
       );

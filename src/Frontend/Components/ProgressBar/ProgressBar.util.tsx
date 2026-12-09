@@ -35,35 +35,35 @@ export function calculateAiBarSteps(
   data: QueryResult<'getAiProgressBarData'>,
 ): AiProgressBarSteps {
   const [
-    nonDeferredModifiedWidth,
-    nonDeferredUnmodifiedWidth,
-    deferredModifiedWidth,
-    deferredUnmodifiedWidth,
+    reviewedWidth,
+    noReviewNeededWidth,
+    humanModifiedWidth,
+    needsReviewWidth,
   ] = getNormalizedPercentages([
-    data.nonDeferredModified,
-    data.nonDeferredUnmodified,
-    data.deferredModified,
-    data.deferredUnmodified,
+    data.reviewed,
+    data.noReviewNeeded,
+    data.humanModified,
+    data.needsReview,
   ]);
   return {
-    nonDeferredModified: {
-      count: data.nonDeferredModified,
-      widthInPercent: nonDeferredModifiedWidth,
+    reviewed: {
+      count: data.reviewed,
+      widthInPercent: reviewedWidth,
       color: OpossumColors.pastelDarkGreen,
     },
-    nonDeferredUnmodified: {
-      count: data.nonDeferredUnmodified,
-      widthInPercent: nonDeferredUnmodifiedWidth,
+    noReviewNeeded: {
+      count: data.noReviewNeeded,
+      widthInPercent: noReviewNeededWidth,
       color: OpossumColors.pastelLightGreen,
     },
-    deferredModified: {
-      count: data.deferredModified,
-      widthInPercent: deferredModifiedWidth,
-      color: OpossumColors.pastelMiddleGreen,
+    humanModified: {
+      count: data.humanModified,
+      widthInPercent: humanModifiedWidth,
+      color: OpossumColors.lavender,
     },
-    deferredUnmodified: {
-      count: data.deferredUnmodified,
-      widthInPercent: deferredUnmodifiedWidth,
+    needsReview: {
+      count: data.needsReview,
+      widthInPercent: needsReviewWidth,
       color: OpossumColors.pastelRed,
     },
   };

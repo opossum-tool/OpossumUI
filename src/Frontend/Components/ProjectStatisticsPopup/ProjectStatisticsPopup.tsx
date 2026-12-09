@@ -45,11 +45,11 @@ import {
 const criticalityLabels: Record<number, string> = CRITICALITY_LABEL;
 const criticalityColors: Record<number, string> = criticalityColor;
 
-// Other AI states require negated filters, which aren't supported.
+// Only this category maps exactly to the Audit view's existing filters.
 const AI_ATTRIBUTION_QUICKFILTERS: Partial<
   Record<AiAttributionStateName, Array<AttributionFilterKey>>
 > = {
-  deferredModified: ['aiDeferred', 'aiHumanModified'],
+  needsReview: ['aiDeferred'],
 };
 
 // Popup size floor for both width and height, fixed px (not spacing-scaled);
@@ -403,8 +403,15 @@ export const ProjectStatisticsPopup: React.FC = () => {
                     const quickfilter = AI_ATTRIBUTION_QUICKFILTERS[item.name];
                     return {
                       id: item.name,
-                      name: text.projectStatisticsPopup.charts
-                        .aiAttributionStates[item.name],
+                      name:
+                        item.name === 'nonAi'
+                          ? text.projectStatisticsPopup.charts
+                              .aiAttributionStates.nonAi
+                          : text.aiAttributionStates.labels[item.name],
+                      description:
+                        item.name === 'nonAi'
+                          ? undefined
+                          : text.aiAttributionStates.descriptions[item.name],
                       count: item.count,
                       actionDescription: quickfilter
                         ? text.projectStatisticsPopup.actions.attributions

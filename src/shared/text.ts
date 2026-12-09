@@ -195,6 +195,22 @@ export const text = {
     signalsPanelTitle: 'Signals',
     moreActions: 'More actions',
   },
+  aiAttributionStates: {
+    labels: {
+      needsReview: 'Needs human review',
+      reviewed: 'Reviewed',
+      humanModified: 'Human-modified',
+      noReviewNeeded: 'No human review needed',
+    },
+    descriptions: {
+      needsReview: 'Some fields flagged by AI still need human review.',
+      reviewed: 'All fields flagged by AI have been marked as reviewed.',
+      humanModified:
+        'Changed by a human without being flagged for review by AI.',
+      noReviewNeeded:
+        'AI flagged nothing for review, and no human changes were made.',
+    },
+  },
   aiReviewView: {
     modified: 'Modified',
     reviewed: 'Reviewed',
@@ -303,11 +319,7 @@ export const text = {
       },
       aiAttributionStates: {
         title: 'AI Attribution States',
-        count: 'Number of AI Attributions',
-        nonDeferredUnmodified: 'Non-deferred, unmodified',
-        nonDeferredModified: 'Non-deferred, human-modified',
-        deferredUnmodified: 'Deferred, unmodified',
-        deferredModified: 'Deferred, human-modified',
+        count: 'Number of Attributions',
         nonAi: 'Non-AI',
       },
       noLicense: 'No License',
@@ -676,14 +688,12 @@ export const text = {
         ariaLabel: 'Progress bar for AI review',
         intro: 'AI attributions',
         status: 'AI status',
-        nonDeferred: 'Non-deferred',
-        deferred: 'Deferred',
-        unmodified: 'Unmodified',
-        humanModified: 'Human-modified',
-        needsManualInput: 'Needs manual input',
+        count: 'Count',
+        explanation: 'Meaning',
+        needsHumanReview: 'Needs human review',
         navigationHint:
-          'Click the bar to jump to the next item needing manual input.',
-        completed: 'No items need manual input.',
+          'Click the bar to jump to the next attribution needing human review.',
+        completed: 'No AI-flagged fields still need human review.',
       },
       attributionBar: {
         intro: 'Number of files',

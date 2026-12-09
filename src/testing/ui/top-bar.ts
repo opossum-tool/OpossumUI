@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect } from 'vitest';
 
+import type { QueryResult } from '../../ElectronBackend/api/queries';
 import { classificationStepDescription } from '../../Frontend/Components/ProgressBar/ProgressBar.util';
 import { text } from '../../shared/text';
 import { escapeRegExp, SETTLED_TIMEOUT } from './common';
@@ -83,6 +84,39 @@ export async function clickProgressBar(): Promise<void> {
     SETTLED_TIMEOUT,
   );
   await userEvent.click(progressBar);
+}
+
+export async function expectAiProgressBarCounts(
+  counts: Partial<QueryResult<'getAiProgressBarData'>>,
+): Promise<void> {
+  const aiText = text.topBar.switchableProgressBar.aiBar;
+  await userEvent.hover(screen.getByLabelText(aiText.ariaLabel));
+  const tooltip = await screen.findByRole('tooltip', {
+    name: /AI attributions/,
+  });
+  const table = within(tooltip).getByRole('table', { name: aiText.intro });
+  await waitFor(() => {
+    for (const key of Object.keys(counts) as Array<keyof typeof counts>) {
+      const row = within(table).getByRole('row', {
+        name: (name) =>
+          name.startsWith(`${text.aiAttributionStates.labels[key]} `),
+      });
+      const cells = within(row).getAllByRole('cell');
+      expect(cells[0]).toHaveTextContent(String(counts[key]));
+      expect(cells[1]).toHaveTextContent(
+        text.aiAttributionStates.descriptions[key],
+      );
+    }
+    if (counts.needsReview !== undefined) {
+      expect(tooltip).toHaveTextContent(
+        `${aiText.needsHumanReview}: ${counts.needsReview}`,
+      );
+      expect(tooltip).toHaveTextContent(
+        counts.needsReview ? aiText.navigationHint : aiText.completed,
+      );
+    }
+  }, SETTLED_TIMEOUT);
+  await userEvent.unhover(screen.getByLabelText(aiText.ariaLabel));
 }
 
 type ProgressBarMode =

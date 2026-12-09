@@ -1063,10 +1063,10 @@ describe('aiAttributionStatistics', () => {
     const { result } = await aiAttributionStatistics();
 
     expect(result).toEqual([
-      { name: 'nonDeferredUnmodified', count: 1 },
-      { name: 'nonDeferredModified', count: 1 },
-      { name: 'deferredUnmodified', count: 1 },
-      { name: 'deferredModified', count: 1 },
+      { name: 'noReviewNeeded', count: 1 },
+      { name: 'humanModified', count: 1 },
+      { name: 'needsReview', count: 2 },
+      { name: 'reviewed', count: 0 },
       { name: 'nonAi', count: 1 },
     ]);
   });
@@ -1095,10 +1095,10 @@ describe('aiAttributionStatistics', () => {
     const { result } = await aiAttributionStatistics();
 
     expect(result).toEqual([
-      { name: 'nonDeferredUnmodified', count: 0 },
-      { name: 'nonDeferredModified', count: 0 },
-      { name: 'deferredUnmodified', count: 0 },
-      { name: 'deferredModified', count: 0 },
+      { name: 'noReviewNeeded', count: 0 },
+      { name: 'humanModified', count: 0 },
+      { name: 'needsReview', count: 0 },
+      { name: 'reviewed', count: 0 },
       { name: 'nonAi', count: 0 },
     ]);
   });
@@ -1122,10 +1122,10 @@ describe('aiAttributionStatistics', () => {
     const { result } = await aiAttributionStatistics();
 
     expect(result).toEqual([
-      { name: 'nonDeferredUnmodified', count: 1 },
-      { name: 'nonDeferredModified', count: 0 },
-      { name: 'deferredUnmodified', count: 0 },
-      { name: 'deferredModified', count: 0 },
+      { name: 'noReviewNeeded', count: 1 },
+      { name: 'humanModified', count: 0 },
+      { name: 'needsReview', count: 0 },
+      { name: 'reviewed', count: 0 },
       { name: 'nonAi', count: 0 },
     ]);
   });

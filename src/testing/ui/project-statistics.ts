@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect } from 'vitest';
 
+import type { QueryResult } from '../../ElectronBackend/api/queries';
 import { AllowedFrontendChannels } from '../../shared/ipc-channels';
 import { text } from '../../shared/text';
 import { type SendToChannel, SETTLED_TIMEOUT } from './common';
@@ -215,4 +216,45 @@ export async function expectStatisticsChartNotContainsText(
       within(screen.getByTestId(chartTestId)).queryByText(unexpectedText),
     ).toBeNull();
   }, SETTLED_TIMEOUT);
+}
+
+export async function expectAiStatisticsCounts(
+  counts: Record<
+    QueryResult<'aiAttributionStatistics'>[number]['name'],
+    number
+  >,
+): Promise<void> {
+  const chart = getStatisticsChart('aiAttributionStatesBarChart');
+  const surface = within(chart).getByRole('application');
+  const tooltipTexts: Array<string> = [];
+  for (const row of chart.querySelectorAll(
+    '.recharts-bar-background-rectangle',
+  )) {
+    fireEvent.mouseMove(surface, {
+      clientX:
+        Number(row.getAttribute('x')) + Number(row.getAttribute('width')) / 2,
+      clientY:
+        Number(row.getAttribute('y')) + Number(row.getAttribute('height')) / 2,
+    });
+    const tooltip = await waitFor(() => {
+      const tooltip = chart.querySelector('.recharts-tooltip-wrapper');
+      expect(tooltip).toBeVisible();
+      return tooltip!;
+    });
+    tooltipTexts.push(tooltip.textContent ?? '');
+  }
+  const expected = Object.entries(counts).map(([state, count]) => {
+    if (state === 'nonAi') {
+      return `${text.projectStatisticsPopup.charts.aiAttributionStates.nonAi}: ${count}`;
+    }
+    const key = state as keyof typeof text.aiAttributionStates.labels;
+    const action =
+      state === 'needsReview'
+        ? text.projectStatisticsPopup.actions.clickTo(
+            text.projectStatisticsPopup.actions.attributions,
+          )
+        : '';
+    return `${text.aiAttributionStates.labels[key]}: ${count}${text.aiAttributionStates.descriptions[key]}${action}`;
+  });
+  expect(tooltipTexts.sort()).toEqual(expected.sort());
 }

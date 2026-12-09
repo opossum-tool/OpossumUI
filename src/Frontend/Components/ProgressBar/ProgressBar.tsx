@@ -247,7 +247,18 @@ export const ProgressBar: React.FC<ProgressBarProps> = (props) => {
 
   return (
     <MuiBox sx={props.sx}>
-      <MuiTooltip title={renderTooltip(steps)} followCursor>
+      <MuiTooltip
+        title={renderTooltip(steps)}
+        followCursor
+        slotProps={{
+          tooltip: {
+            sx:
+              props.selectedProgressBar === 'ai'
+                ? { maxWidth: 'min(40rem, calc(100vw - 2rem))' }
+                : undefined,
+          },
+        }}
+      >
         <MuiBox
           aria-busy={isRefetchInProgress ? true : undefined}
           aria-label={ariaLabel}
