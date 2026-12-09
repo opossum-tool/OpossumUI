@@ -53,6 +53,9 @@ export const Checkbox: React.FC<CheckboxProps> = ({
           slotProps={{
             input: {
               style: { zIndex: 'unset' },
+              // MUI only sets the visual indeterminate state; expose it to
+              // assistive technologies as aria-checked="mixed".
+              ...(indeterminate ? { 'aria-checked': 'mixed' as const } : {}),
             },
           }}
           disableRipple={disableRipple}

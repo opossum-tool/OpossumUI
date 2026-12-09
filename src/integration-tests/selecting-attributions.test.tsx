@@ -13,6 +13,7 @@ import { renderApp } from '../testing/render-app';
 import {
   ATTRIBUTIONS_PANEL,
   clickPackageCard,
+  clickPackageCardCheckbox,
   clickPanelButton,
   clickPathBarBreadcrumb,
   clickPathBarHistoryButton,
@@ -24,6 +25,7 @@ import {
   expectPathBarCrumbs,
   expectPopupHasText,
   expectPopupHidden,
+  expectSelectAllCheckbox,
   expectSelectedTabIs,
   gotoResource,
   gotoResourceInOtherTree,
@@ -34,6 +36,9 @@ import {
 
 const [resourceName1, resourceName2, resourceName3, resourceName4] =
   faker.opossum.resourceNames({ count: 4 });
+// A guaranteed-unique resource name, derived from one of the file names
+// since resource names may collide.
+const emptyResourceName = `${resourceName4}-few-jobs`;
 const [attributionId1, packageInfo1] = faker.opossum.rawAttribution({
   packageName: 'a',
 });
@@ -52,6 +57,7 @@ const data = getParsedInputFileEnrichedWithTestData({
       },
     },
     [resourceName4]: 1,
+    [emptyResourceName]: 1,
   }),
   manualAttributions: deserializeAttributions({
     [attributionId1]: packageInfo1,
@@ -143,6 +149,52 @@ describe('selecting attributions', () => {
     await clickSelectAllCheckbox(ATTRIBUTIONS_PANEL);
     await expectPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo1, false);
     await expectPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo3, false);
+  });
+
+  it('disables select-all when the selected resource has no attributions', async () => {
+    // Manual attributions fall back to the closest ancestor with
+    // attributions, so only a project without any attributions at all
+    // yields a select-all checkbox that is disabled.
+    const noAttributionsData = getParsedInputFileEnrichedWithTestData({
+      resources: faker.opossum.resources({ [emptyResourceName]: 1 }),
+    });
+    await renderApp({ data: noAttributionsData });
+
+    await expectSelectAllCheckbox(ATTRIBUTIONS_PANEL, { enabled: false });
+  });
+
+  it('shows select-all as partially checked while only some cards are selected', async () => {
+    await renderApp({ data });
+    await gotoResource(resourceName4);
+    await expectSelectAllCheckbox(ATTRIBUTIONS_PANEL, { enabled: true });
+    await selectTab(ATTRIBUTIONS_PANEL, 'unrelated');
+
+    await clickPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo1);
+    await expectSelectAllCheckbox(ATTRIBUTIONS_PANEL, { indeterminate: true });
+    await expectPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo1, true);
+    await expectPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo3, false);
+
+    await clickPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo3);
+    await expectSelectAllCheckbox(ATTRIBUTIONS_PANEL, {
+      checked: true,
+      indeterminate: false,
+    });
+  });
+
+  it('resets the bulk selection when switching tabs', async () => {
+    await renderApp({ data });
+    await gotoResource(resourceName4);
+    await clickSelectAllCheckbox(ATTRIBUTIONS_PANEL);
+    await expectPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo2, true);
+
+    await selectTab(ATTRIBUTIONS_PANEL, 'unrelated');
+
+    await expectPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo1, false);
+    await expectPackageCardCheckbox(ATTRIBUTIONS_PANEL, packageInfo3, false);
+    await expectSelectAllCheckbox(ATTRIBUTIONS_PANEL, {
+      checked: false,
+      indeterminate: false,
+    });
   });
 
   it('allows navigating through the attributions list by keyboard', async () => {

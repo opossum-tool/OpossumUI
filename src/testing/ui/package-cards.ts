@@ -230,6 +230,42 @@ function getSelectAllCheckbox(panelTestId: PanelTestId): HTMLElement {
   });
 }
 
+export interface SelectAllCheckboxExpectations {
+  enabled?: boolean;
+  checked?: boolean;
+  indeterminate?: boolean;
+}
+
+export async function expectSelectAllCheckbox(
+  panelTestId: PanelTestId,
+  { enabled, checked, indeterminate }: SelectAllCheckboxExpectations,
+): Promise<void> {
+  await waitFor(() => {
+    const checkbox = getSelectAllCheckbox(panelTestId);
+    if (enabled !== undefined) {
+      if (enabled) {
+        expect(checkbox).toBeEnabled();
+      } else {
+        expect(checkbox).toBeDisabled();
+      }
+    }
+    if (checked !== undefined) {
+      if (checked) {
+        expect(checkbox).toBeChecked();
+      } else {
+        expect(checkbox).not.toBeChecked();
+      }
+    }
+    if (indeterminate !== undefined) {
+      if (indeterminate) {
+        expect(checkbox).toBePartiallyChecked();
+      } else {
+        expect(checkbox).not.toBePartiallyChecked();
+      }
+    }
+  }, SETTLED_TIMEOUT);
+}
+
 export async function expectPackageCardPartition(
   panelTestId: PanelTestId,
   packageInfo: PackageInfoForLabels,

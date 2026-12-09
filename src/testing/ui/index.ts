@@ -16,6 +16,7 @@ export * from './filters';
 export * from './project-statistics';
 export * from './report-view';
 export * from './updates';
+export * from './sorting';
 export {
   ATTRIBUTIONS_PANEL,
   clickEnabledPanelButton,
