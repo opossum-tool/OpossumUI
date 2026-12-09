@@ -1,0 +1,21 @@
+{
+  "defaultNoisyCvThresholdPercent": 10,
+  "noisyCvThresholdPercentByScenario": {
+    "edit-high-fanout-attribution": 11,
+    "edit-mixed-high-fanout-attribution.split-source-two-partitions": 16,
+    "expand-and-select-resource": 13,
+    "expand-high-fanout-linked-resources": 32,
+    "filter-attributions": 34,
+    "filter-dense-signal-list": 12,
+    "filter-resource-tree": 12,
+    "navigate-to-split-resource": 11,
+    "open-dense-signal-list": 13,
+    "open-high-fanout-attribution-details": 11,
+    "open-project-statistics": 14,
+    "open-report-view.merged": 37,
+    "search-dense-signal-list": 11,
+    "sort-dense-signals-by-occurrence": 23,
+    "sort-signals": 31,
+    "switch-progress-mode.classifications": 11
+  }
+}

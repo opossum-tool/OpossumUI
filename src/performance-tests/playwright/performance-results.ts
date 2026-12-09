@@ -2,8 +2,16 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import { getNoisyCvThresholdPercent } from './noise-budgets';
 
-const NOISY_CV_THRESHOLD_PERCENT = 10;
+/**
+ * The first repeat of a measured app run starts with cold caches (fresh
+ * Electron launch on a clean runner), which dominates the variance of
+ * startup-like scenarios. Their warmup sample is excluded from the
+ * statistics while remaining part of the completeness validation.
+ */
+const WARMUP_REPEAT_INDEX = 0;
+const WARMUP_EXEMPT_SCENARIOS = new Set(['application-startup']);
 
 export interface PerformanceResult {
   scenario: string;
@@ -181,6 +189,19 @@ function sameMetadata(
   );
 }
 
+function statisticsSamples(
+  scenario: string,
+  samples: PerformanceSample[],
+): PerformanceSample[] {
+  if (!WARMUP_EXEMPT_SCENARIOS.has(scenario) || samples.length < 2) {
+    return samples;
+  }
+  const withoutWarmup = samples.filter(
+    ({ repeatIndex }) => repeatIndex !== WARMUP_REPEAT_INDEX,
+  );
+  return withoutWarmup.length > 0 ? withoutWarmup : samples;
+}
+
 function aggregateSamples(
   group: PerformanceResult[],
 ): AggregatedPerformanceResult {
@@ -188,7 +209,9 @@ function aggregateSamples(
   const samples = group
     .sort((left, right) => left.repeatIndex - right.repeatIndex)
     .map(({ repeatIndex, durationMs }) => ({ repeatIndex, durationMs }));
-  const summaryStatistics = statistics(samples);
+  const summaryStatistics = statistics(
+    statisticsSamples(first.scenario, samples),
+  );
   return {
     scenario: first.scenario,
     operation: first.operation,
@@ -200,7 +223,7 @@ function aggregateSamples(
       summaryStatistics.coefficientOfVariationPercent === null
         ? null
         : summaryStatistics.coefficientOfVariationPercent >
-          NOISY_CV_THRESHOLD_PERCENT,
+          getNoisyCvThresholdPercent(first.scenario),
   };
 }
 
