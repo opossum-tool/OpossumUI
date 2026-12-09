@@ -29,6 +29,44 @@ beforeEach(async () => {
         packageName: 'AI clean',
         aiAttributes: { fields: { packageName: { value: 'AI clean' } } },
       }),
+      reviewed: attributionFixture('reviewed', {
+        packageName: 'AI reviewed',
+        aiAttributes: {
+          fields: {
+            packageName: {
+              value: 'AI reviewed',
+              deferred: true,
+              reviewed: true,
+            },
+          },
+        },
+      }),
+      reviewedFollowUp: attributionFixture('reviewedFollowUp', {
+        packageName: 'AI reviewed follow-up',
+        followUp: true,
+        aiAttributes: {
+          fields: {
+            packageName: {
+              value: 'AI reviewed follow-up',
+              deferred: true,
+              reviewed: true,
+            },
+          },
+        },
+      }),
+      partiallyReviewed: attributionFixture('partiallyReviewed', {
+        packageName: 'AI partially reviewed',
+        aiAttributes: {
+          fields: {
+            packageName: {
+              value: 'AI partially reviewed',
+              deferred: true,
+              reviewed: true,
+            },
+            packageVersion: { deferred: true },
+          },
+        },
+      }),
       deferred: attributionFixture('deferred', {
         packageName: 'AI deferred',
         aiAttributes: {
@@ -98,19 +136,22 @@ describe('AI review counts and filtering', () => {
         'deferred',
         'followUp',
         'modified',
+        'partiallyReviewed',
         'readonly',
+        'reviewed',
+        'reviewedFollowUp',
         'unlinked',
       ],
       targetId: 'allStatuses',
     },
     {
       aiReviewFilter: 'deferred',
-      expectedIds: ['allStatuses', 'deferred', 'readonly'],
+      expectedIds: ['allStatuses', 'deferred', 'partiallyReviewed', 'readonly'],
       targetId: 'deferred',
     },
     {
       aiReviewFilter: 'needsFollowUp',
-      expectedIds: ['allStatuses', 'followUp'],
+      expectedIds: ['allStatuses', 'followUp', 'reviewedFollowUp'],
       targetId: 'followUp',
     },
     {
@@ -119,9 +160,9 @@ describe('AI review counts and filtering', () => {
       targetId: 'modified',
     },
     {
-      aiReviewFilter: 'fullyResolved',
-      expectedIds: ['clean', 'modified', 'unlinked'],
-      targetId: 'clean',
+      aiReviewFilter: 'reviewed',
+      expectedIds: ['reviewed', 'reviewedFollowUp'],
+      targetId: 'reviewed',
     },
   ] satisfies Array<{
     aiReviewFilter: AiReviewFilter;
@@ -146,15 +187,18 @@ describe('AI review counts and filtering', () => {
     },
   );
 
-  it('does not locate a deferred attribution among fully resolved results', async () => {
-    const navigation = await locate({
-      ...criteria,
-      aiReviewFilter: 'fullyResolved',
-      targetAttributionUuid: 'allStatuses',
-      navigationScope: 'all',
-    });
-    expect(navigation.result).toEqual({ found: false });
-  });
+  it.each(['allStatuses', 'partiallyReviewed', 'clean', 'modified'])(
+    'does not locate %s among fully reviewed results',
+    async (targetAttributionUuid) => {
+      const navigation = await locate({
+        ...criteria,
+        aiReviewFilter: 'reviewed',
+        targetAttributionUuid,
+        navigationScope: 'all',
+      });
+      expect(navigation.result).toEqual({ found: false });
+    },
+  );
 
   it('applies search to every category while preserving overlapping counts', async () => {
     const counts = await getAiReviewCounts({
@@ -166,7 +210,7 @@ describe('AI review counts and filtering', () => {
       deferred: 1,
       needsFollowUp: 1,
       humanModified: 1,
-      fullyResolved: 0,
+      reviewed: 0,
     });
     const empty = await getAiReviewCounts({
       ...criteria,
@@ -177,7 +221,7 @@ describe('AI review counts and filtering', () => {
       deferred: 0,
       needsFollowUp: 0,
       humanModified: 0,
-      fullyResolved: 0,
+      reviewed: 0,
     });
   });
 
@@ -190,7 +234,7 @@ describe('AI review counts and filtering', () => {
     expect(counts.result.all).toBe(
       Object.keys(page.result.attributions).length,
     );
-    expect(counts.result.deferred).toBe(2);
+    expect(counts.result.deferred).toBe(3);
     expect(page.result.attributions.readonly).toBeUndefined();
   });
 });

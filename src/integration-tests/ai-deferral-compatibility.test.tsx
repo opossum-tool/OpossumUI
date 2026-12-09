@@ -121,7 +121,7 @@ describe('AI deferral file compatibility', () => {
     unmount();
     await openFile(saved.manualAttributions);
     await expectAiReviewFilterCount('deferred', 0);
-    await expectAiReviewFilterCount('fullyResolved', 1);
+    await expectAiReviewFilterCount('reviewed', 1);
     await expandAiReviewField(text.attributionColumn.packageName);
     await expectAiReviewActionShown('undo');
   });

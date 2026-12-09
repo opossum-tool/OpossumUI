@@ -224,9 +224,9 @@ export const text = {
     filters: {
       all: 'All',
       deferred: 'Needs human review',
+      reviewed: 'Reviewed',
       needsFollowUp: 'Needs follow-up',
-      humanModified: 'Modified',
-      fullyResolved: 'No human review needed',
+      humanModified: 'Human-modified',
     },
     noMatchingAttributions: 'No matching attributions',
     noAttributionsToReview: 'No attributions to review',

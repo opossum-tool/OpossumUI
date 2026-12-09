@@ -230,10 +230,20 @@ export function getAiReviewFilterExpression(
       return eb('attribution.follow_up', '=', 1);
     case 'humanModified':
       return isAiHumanModified(eb);
-    case 'fullyResolved':
+    case 'reviewed':
       return eb.and([
         eb.not(isAiDeferred(eb)),
-        eb('attribution.follow_up', '=', 0),
+        eb.exists(
+          eb
+            .selectFrom('attribution_ai_field')
+            .select('attribution_uuid')
+            .whereRef(
+              'attribution_ai_field.attribution_uuid',
+              '=',
+              'attribution.uuid',
+            )
+            .where('reviewed', '=', 1),
+        ),
       ]);
   }
 }

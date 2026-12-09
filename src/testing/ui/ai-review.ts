@@ -87,6 +87,44 @@ export async function expectAiReviewStateNotShown(
   }, SETTLED_TIMEOUT);
 }
 
+export async function expectAiReviewStateCount(
+  label: string,
+  count: number,
+): Promise<void> {
+  await waitFor(() => {
+    expect(
+      within(screen.getByLabelText('attribution column')).queryAllByText(label),
+    ).toHaveLength(count);
+  }, SETTLED_TIMEOUT);
+}
+
+function aiReviewFilterButton(filter: AiReviewFilter) {
+  return within(
+    screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
+  ).getByRole('button', {
+    name: (name) => name.startsWith(`${text.aiReviewView.filters[filter]} `),
+  });
+}
+
+export async function clickAiReviewFilter(
+  filter: AiReviewFilter,
+): Promise<void> {
+  await waitFor(() => expect(aiReviewFilterButton(filter)).toBeVisible());
+  await userEvent.click(aiReviewFilterButton(filter));
+}
+
+export async function expectAiReviewFilterSelected(
+  filter: AiReviewFilter,
+  selected = true,
+): Promise<void> {
+  await waitFor(() => {
+    expect(aiReviewFilterButton(filter)).toHaveAttribute(
+      'aria-pressed',
+      String(selected),
+    );
+  }, SETTLED_TIMEOUT);
+}
+
 export async function expectAiReviewFilterCount(
   filter: AiReviewFilter,
   count: number,
