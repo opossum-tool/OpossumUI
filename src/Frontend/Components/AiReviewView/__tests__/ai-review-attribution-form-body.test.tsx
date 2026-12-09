@@ -490,25 +490,17 @@ describe('restoring original AI values', () => {
   it('shows a multiline original in full and restores the complete value', async () => {
     const value =
       'First original line\nSecond original line\nThird original line';
-    const onUpdate = vi.fn();
+    const onRestore = vi.fn();
     await renderComponent(
-      <OriginalAiValue
-        field="copyright"
-        value={value}
-        onUpdate={onUpdate}
-        onEdit={async (edit) => {
-          await edit();
-          return true;
-        }}
-      />,
+      <OriginalAiValue value={value} onRestore={onRestore} />,
     );
     expect(screen.getByText(value.replaceAll('\n', ' '))).toBeVisible();
     expect(screen.getAllByRole('button')).toHaveLength(1);
-    expect(onUpdate).not.toHaveBeenCalled();
+    expect(onRestore).not.toHaveBeenCalled();
     await userEvent.click(
       screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
     );
-    expect(onUpdate).toHaveBeenCalledExactlyOnceWith({ copyright: value });
+    expect(onRestore).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -696,6 +688,9 @@ describe('restoring original AI values', () => {
       );
       expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
         firstParty: expectedValue,
+        ...(!expectedValue
+          ? { copyright: '', licenseName: '', licenseText: undefined }
+          : {}),
         aiFieldReviews: {},
       });
       expect(
@@ -705,6 +700,146 @@ describe('restoring original AI values', () => {
       ).not.toBeInTheDocument();
     },
   );
+
+  it.each([
+    { action: 'restore', hasDraft: true },
+    { action: 'restore', hasDraft: false },
+    { action: 'switch', hasDraft: false },
+  ])(
+    '$action restores AI legal values with retained draft=$hasDraft',
+    async ({ action, hasDraft }) => {
+      // Missing legal values represent a first-party attribution reopened from disk.
+      const packageInfo = faker.opossum.packageInfo({
+        firstParty: true,
+        copyright: hasDraft ? 'Human copyright' : undefined,
+        licenseName: hasDraft ? 'Human license' : undefined,
+        licenseText: hasDraft ? 'Human license text' : undefined,
+        aiFieldReviews: {
+          firstParty: true,
+          copyright: true,
+          licenseName: true,
+          packageName: true,
+        },
+      });
+      const { onUpdate } = await renderBody(packageInfo, {
+        data: getParsedInputFileEnrichedWithTestData({
+          manualAttributions: {
+            [packageInfo.id]: {
+              ...packageInfo,
+              aiAttributes: {
+                fields: {
+                  firstParty: { value: false },
+                  copyright: { value: 'AI copyright', deferred: true },
+                  licenseName: { value: 'MIT', deferred: true },
+                },
+              },
+            },
+          },
+        }),
+      });
+      if (action === 'restore') {
+        await userEvent.click(
+          screen.getByRole('button', {
+            name: text.aiReviewView.expandField(
+              text.attributionForm.attributionType,
+            ),
+          }),
+        );
+        await userEvent.click(
+          screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
+        );
+      } else {
+        await userEvent.click(
+          screen.getByRole('button', { name: text.filters.thirdParty }),
+        );
+      }
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
+        firstParty: false,
+        copyright: 'AI copyright',
+        licenseName: 'MIT',
+        licenseText: undefined,
+        aiFieldReviews: {
+          packageName: true,
+          ...(action === 'switch' ? { firstParty: true } : {}),
+        },
+      });
+      expect(screen.getByText('AI copyright')).toBeVisible();
+      expect(screen.getByText('MIT')).toBeVisible();
+      const legalTable = within(
+        screen.getByRole('table', {
+          name: text.attributionColumn.legalInformation,
+        }),
+      );
+      expect(
+        legalTable.queryByLabelText('Human-modified AI icon'),
+      ).not.toBeInTheDocument();
+      expect(
+        legalTable.getAllByText(text.aiReviewView.filters.deferred),
+      ).toHaveLength(2);
+    },
+  );
+
+  it.each(['copyright', 'licenseName', 'licenseText'] as const)(
+    'retains the entire legal draft when only %s has content',
+    async (key) => {
+      const packageInfo = faker.opossum.packageInfo({
+        firstParty: true,
+        copyright: '',
+        licenseName: '',
+        licenseText: '',
+        [key]: 'Retained human value',
+        aiFieldReviews: { copyright: true, licenseName: true },
+      });
+      const { onUpdate } = await renderBody(packageInfo, {
+        data: getParsedInputFileEnrichedWithTestData({
+          manualAttributions: {
+            [packageInfo.id]: {
+              ...packageInfo,
+              aiAttributes: {
+                fields: {
+                  firstParty: { value: false },
+                  copyright: { value: 'AI copyright' },
+                  licenseName: { value: 'MIT' },
+                },
+              },
+            },
+          },
+        }),
+      });
+      await userEvent.click(
+        screen.getByRole('button', { name: text.filters.thirdParty }),
+      );
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith({ firstParty: false });
+      expect(screen.queryByText('AI copyright')).not.toBeInTheDocument();
+      expect(screen.queryByText('MIT')).not.toBeInTheDocument();
+    },
+  );
+
+  it('styles an omitted readonly attribution type like explicit third party', async () => {
+    const packageInfo = faker.opossum.packageInfo({ firstParty: false });
+    const { rerenderPackage } = await renderBody(packageInfo, {
+      editable: false,
+    });
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(
+          text.attributionForm.attributionType,
+        ),
+      }),
+    );
+    const explicitThirdParty = screen.getAllByText(text.filters.thirdParty)[1];
+    const explicitColor = window.getComputedStyle(explicitThirdParty).color;
+
+    rerenderPackage({ ...packageInfo, firstParty: undefined });
+
+    await waitFor(() => {
+      const omittedThirdParty = screen.getAllByText(text.filters.thirdParty)[1];
+      expect(omittedThirdParty).toBeVisible();
+      expect(window.getComputedStyle(omittedThirdParty).color).toBe(
+        explicitColor,
+      );
+    });
+  });
 
   it('lets readonly users inspect the original without restoring it', async () => {
     const packageInfo = faker.opossum.packageInfo({
@@ -770,6 +905,78 @@ describe('restoring original AI values', () => {
       copyright: 'Original holder',
     });
     expect(screen.getByText(text.aiReviewView.reviewed)).toBeVisible();
+  });
+
+  it('confirms a type restore before updating the type, legal values, and reviews together', async () => {
+    const original = faker.opossum.packageInfo({ firstParty: true });
+    const packageInfo: PackageInfo = {
+      ...original,
+      id: faker.string.uuid(),
+      originalAttributionId: original.id,
+      originalAttributionWasPreferred: true,
+      aiFieldReviews: {
+        firstParty: true,
+        copyright: true,
+        licenseName: true,
+        packageName: true,
+      },
+    };
+    const { onUpdate } = await renderBody(packageInfo, {
+      confirmEdits: true,
+      data: getParsedInputFileEnrichedWithTestData({
+        externalAttributions: { [original.id]: original },
+        manualAttributions: {
+          [packageInfo.id]: {
+            ...packageInfo,
+            aiAttributes: {
+              fields: {
+                firstParty: { value: false, deferred: true },
+                copyright: { value: 'AI copyright', deferred: true },
+                licenseName: { value: 'MIT', deferred: true },
+              },
+            },
+          },
+        },
+      }),
+    });
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: text.aiReviewView.expandField(
+          text.attributionForm.attributionType,
+        ),
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
+    );
+    expect(
+      await screen.findByLabelText(CONFIRMATION_DIALOG_LABEL),
+    ).toBeVisible();
+    expect(onUpdate).not.toHaveBeenCalled();
+    await clickPopupButton(CONFIRMATION_DIALOG_LABEL, text.buttons.cancel);
+    await waitFor(() => {
+      expect(
+        screen.queryByLabelText(CONFIRMATION_DIALOG_LABEL),
+      ).not.toBeInTheDocument();
+    });
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: text.aiReviewView.restoreValue }),
+    );
+    await clickPopupButton(CONFIRMATION_DIALOG_LABEL, text.buttons.ok);
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith({
+      firstParty: false,
+      copyright: 'AI copyright',
+      licenseName: 'MIT',
+      licenseText: undefined,
+      aiFieldReviews: { packageName: true },
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByLabelText(CONFIRMATION_DIALOG_LABEL),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('preserves the value and review when restoring a preferred attribution is cancelled', async () => {

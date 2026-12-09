@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { getSaveFileArgs } from '../ElectronBackend/api/getSaveFileArgs';
 import { View } from '../Frontend/enums/enums';
@@ -59,6 +60,45 @@ function expectNoFieldDeferralsOrModifications() {
 }
 
 describe('AI deferral file compatibility', () => {
+  it('restores AI legal values when switching back to third party after reopening', async () => {
+    const { unmount } = await openFile({
+      ai: {
+        id: 'ai',
+        criticality: Criticality.None,
+        firstParty: true,
+        licenseName: 'Human license draft',
+        aiAttributes: {
+          fields: {
+            firstParty: { value: false },
+            licenseName: { value: 'MIT', deferred: true, reviewed: true },
+          },
+        },
+      },
+    });
+    const { result: saved } = await getSaveFileArgs();
+    expect(saved.manualAttributions.ai.licenseName).toBeUndefined();
+    unmount();
+
+    await openFile(saved.manualAttributions);
+    await userEvent.click(
+      screen.getByRole('button', { name: text.filters.thirdParty }),
+    );
+    await saveChangesInAttributionColumn();
+
+    const { result: restored } = await getSaveFileArgs();
+    expect(restored.manualAttributions.ai).toMatchObject({
+      licenseName: 'MIT',
+      aiAttributes: {
+        humanModified: false,
+        fields: { licenseName: { value: 'MIT', deferred: true } },
+      },
+    });
+    expect(
+      restored.manualAttributions.ai.aiAttributes?.fields?.licenseName,
+    ).not.toHaveProperty('reviewed');
+    await expectAiReviewFilterCount('deferred', 1);
+  });
+
   it('keeps an old file deferred after editing, saving, and reopening it', async () => {
     const { unmount } = await openFile({
       ai: {

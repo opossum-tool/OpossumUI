@@ -29,7 +29,6 @@ import {
 interface Props extends AttributionFormBodyProps {
   attribute: ReviewFieldAttribute;
   title: string;
-  multiline?: boolean;
   presentation?: 'popover' | 'inline';
 }
 
@@ -41,7 +40,6 @@ interface EditorState {
 export function AttributionFieldValueEditor({
   attribute,
   title,
-  multiline = false,
   presentation = 'popover',
   packageInfo,
   onEdit,
@@ -131,7 +129,10 @@ export function AttributionFieldValueEditor({
     return (
       <MuiBox
         component="span"
-        sx={multiline ? classes.detailValue : classes.summaryValue}
+        sx={[
+          classes.summaryValue,
+          { whiteSpace: 'inherit', overflowWrap: 'inherit' },
+        ]}
       >
         {value || text.aiReviewView.emptyValue}
       </MuiBox>
@@ -158,10 +159,7 @@ export function AttributionFieldValueEditor({
           openEditor(anchorEl, restoreFocus);
         }}
       >
-        <MuiBox
-          component="span"
-          sx={[editorClasses.value, multiline ? editorClasses.multiline : {}]}
-        >
+        <MuiBox component="span" sx={editorClasses.value}>
           {value || text.aiReviewView.emptyValue}
         </MuiBox>
         <EditOutlinedIcon fontSize="small" sx={editorClasses.editIcon} />
@@ -174,7 +172,6 @@ export function AttributionFieldValueEditor({
           packageInfo={packageInfo}
           onEdit={onEdit}
           onUpdate={onUpdate}
-          multiline={multiline}
           {...editor}
           onClose={close}
         />

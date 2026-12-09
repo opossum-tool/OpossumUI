@@ -13,10 +13,11 @@ import MuiLink from '@mui/material/Link';
 import MuiTableCell from '@mui/material/TableCell';
 import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 
 import type {
+  AiFieldValue,
   AiReviewField,
   AiReviewSupportedField,
 } from '../../../shared/shared-types';
@@ -25,7 +26,6 @@ import type {
   AttributionFormBodyProps,
   PackagePatch,
 } from '../AttributionForm/attribution-form.types';
-import { AttributionTypeField } from '../AttributionForm/attribution-type-field';
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
 import { getAiReviewState } from './ai-review-state';
 import { AiReviewStateChip } from './ai-review-state-chip';
@@ -57,11 +57,17 @@ export function ReviewFieldRow({
   field,
   sectionId,
   aiField,
+  originalValue,
+  children,
+  onRestore,
   ...formProps
 }: AttributionFormBodyProps & {
   field: ReviewField;
   sectionId: string;
   aiField?: AiReviewField;
+  originalValue: AiFieldValue;
+  children: ReactNode;
+  onRestore?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = `${sectionId}-${field.key}-details`;
@@ -70,12 +76,13 @@ export function ReviewFieldRow({
   const isReviewed =
     reviews === undefined ? aiField?.reviewed : reviews[field.key];
   const { state, modified } = getAiReviewState(
-    { ...aiField, reviewed: isReviewed },
+    { ...aiField, value: originalValue, reviewed: isReviewed },
     currentValue,
     formProps.packageInfo.aiStatus?.isLegacy,
   );
   const isEmpty =
-    field.key !== 'firstParty' && !formProps.packageInfo[field.key];
+    typeof originalValue !== 'boolean' &&
+    (currentValue === undefined || currentValue === '');
   const summaryReason = modified ? undefined : aiField?.reason;
   const summaryDivider = expanded ? classes.expandedSummaryCell : {};
   const rowTint =
@@ -106,48 +113,6 @@ export function ReviewFieldRow({
     void formProps.onEdit?.(() => {
       formProps.onUpdate(getFieldReviewPatch(!isReviewed));
     });
-  }
-
-  function restoreOriginalValue(valuePatch: PackagePatch) {
-    if (!isReviewed) {
-      formProps.onUpdate(valuePatch);
-      return;
-    }
-    formProps.onUpdate({ ...valuePatch, ...getFieldReviewPatch(false) });
-  }
-
-  function renderValue(multiline = false) {
-    if (field.key === 'firstParty') {
-      if (!formProps.onEdit) {
-        return formProps.packageInfo.firstParty
-          ? text.packageLists.firstParty
-          : text.filters.thirdParty;
-      }
-      return (
-        <MuiBox
-          sx={{ display: 'flex' }}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <AttributionTypeField
-            compact
-            appearance="ai-review"
-            value={formProps.packageInfo.firstParty}
-            disabled={!formProps.onEdit}
-            onChange={(firstParty) => {
-              void formProps.onEdit?.(() => formProps.onUpdate({ firstParty }));
-            }}
-          />
-        </MuiBox>
-      );
-    }
-    return (
-      <AttributionFieldValueEditor
-        attribute={field.key}
-        title={field.label}
-        multiline={multiline}
-        {...formProps}
-      />
-    );
   }
 
   return (
@@ -190,8 +155,10 @@ export function ReviewFieldRow({
         <MuiTableCell sx={[classes.fieldCell, summaryDivider]}>
           {field.label}
         </MuiTableCell>
-        <MuiTableCell sx={[classes.cell, summaryDivider]}>
-          {renderValue()}
+        <MuiTableCell
+          sx={[classes.cell, summaryDivider, { whiteSpace: 'nowrap' }]}
+        >
+          {children}
         </MuiTableCell>
         <MuiTableCell sx={[classes.cell, summaryDivider]}>
           <MuiBox
@@ -221,7 +188,7 @@ export function ReviewFieldRow({
                       isEmpty ? classes.emptyValue : {},
                     ]}
                   >
-                    {renderValue(true)}
+                    {children}
                   </MuiBox>
                   {aiField?.deferred && formProps.onEdit && (
                     <MuiButton
@@ -285,10 +252,8 @@ export function ReviewFieldRow({
                       </MuiTypography>
                       <MuiBox sx={classes.detailValueCell}>
                         <OriginalAiValue
-                          field={field.key}
-                          value={aiField?.value}
-                          onEdit={formProps.onEdit}
-                          onUpdate={restoreOriginalValue}
+                          value={originalValue}
+                          onRestore={onRestore}
                         />
                       </MuiBox>
                     </>
@@ -330,5 +295,50 @@ export function ReviewFieldRow({
         </MuiTableRow>
       )}
     </>
+  );
+}
+
+export function TextReviewRow({
+  field,
+  aiField,
+  sectionId,
+  ...formProps
+}: AttributionFormBodyProps & {
+  field: ReviewField & { key: Exclude<AiReviewSupportedField, 'firstParty'> };
+  aiField?: AiReviewField;
+  sectionId: string;
+}) {
+  const originalValue = aiField?.value ?? '';
+
+  function restoreOriginalValue() {
+    void formProps.onEdit?.(() => {
+      const reviews = formProps.packageInfo.aiFieldReviews;
+      const isReviewed =
+        reviews === undefined ? aiField?.reviewed : reviews[field.key];
+      const patch: PackagePatch = { [field.key]: originalValue };
+      if (isReviewed) {
+        const aiFieldReviews = { ...reviews };
+        delete aiFieldReviews[field.key];
+        patch.aiFieldReviews = aiFieldReviews;
+      }
+      formProps.onUpdate(patch);
+    });
+  }
+
+  return (
+    <ReviewFieldRow
+      field={field}
+      sectionId={sectionId}
+      aiField={aiField}
+      originalValue={originalValue}
+      onRestore={formProps.onEdit ? restoreOriginalValue : undefined}
+      {...formProps}
+    >
+      <AttributionFieldValueEditor
+        attribute={field.key}
+        title={field.label}
+        {...formProps}
+      />
+    </ReviewFieldRow>
   );
 }

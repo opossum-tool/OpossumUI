@@ -6,30 +6,23 @@ import UndoIcon from '@mui/icons-material/Undo';
 import MuiBox from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
 
-import type {
-  AiFieldValue,
-  AiReviewSupportedField,
-} from '../../../shared/shared-types';
+import type { AiFieldValue } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
-import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
 
 export function OriginalAiValue({
-  field,
   value,
-  onEdit,
-  onUpdate,
-}: Pick<AttributionFormBodyProps, 'onEdit' | 'onUpdate'> & {
-  field: AiReviewSupportedField;
-  value?: AiFieldValue;
+  onRestore,
+}: {
+  value: AiFieldValue;
+  onRestore?: () => void;
 }) {
-  const originalValue = value ?? (field === 'firstParty' ? false : '');
   const displayValue =
-    typeof originalValue === 'boolean'
-      ? originalValue
+    typeof value === 'boolean'
+      ? value
         ? text.packageLists.firstParty
         : text.filters.thirdParty
-      : originalValue || text.aiReviewView.emptyValue;
+      : value || text.aiReviewView.emptyValue;
 
   return (
     <MuiBox
@@ -41,25 +34,17 @@ export function OriginalAiValue({
         sx={[
           classes.detailValue,
           { flex: 1 },
-          originalValue === '' ? classes.emptyValue : {},
+          value === '' ? classes.emptyValue : {},
         ]}
       >
         {displayValue}
       </MuiBox>
-      {onEdit && (
+      {onRestore && (
         <MuiButton
           size="small"
           startIcon={<UndoIcon />}
           sx={[classes.reviewAction, classes.originalAction]}
-          onClick={() => {
-            void onEdit(() => {
-              onUpdate(
-                field === 'firstParty'
-                  ? { firstParty: Boolean(originalValue) }
-                  : { [field]: originalValue },
-              );
-            });
-          }}
+          onClick={onRestore}
         >
           <MuiBox component="span" sx={classes.reviewActionLabel}>
             {text.aiReviewView.restoreValue}

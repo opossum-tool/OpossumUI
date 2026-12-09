@@ -12,6 +12,7 @@ import MuiTableContainer from '@mui/material/TableContainer';
 import MuiTableHead from '@mui/material/TableHead';
 import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
 
 import type { AiReviewFields } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
@@ -23,42 +24,22 @@ import {
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
 import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
-import { type ReviewField, ReviewFieldRow } from './review-field-row';
+import { AttributionTypeReviewRow } from './attribution-type-review-row';
+import { TextReviewRow } from './review-field-row';
 
-function getPackageFields(): Array<ReviewField> {
+function getPackageFields() {
   return PACKAGE_FIELD_KEYS.map((key) => ({
     key,
     label: PACKAGE_FIELD_METADATA[key].label,
   }));
 }
 
-function getLegalFields(firstParty: boolean | undefined): Array<ReviewField> {
-  return firstParty
-    ? [{ key: 'firstParty', label: text.attributionForm.attributionType }]
-    : [
-        { key: 'firstParty', label: text.attributionForm.attributionType },
-        {
-          key: 'copyright',
-          label: text.attributionForm.copyright,
-        },
-        {
-          key: 'licenseName',
-          label: text.attributionColumn.licenseExpression,
-        },
-      ];
-}
-
 function ReviewSection({
   title,
-  sectionId,
-  fields,
-  aiFields,
-  ...formProps
-}: AttributionFormBodyProps & {
+  children,
+}: {
   title: string;
-  sectionId: string;
-  fields: Array<ReviewField>;
-  aiFields?: AiReviewFields;
+  children: ReactNode;
 }) {
   return (
     <MuiPaper component="section" variant="outlined" sx={classes.card}>
@@ -85,20 +66,40 @@ function ReviewSection({
               ))}
             </MuiTableRow>
           </MuiTableHead>
-          <MuiTableBody>
-            {fields.map((field) => (
-              <ReviewFieldRow
-                key={field.key}
-                field={field}
-                sectionId={sectionId}
-                aiField={aiFields?.[field.key]}
-                {...formProps}
-              />
-            ))}
-          </MuiTableBody>
+          <MuiTableBody>{children}</MuiTableBody>
         </MuiTable>
       </MuiTableContainer>
     </MuiPaper>
+  );
+}
+
+function LegalInformationSection({
+  aiReviewFields: aiFields,
+  ...formProps
+}: AiReviewAttributionFormBodyProps) {
+  return (
+    <ReviewSection title={text.attributionColumn.legalInformation}>
+      <AttributionTypeReviewRow aiFields={aiFields} {...formProps} />
+      {!formProps.packageInfo.firstParty && (
+        <>
+          <TextReviewRow
+            field={{ key: 'copyright', label: text.attributionForm.copyright }}
+            sectionId="legal"
+            aiField={aiFields?.copyright}
+            {...formProps}
+          />
+          <TextReviewRow
+            field={{
+              key: 'licenseName',
+              label: text.attributionColumn.licenseExpression,
+            }}
+            sectionId="legal"
+            aiField={aiFields?.licenseName}
+            {...formProps}
+          />
+        </>
+      )}
+    </ReviewSection>
   );
 }
 
@@ -112,20 +113,18 @@ export function AiReviewAttributionFormBody(
   const { packageInfo, aiReviewFields: aiFields } = props;
   return (
     <MuiStack key={packageInfo.id} spacing={3}>
-      <ReviewSection
-        title={text.attributionColumn.packageCoordinates}
-        sectionId="package"
-        fields={getPackageFields()}
-        aiFields={aiFields}
-        {...props}
-      />
-      <ReviewSection
-        title={text.attributionColumn.legalInformation}
-        sectionId="legal"
-        fields={getLegalFields(packageInfo.firstParty)}
-        aiFields={aiFields}
-        {...props}
-      />
+      <ReviewSection title={text.attributionColumn.packageCoordinates}>
+        {getPackageFields().map((field) => (
+          <TextReviewRow
+            key={field.key}
+            field={field}
+            sectionId="package"
+            aiField={aiFields?.[field.key]}
+            {...props}
+          />
+        ))}
+      </ReviewSection>
+      <LegalInformationSection {...props} />
       <MuiPaper
         aria-label={text.attributionForm.comment}
         component="section"
@@ -152,7 +151,6 @@ export function AiReviewAttributionFormBody(
             <AttributionFieldValueEditor
               attribute="comment"
               title={text.attributionForm.comment}
-              multiline
               presentation="inline"
               {...props}
             />
