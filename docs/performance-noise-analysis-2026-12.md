@@ -23,19 +23,19 @@ to **33% post-#3505** (5/15, 2026-11-23 → 2026-12-08). All post-merge
 failures are in the measurement step, and every one lands in **one of two
 mutation scenarios**, with two recurring error signatures:
 
-| Date       | Run        | Failing scenario       | Failing phase | Error                                              |
-| ---------- | ---------- | ---------------------- | ------------- | -------------------------------------------------- |
-| 12-08      | 48065136087 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found |
-| 12-07      | 47807875341 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
-| 12-06      | 47636568606 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
-| 12-05      | 47509237581 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found |
-| 12-04      | 47255686519 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
-| 12-03      | 47000740000 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
-| 12-01      | 46720518198 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
-| 11-30      | 46408250090 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
-| 11-28      | 46133022614 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
-| 11-24      | 45391376298 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found |
-| 11-20      | 44714225207 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+| Date  | Run         | Failing scenario          | Failing phase           | Error                                         |
+| ----- | ----------- | ------------------------- | ----------------------- | --------------------------------------------- |
+| 12-08 | 48065136087 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found   |
+| 12-07 | 47807875341 | bulk-link-signals         | teardown                | `locator.click` 30s: 'Clear filters' menuitem |
+| 12-06 | 47636568606 | bulk-link-signals         | teardown                | `locator.click` 30s: 'Clear filters' menuitem |
+| 12-05 | 47509237581 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found   |
+| 12-04 | 47255686519 | bulk-link-signals         | teardown                | `locator.click` 30s: 'Clear filters' menuitem |
+| 12-03 | 47000740000 | bulk-link-signals         | teardown                | `locator.click` 30s: 'Clear filters' menuitem |
+| 12-01 | 46720518198 | bulk-link-signals         | teardown                | `locator.click` 30s: 'Clear filters' menuitem |
+| 11-30 | 46408250090 | bulk-link-signals         | teardown                | `locator.click` 30s: 'Clear filters' menuitem |
+| 11-28 | 46133022614 | bulk-link-signals         | teardown                | `locator.click` 30s: 'Clear filters' menuitem |
+| 11-24 | 45391376298 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found   |
+| 11-20 | 44714225207 | bulk-link-signals         | teardown                | `locator.click` 30s: 'Clear filters' menuitem |
 
 **No 60s-boundary timeouts.** The test-level timeout is 900s
 (`playwright.config.ts`) and was never hit. Failures are 30s locator-timeouts
@@ -79,19 +79,19 @@ time.
 Ranked by share of runs flagged noisy (91 runs with data, 2026-09-11 →
 12-08):
 
-| Scenario                            | Kind      | Runs | Noisy % | Median CV | p90 CV |
-| ----------------------------------- | --------- | ---- | ------- | --------- | ------ |
-| application-startup                 | read-only | 91   | 100%    | 50.1%     | 104.6% |
-| open-report-view.merged             | read-only | 82   | 87%     | 11.6%     | 35.3%  |
-| search-signals                      | read-only | 89   | 53%     | 4.2%      | 10.8%  |
-| link-signal                         | mutation  | 89   | 40%     | 1.2%      | 3.9%   |
-| sort-dense-signals-by-occurrence    | read-only | 89   | 38%     | 3.7%      | 22.8%  |
-| edit-mixed-high-fanout…two-partitions | mutation | 84  | 35%     | 2.5%      | 15.1%  |
-| filter-dense-signal-list            | read-only | 89   | 31%     | 6.5%      | 12.3%  |
-| filter-attributions                 | read-only | 89   | 30%     | 3.4%      | 31.8%  |
-| open-high-fanout-attribution-details | read-only | 91  | 30%     | 5.2%      | 12.0%  |
-| open-project-statistics             | read-only | 89   | 29%     | 3.2%      | 17.8%  |
-| sort-signals                        | read-only | 89   | 28%     | 3.1%      | 26.9%  |
+| Scenario                              | Kind      | Runs | Noisy % | Median CV | p90 CV |
+| ------------------------------------- | --------- | ---- | ------- | --------- | ------ |
+| application-startup                   | read-only | 91   | 100%    | 50.1%     | 104.6% |
+| open-report-view.merged               | read-only | 82   | 87%     | 11.6%     | 35.3%  |
+| search-signals                        | read-only | 89   | 53%     | 4.2%      | 10.8%  |
+| link-signal                           | mutation  | 89   | 40%     | 1.2%      | 3.9%   |
+| sort-dense-signals-by-occurrence      | read-only | 89   | 38%     | 3.7%      | 22.8%  |
+| edit-mixed-high-fanout…two-partitions | mutation  | 84   | 35%     | 2.5%      | 15.1%  |
+| filter-dense-signal-list              | read-only | 89   | 31%     | 6.5%      | 12.3%  |
+| filter-attributions                   | read-only | 89   | 30%     | 3.4%      | 31.8%  |
+| open-high-fanout-attribution-details  | read-only | 91   | 30%     | 5.2%      | 12.0%  |
+| open-project-statistics               | read-only | 89   | 29%     | 3.2%      | 17.8%  |
+| sort-signals                          | read-only | 89   | 28%     | 3.1%      | 26.9%  |
 
 All other scenarios are noisy in <25% of runs; the most stable are
 search-high-fanout-linked-resources (0%), select-all-filtered-signals (0%),
@@ -123,9 +123,9 @@ in the summary `environment` block would settle it.
 
 Aggregates (median per-run CV across scenarios of that kind):
 
-| Kind      | Pre (n=2617 rows) | Post (n=496 rows) |
-| --------- | ----------------- | ----------------- |
-| mutation  | median 1.7%, p90 6.3%, 14% noisy | median 1.7%, p90 15.3%, 13% noisy |
+| Kind      | Pre (n=2617 rows)                 | Post (n=496 rows)                 |
+| --------- | --------------------------------- | --------------------------------- |
+| mutation  | median 1.7%, p90 6.3%, 14% noisy  | median 1.7%, p90 15.3%, 13% noisy |
 | read-only | median 2.2%, p90 15.5%, 26% noisy | median 2.3%, p90 12.9%, 13% noisy |
 
 Measured means did not get slower post-merge — the largest apparent deltas
