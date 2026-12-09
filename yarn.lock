@@ -7564,7 +7564,7 @@ __metadata:
     prettier: "npm:3.10.2"
     prettier-plugin-sh: "npm:0.20.2"
     proxy-memoize: "npm:3.0.1"
-    re-resizable: "npm:6.11.2"
+    re-resizable: "npm:6.11.3"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     react-error-boundary: "npm:6.1.6"
@@ -8225,13 +8225,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"re-resizable@npm:6.11.2":
-  version: 6.11.2
-  resolution: "re-resizable@npm:6.11.2"
+"re-resizable@npm:6.11.3":
+  version: 6.11.3
+  resolution: "re-resizable@npm:6.11.3"
   peerDependencies:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10/3b814c61b77af294862bd36382b6f2e7f9a90a86f3696fd93780d39d2534c1fcbab68f63b088fc1e1935b1b9dba6c1ab8f61f4f4e6e5d16e86e5805bae40cfb6
+  checksum: 10/de3fbf082f356b1cafe21764dd19bafdf049953c73eb246d980d274c5e33050fd0a4f16a0671f569b7260c1224d74088fd3d2757926f67ffd71d5d5e085c6037
   languageName: node
   linkType: hard
 
