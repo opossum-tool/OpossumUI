@@ -10,6 +10,7 @@ import type {
   AttributionValueFilters,
 } from '../../shared/attribution-filters';
 import type {
+  AiReviewFields,
   ExternalAttributionSources,
   LicenseOption,
   PackageInfo,
@@ -17,6 +18,7 @@ import type {
   RawClassificationsConfig,
 } from '../../shared/shared-types';
 import {
+  getAiFieldsByAttribution,
   packageInfoWithAiStatusFromRow,
   selectAttributionsWithAiStatus,
 } from '../db/attribution-ai';
@@ -263,6 +265,19 @@ export const queries = {
   externalAttributionStatistics,
   aiAttributionStatistics,
   licenseTable,
+
+  async getAiReviewFields({
+    attributionUuid,
+  }: {
+    attributionUuid: string;
+  }): Promise<{ result: AiReviewFields }> {
+    const fields = await getAiFieldsByAttribution(
+      getDb(),
+      [attributionUuid],
+      false,
+    );
+    return { result: fields.get(attributionUuid) ?? {} };
+  },
 
   async getAttributionData(props: { attributionUuid: string }) {
     const result = await selectAttributionsWithAiStatus(getDb())

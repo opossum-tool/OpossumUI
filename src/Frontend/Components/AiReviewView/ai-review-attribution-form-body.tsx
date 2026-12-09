@@ -13,6 +13,7 @@ import MuiTableHead from '@mui/material/TableHead';
 import MuiTableRow from '@mui/material/TableRow';
 import MuiTypography from '@mui/material/Typography';
 
+import type { AiReviewFields } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import {
@@ -51,11 +52,13 @@ function ReviewSection({
   title,
   sectionId,
   fields,
+  aiFields,
   ...formProps
 }: AttributionFormBodyProps & {
   title: string;
   sectionId: string;
   fields: Array<ReviewField>;
+  aiFields?: AiReviewFields;
 }) {
   return (
     <MuiPaper component="section" variant="outlined" sx={classes.card}>
@@ -88,6 +91,7 @@ function ReviewSection({
                 key={field.key}
                 field={field}
                 sectionId={sectionId}
+                aiField={aiFields?.[field.key]}
                 {...formProps}
               />
             ))}
@@ -98,20 +102,28 @@ function ReviewSection({
   );
 }
 
-export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
-  const { packageInfo } = props;
+export interface AiReviewAttributionFormBodyProps extends AttributionFormBodyProps {
+  aiReviewFields?: AiReviewFields;
+}
+
+export function AiReviewAttributionFormBody(
+  props: AiReviewAttributionFormBodyProps,
+) {
+  const { packageInfo, aiReviewFields: aiFields } = props;
   return (
     <MuiStack key={packageInfo.id} spacing={3}>
       <ReviewSection
         title={text.attributionColumn.packageCoordinates}
         sectionId="package"
         fields={getPackageFields()}
+        aiFields={aiFields}
         {...props}
       />
       <ReviewSection
         title={text.attributionColumn.legalInformation}
         sectionId="legal"
         fields={getLegalFields(packageInfo.firstParty)}
+        aiFields={aiFields}
         {...props}
       />
       <MuiPaper
@@ -128,7 +140,7 @@ export function AiReviewAttributionFormBody(props: AttributionFormBodyProps) {
           <MuiTypography component="h2" variant="subtitle2">
             {text.attributionForm.comment}
           </MuiTypography>
-          <AiReviewStateChip />
+          <AiReviewStateChip state="aiGenerated" />
         </MuiStack>
         <MuiBox sx={{ p: 2 }}>
           <MuiBox

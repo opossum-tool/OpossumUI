@@ -62,7 +62,40 @@ export interface Source {
 export type Relation = 'resource' | 'children' | 'parents' | 'unrelated';
 type AttributionResourceAccess = 'readonly' | 'writable' | 'mixed';
 
+export const AI_FIELD_KEYS = [
+  'packageName',
+  'packageNamespace',
+  'packageType',
+  'packageVersion',
+  'url',
+  'licenseName',
+  'copyright',
+  'firstParty',
+] as const;
+
+export type AiFieldKey = (typeof AI_FIELD_KEYS)[number];
+
+export type AiFieldValue<K extends AiFieldKey = AiFieldKey> = NonNullable<
+  CommonPackageInfo[K]
+>;
+
+export interface AiReviewField<K extends AiFieldKey = AiFieldKey> {
+  value?: AiFieldValue<K>;
+  reason?: string;
+  details?: string;
+  deferred?: boolean;
+}
+
+export type AiReviewFields = {
+  [K in AiFieldKey]?: AiReviewField<K>;
+};
+
+interface AiField<K extends AiFieldKey> extends AiReviewField<K> {
+  [key: string]: unknown;
+}
+
 export interface AiAttributes {
+  fields?: { [K in AiFieldKey]?: AiField<K> } & Record<string, unknown>;
   humanModified?: boolean;
   deferredFields?: Record<string, unknown>;
   [key: string]: unknown;
@@ -119,6 +152,7 @@ export interface CommonPackageInfo extends EphemeralPackageInfoProps {
 export interface AiAttributionStatus {
   deferred: boolean;
   humanModified?: boolean;
+  isLegacy?: boolean;
 }
 
 export interface PersistedPackageInfo extends CommonPackageInfo {

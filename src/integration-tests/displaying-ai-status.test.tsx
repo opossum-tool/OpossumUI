@@ -33,7 +33,7 @@ test('shows consistent AI status in attribution cards and details', async () => 
     },
     {
       id: 'human-modified',
-      aiAttributes: { humanModified: true },
+      aiAttributes: { fields: { packageName: { value: 'original' } } },
       icons: ['AI generated icon', 'Human-modified AI icon'],
       badges: ['AI generated', 'Human-modified'],
     },
@@ -55,7 +55,7 @@ test('shows consistent AI status in attribution cards and details', async () => 
     {
       id: 'both',
       aiAttributes: {
-        humanModified: true,
+        fields: { packageName: { value: 'original' } },
         deferredFields: { license: 'Needs review' },
       },
       icons: ['Deferred AI icon', 'Human-modified AI icon'],
@@ -111,7 +111,7 @@ test.each([
     badges: [],
   },
 ])(
-  'updates card and details after editing an $name',
+  'keeps modification status unchanged when editing a comment on an $name without an original',
   async ({ aiAttributes, icons, badges }) => {
     const initialComment = 'Original comment';
     const savedComment = 'Edited comment';
@@ -150,10 +150,8 @@ test.each([
     fillFormField('comment', savedComment);
     await saveChangesInAttributionColumn();
 
-    const savedIcons = aiAttributes
-      ? [...icons, 'Human-modified AI icon']
-      : icons;
-    const savedBadges = aiAttributes ? [...badges, 'Human-modified'] : badges;
+    const savedIcons = icons;
+    const savedBadges = badges;
     await expectStatus(savedComment, savedIcons, savedBadges);
 
     await gotoResource('other.ts');

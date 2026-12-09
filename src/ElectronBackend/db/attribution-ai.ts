@@ -11,23 +11,119 @@ import type {
   Transaction,
 } from 'kysely';
 
-import type { AiReviewFilter } from '../../shared/ai-review';
 import {
-  type AttributionContent,
-  getEffectiveHumanModified,
-} from '../../shared/attribution-comparison';
-import type { PackageInfo } from '../../shared/shared-types';
+  type AiReviewFilter,
+  isAiAttributionFieldModified,
+} from '../../shared/ai-review';
+import type { AttributionContent } from '../../shared/attribution-comparison';
+import type {
+  AiAttributes,
+  AiFieldKey,
+  AiReviewField,
+  CommonPackageInfo,
+  PackageInfo,
+} from '../../shared/shared-types';
 import {
   ATTRIBUTION_CONTENT_COLUMNS,
   attributionContentFromRow,
   packageInfoFromAttributionRow,
 } from './attributionData';
-import type { Attribution, DB } from './generated/databaseTypes';
+import type { Attribution, AttributionAi, DB } from './generated/databaseTypes';
+import { jsonArraySelection } from './json-array-selection';
+
+const AI_ORIGINAL_CONTENT_COLUMNS = [
+  'original_package_name',
+  'original_package_namespace',
+  'original_package_type',
+  'original_package_version',
+  'original_url',
+  'original_license_name',
+  'original_copyright',
+  'original_first_party',
+] as const satisfies ReadonlyArray<keyof AttributionAi>;
+
+/** Preserve missing originals, including the distinction between absent and false. */
+function aiOriginalContentFromRow(
+  row: Pick<
+    Selectable<AttributionAi>,
+    (typeof AI_ORIGINAL_CONTENT_COLUMNS)[number]
+  >,
+): Pick<CommonPackageInfo, AiFieldKey> {
+  return {
+    packageName: row.original_package_name ?? undefined,
+    packageNamespace: row.original_package_namespace ?? undefined,
+    packageType: row.original_package_type ?? undefined,
+    packageVersion: row.original_package_version ?? undefined,
+    url: row.original_url ?? undefined,
+    licenseName: row.original_license_name ?? undefined,
+    copyright: row.original_copyright ?? undefined,
+    firstParty:
+      row.original_first_party === null
+        ? undefined
+        : Boolean(row.original_first_party),
+  };
+}
+
+export async function getAiFieldsByAttribution(
+  db: Kysely<DB>,
+  uuids?: Array<string>,
+  includeExtensions = true,
+) {
+  const rows = await db
+    .selectFrom('attribution_ai_field')
+    .selectAll()
+    .where('metadata_present', '=', 1)
+    .$if(uuids !== undefined, (query) =>
+      query.where('attribution_uuid', 'in', jsonArraySelection(uuids!)),
+    )
+    .execute();
+  const fields = new Map<string, NonNullable<AiAttributes['fields']>>();
+  if (!rows.length) {
+    return fields;
+  }
+  // Read and decode originals once per attribution, rather than repeating them
+  // for every field row (notably long copyright strings during bulk export).
+  const originalsByAttribution = new Map(
+    (
+      await db
+        .selectFrom('attribution_ai')
+        .select(['attribution_uuid', ...AI_ORIGINAL_CONTENT_COLUMNS])
+        .$if(uuids !== undefined, (query) =>
+          query.where('attribution_uuid', 'in', jsonArraySelection(uuids!)),
+        )
+        .execute()
+    ).map((row) => [row.attribution_uuid, aiOriginalContentFromRow(row)]),
+  );
+  for (const row of rows) {
+    const originals = originalsByAttribution.get(row.attribution_uuid);
+    // A nontransactional focused read can race with attribution deletion.
+    if (!originals) {
+      continue;
+    }
+    const attributionFields = fields.get(row.attribution_uuid) ?? {};
+    const addField = <K extends AiFieldKey>(key: K) => {
+      const field: AiReviewField<K> & Record<string, unknown> = {
+        ...(includeExtensions
+          ? (JSON.parse(row.additional_data) as Record<string, unknown>)
+          : {}),
+        ...(originals[key] === undefined ? {} : { value: originals[key] }),
+        ...(row.reason === null ? {} : { reason: row.reason }),
+        ...(row.details === null ? {} : { details: row.details }),
+        ...(row.deferred === null ? {} : { deferred: Boolean(row.deferred) }),
+      };
+      attributionFields[key] = field;
+    };
+    addField(row.field_name);
+    fields.set(row.attribution_uuid, attributionFields);
+  }
+  return fields;
+}
 
 export type AttributionWithAiStatus = Selectable<Attribution> & {
   ai_attribution_uuid: string | null;
-  ai_human_modified: number | null;
+  ai_human_modified: SqlBool;
   ai_deferred: SqlBool;
+  ai_is_legacy: SqlBool;
 };
 
 function getAttributionAiQuery(eb: ExpressionBuilder<DB, 'attribution'>) {
@@ -37,19 +133,38 @@ function getAttributionAiQuery(eb: ExpressionBuilder<DB, 'attribution'>) {
     .whereRef('attribution_ai.attribution_uuid', '=', 'attribution.uuid');
 }
 
-// Effective deferral state currently follows metadata presence, including {}.
-// Keep this shared by joined and correlated queries so a future resolution
-// mechanism can preserve metadata without leaving consumers out of sync.
+// Keep the existing legacy condition until deferredFields support is removed.
 export function getAiDeferredExpression(
   eb: ExpressionBuilder<DB, 'attribution_ai'>,
 ) {
-  return eb('attribution_ai.deferred_fields', 'is not', null);
+  const fields = eb
+    .selectFrom('attribution_ai_field')
+    .select('attribution_uuid')
+    .whereRef(
+      'attribution_ai_field.attribution_uuid',
+      '=',
+      'attribution_ai.attribution_uuid',
+    );
+  return eb.or([
+    eb.exists(fields.where('deferred', '=', 1)),
+    eb('attribution_ai.deferred_fields', 'is not', null),
+  ]);
 }
 
 export function getAiHumanModifiedExpression(
   eb: ExpressionBuilder<DB, 'attribution_ai'>,
 ) {
-  return eb(eb.fn.coalesce('attribution_ai.human_modified', eb.val(0)), '=', 1);
+  return eb.exists(
+    eb
+      .selectFrom('attribution_ai_field')
+      .select('attribution_uuid')
+      .whereRef(
+        'attribution_ai_field.attribution_uuid',
+        '=',
+        'attribution_ai.attribution_uuid',
+      )
+      .where('modified', '=', 1),
+  );
 }
 
 export function isAiDeferred(
@@ -62,7 +177,15 @@ export function isAiHumanModified(
   eb: ExpressionBuilder<DB, 'attribution'>,
 ): AliasableExpression<SqlBool> {
   return eb.exists(
-    getAttributionAiQuery(eb).where(getAiHumanModifiedExpression),
+    eb
+      .selectFrom('attribution_ai_field')
+      .select('attribution_uuid')
+      .whereRef(
+        'attribution_ai_field.attribution_uuid',
+        '=',
+        'attribution.uuid',
+      )
+      .where('modified', '=', 1),
   );
 }
 
@@ -102,10 +225,24 @@ export function selectAttributionsWithAiStatus(db: Kysely<DB>) {
       'attribution_ai.attribution_uuid',
     )
     .selectAll('attribution')
-    .select([
-      'attribution_ai.attribution_uuid as ai_attribution_uuid',
-      'attribution_ai.human_modified as ai_human_modified',
-    ])
+    .select('attribution_ai.attribution_uuid as ai_attribution_uuid')
+    .select((eb) => isAiHumanModified(eb).as('ai_human_modified'))
+    .select((eb) =>
+      eb
+        .not(
+          eb.exists(
+            eb
+              .selectFrom('attribution_ai_field')
+              .select('attribution_uuid')
+              .whereRef(
+                'attribution_ai_field.attribution_uuid',
+                '=',
+                'attribution.uuid',
+              ),
+          ),
+        )
+        .as('ai_is_legacy'),
+    )
     .select((eb) => getAiDeferredExpression(eb).as('ai_deferred'));
 }
 
@@ -118,27 +255,26 @@ export function packageInfoWithAiStatusFromRow(
       ? {}
       : {
           aiStatus: {
-            ...(row.ai_human_modified === null
-              ? {}
-              : { humanModified: Boolean(row.ai_human_modified) }),
+            humanModified: Boolean(row.ai_human_modified),
             deferred: Boolean(row.ai_deferred),
+            ...(row.ai_is_legacy ? { isLegacy: true } : {}),
           },
         }),
   };
 }
 
-export async function copyAttributionAi(
+export async function initializeAttributionAiFromSource(
   trx: Transaction<DB>,
   sourceUuid: string,
   targetUuid: string,
 ) {
-  await trx
+  const result = await trx
     .insertInto('attribution_ai')
     .columns([
       'attribution_uuid',
       'additional_data',
       'deferred_fields',
-      'human_modified',
+      ...AI_ORIGINAL_CONTENT_COLUMNS,
     ])
     .expression((eb) =>
       eb
@@ -147,66 +283,91 @@ export async function copyAttributionAi(
           eb.val(targetUuid).as('attribution_uuid'),
           'additional_data',
           'deferred_fields',
-          'human_modified',
+          ...AI_ORIGINAL_CONTENT_COLUMNS,
+        ])
+        .where('attribution_uuid', '=', sourceUuid),
+    )
+    .executeTakeFirstOrThrow();
+  if (!result.numInsertedOrUpdatedRows) {
+    return;
+  }
+  await initializeAttributionAiFieldsFromSource(trx, sourceUuid, targetUuid);
+  const target = await trx
+    .selectFrom('attribution')
+    .select(ATTRIBUTION_CONTENT_COLUMNS)
+    .where('uuid', '=', targetUuid)
+    .executeTakeFirstOrThrow();
+  await updateAttributionAiModified(
+    trx,
+    targetUuid,
+    attributionContentFromRow(target),
+  );
+}
+
+async function initializeAttributionAiFieldsFromSource(
+  trx: Transaction<DB>,
+  sourceUuid: string,
+  targetUuid: string,
+) {
+  await trx
+    .insertInto('attribution_ai_field')
+    .columns([
+      'attribution_uuid',
+      'field_name',
+      'metadata_present',
+      'reason',
+      'details',
+      'deferred',
+      'additional_data',
+    ])
+    .expression((eb) =>
+      eb
+        .selectFrom('attribution_ai_field')
+        .select([
+          eb.val(targetUuid).as('attribution_uuid'),
+          'field_name',
+          'metadata_present',
+          'reason',
+          'details',
+          'deferred',
+          'additional_data',
         ])
         .where('attribution_uuid', '=', sourceUuid),
     )
     .execute();
 }
 
-export async function createAttributionAiFromSource(
-  trx: Transaction<DB>,
-  sourceUuid: string,
-  target: AttributionContent & { id: string },
-) {
-  const source = await trx
-    .selectFrom('attribution')
-    .innerJoin(
-      'attribution_ai',
-      'attribution.uuid',
-      'attribution_ai.attribution_uuid',
-    )
-    .select(ATTRIBUTION_CONTENT_COLUMNS)
-    .select([
-      'attribution_ai.additional_data as ai_additional_data',
-      'attribution_ai.deferred_fields',
-      'attribution_ai.human_modified',
-    ])
-    .where('attribution.uuid', '=', sourceUuid)
-    .executeTakeFirst();
-
-  if (!source) {
-    return;
-  }
-
-  const humanModified = getEffectiveHumanModified(
-    attributionContentFromRow(source),
-    target,
-    source.human_modified === null ? undefined : Boolean(source.human_modified),
-  );
-  await trx
-    .insertInto('attribution_ai')
-    .values({
-      attribution_uuid: target.id,
-      additional_data: source.ai_additional_data,
-      deferred_fields: source.deferred_fields,
-      human_modified:
-        humanModified === undefined ? null : Number(humanModified),
-    })
-    .execute();
-}
-
-export async function updateAttributionAiHumanModified(
+export async function updateAttributionAiModified(
   trx: Kysely<DB>,
   attributionUuid: string,
-  humanModified: boolean | undefined,
+  content: AttributionContent,
 ) {
-  await trx
-    .updateTable('attribution_ai')
-    .set(
-      'human_modified',
-      humanModified === undefined ? null : Number(humanModified),
+  const fields = await trx
+    .selectFrom('attribution_ai_field')
+    .innerJoin(
+      'attribution_ai',
+      'attribution_ai.attribution_uuid',
+      'attribution_ai_field.attribution_uuid',
     )
-    .where('attribution_uuid', '=', attributionUuid)
+    .select(['field_name', 'modified'])
+    .select(AI_ORIGINAL_CONTENT_COLUMNS)
+    .where('attribution_ai_field.attribution_uuid', '=', attributionUuid)
     .execute();
+  for (const field of fields) {
+    const modified = Number(
+      isAiAttributionFieldModified(
+        content,
+        field.field_name,
+        aiOriginalContentFromRow(field)[field.field_name],
+      ),
+    );
+    if (modified !== field.modified) {
+      await trx
+        .updateTable('attribution_ai_field')
+        .set({ modified })
+        .where('attribution_uuid', '=', attributionUuid)
+        .where('field_name', '=', field.field_name)
+        .execute();
+    }
+  }
 }

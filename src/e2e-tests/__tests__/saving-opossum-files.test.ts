@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { expect } from '@playwright/test';
-import { isEqual } from 'lodash-es';
 
 import { parseOpossumFile } from '../../ElectronBackend/input/parseFile';
 import { faker, test } from '../utils';
@@ -182,21 +181,13 @@ test.describe('saving an archive opened with the file dialog', () => {
     await attributionDetails.attributionForm.comment.fill(comment);
     await menuBar.saveChanges();
 
-    // wait for the changes to be written to disk before loading
-    await expect
-      .poll(
-        () =>
-          archiveContainsSavedAttribution(
-            filePaths!.opossum,
-            comment,
-            auditPreservedAiMetadata,
-          ),
-        {
-          message:
-            'Expected saved output to contain the updated attribution and AI metadata',
-        },
-      )
-      .toBe(true);
+    // Wait for the changes to be written to disk before loading.
+    await expectSavedComment(filePaths!.opossum, comment);
+    await expectSavedAiMetadata(
+      filePaths!.opossum,
+      auditPreservedAttributionId,
+      auditPreservedAiMetadata,
+    );
 
     await menuBar.openFileAndWaitForLoad(filePaths!.opossum);
 
@@ -219,23 +210,44 @@ test.describe('saving an archive opened with the file dialog', () => {
   });
 });
 
+async function expectSavedComment(filePath: string, comment: string) {
+  await expect
+    .poll(() => archiveContainsSavedAttribution(filePath, comment), {
+      message: 'Expected saved output to contain the updated attribution',
+    })
+    .toBe(true);
+}
+
+async function expectSavedAiMetadata(
+  filePath: string,
+  attributionId: string,
+  metadata: Record<string, unknown>,
+) {
+  await expect
+    .poll(
+      async () => {
+        const attributions = await readSavedAttributions(filePath);
+        return attributions[attributionId]?.aiAttributes;
+      },
+      { message: 'Expected saved output to preserve the AI metadata' },
+    )
+    .toMatchObject(metadata);
+}
+
 async function archiveContainsSavedAttribution(
   filePath: string,
   comment: string,
-  metadata?: Record<string, unknown>,
 ): Promise<boolean> {
+  const attributions = await readSavedAttributions(filePath);
+  return Object.values(attributions).some(
+    (attribution) => attribution.comment === comment,
+  );
+}
+
+async function readSavedAttributions(filePath: string) {
   const parsedFile = await parseOpossumFile(filePath);
   if (!('input' in parsedFile) || parsedFile.output === null) {
-    return false;
+    return {};
   }
-  const attributions = Object.values(parsedFile.output.manualAttributions);
-  return (
-    attributions.some((attribution) => attribution.comment === comment) &&
-    (metadata === undefined ||
-      attributions.some(
-        (attribution) =>
-          'aiAttributes' in attribution &&
-          isEqual(attribution.aiAttributes, metadata),
-      ))
-  );
+  return parsedFile.output.manualAttributions;
 }

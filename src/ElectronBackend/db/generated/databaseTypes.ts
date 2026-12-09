@@ -8,6 +8,7 @@
  * Please do not edit it manually.
  */
 
+import type { AiFieldKey } from "../../../shared/shared-types";
 import type { ColumnType } from "kysely";
 
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
@@ -69,7 +70,7 @@ export interface Attribution {
 }
 
 /**
- * Opaque AI attribution metadata associated with an attribution
+ * Original AI attribution content and attribution-level metadata
  */
 export interface AttributionAi {
   /**
@@ -81,10 +82,46 @@ export interface AttributionAi {
    * Opaque deferredFields JSON object; NULL means the property was absent
    */
   deferred_fields: string | null;
+  original_copyright: string | null;
   /**
-   * Whether a person has changed this AI attribution; NULL means the flag was absent
+   * Original AI attribution type; NULL preserves an absent original value
    */
-  human_modified: number | null;
+  original_first_party: number | null;
+  original_license_name: string | null;
+  original_package_name: string | null;
+  original_package_namespace: string | null;
+  original_package_type: string | null;
+  original_package_version: string | null;
+  original_url: string | null;
+}
+
+/**
+ * Per-field evidence and review state; rows exist only when fields was supplied
+ */
+export interface AttributionAiField {
+  /**
+   * Unknown field properties preserved as JSON
+   */
+  additional_data: string;
+  attribution_uuid: string;
+  deferred: number | null;
+  /**
+   * Markdown details
+   */
+  details: string | null;
+  field_name: AiFieldKey;
+  /**
+   * Whether field metadata was explicitly provided; synthesized empty baselines are omitted on export
+   */
+  metadata_present: number;
+  /**
+   * Derived comparison of the current attribution field with its original AI value
+   */
+  modified: Generated<number>;
+  /**
+   * Plain-text explanation, including the deferral reason
+   */
+  reason: string | null;
 }
 
 export interface Classification {
@@ -190,6 +227,7 @@ export interface SourceForAttribution {
 export interface DB {
   attribution: Attribution;
   attribution_ai: AttributionAi;
+  attribution_ai_field: AttributionAiField;
   classification: Classification;
   closest_attributed_ancestors: ClosestAttributedAncestors;
   external_attribution_source: ExternalAttributionSource;

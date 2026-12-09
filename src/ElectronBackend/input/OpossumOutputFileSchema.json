@@ -3,6 +3,31 @@
   "title": "Opossum output schema",
   "description": "Output files mainly consist of selected attribution information for parts of the input file tree and metadata.",
   "type": "object",
+  "$defs": {
+    "aiFieldMetadata": {
+      "type": "object",
+      "properties": {
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "deferred": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "aiField": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/aiFieldMetadata" }],
+      "properties": {
+        "value": { "type": "string" }
+      }
+    },
+    "aiBooleanField": {
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/aiFieldMetadata" }],
+      "properties": {
+        "value": { "type": "boolean" }
+      }
+    }
+  },
   "properties": {
     "metadata": {
       "type": "object",
@@ -30,8 +55,22 @@
         "properties": {
           "aiAttributes": {
             "type": "object",
-            "description": "Opaque AI attribution metadata preserved when the file is loaded and saved.",
+            "description": "AI review metadata preserved when the file is loaded and saved.",
             "properties": {
+              "fields": {
+                "type": "object",
+                "properties": {
+                  "packageName": { "$ref": "#/$defs/aiField" },
+                  "packageNamespace": { "$ref": "#/$defs/aiField" },
+                  "packageType": { "$ref": "#/$defs/aiField" },
+                  "packageVersion": { "$ref": "#/$defs/aiField" },
+                  "url": { "$ref": "#/$defs/aiField" },
+                  "licenseName": { "$ref": "#/$defs/aiField" },
+                  "copyright": { "$ref": "#/$defs/aiField" },
+                  "firstParty": { "$ref": "#/$defs/aiBooleanField" }
+                },
+                "additionalProperties": true
+              },
               "humanModified": { "type": "boolean" },
               "deferredFields": {
                 "type": "object",

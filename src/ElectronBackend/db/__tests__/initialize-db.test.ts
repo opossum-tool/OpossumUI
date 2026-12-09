@@ -62,6 +62,7 @@ describe('database initialization', () => {
               aiAttributes: {
                 humanModified: true,
                 arbitrary: { nested: [1, true] },
+                fields: {},
               },
             },
           },
@@ -97,37 +98,35 @@ describe('database initialization', () => {
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select(['additional_data', 'human_modified'])
+        .select('additional_data')
         .where('attribution_uuid', '=', 'ai')
         .executeTakeFirstOrThrow(),
     ).resolves.toEqual({
-      additional_data: '{"arbitrary":{"nested":[1,true]}}',
-      human_modified: 1,
+      additional_data: '{"arbitrary":{"nested":[1,true]},"fields":{}}',
     });
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select(['additional_data', 'human_modified'])
+        .select('additional_data')
         .where('attribution_uuid', '=', 'falseFlag')
         .executeTakeFirstOrThrow(),
-    ).resolves.toEqual({ additional_data: '{"kept":true}', human_modified: 0 });
+    ).resolves.toEqual({ additional_data: '{"kept":true}' });
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select(['additional_data', 'human_modified'])
+        .select('additional_data')
         .where('attribution_uuid', '=', 'missingFlag')
         .executeTakeFirstOrThrow(),
     ).resolves.toEqual({
       additional_data: '{"kept":"default"}',
-      human_modified: null,
     });
     await expect(
       getDb()
         .selectFrom('attribution_ai')
-        .select(['additional_data', 'human_modified'])
+        .select('additional_data')
         .where('attribution_uuid', '=', 'empty')
         .executeTakeFirstOrThrow(),
-    ).resolves.toEqual({ additional_data: '{}', human_modified: null });
+    ).resolves.toEqual({ additional_data: '{}' });
 
     await expect(
       getDb()
@@ -137,12 +136,23 @@ describe('database initialization', () => {
     ).rejects.toThrow();
     await expect(
       getDb()
-        .insertInto('attribution_ai')
-        .values({
-          attribution_uuid: 'invalidJson',
-          additional_data: '{}',
-          human_modified: 2,
-        })
+        .updateTable('attribution_ai')
+        .set({ original_first_party: 2 })
+        .where('attribution_uuid', '=', 'ai')
+        .execute(),
+    ).rejects.toThrow();
+    await expect(
+      getDb()
+        .updateTable('attribution_ai_field')
+        .set({ modified: 2 })
+        .where('attribution_uuid', '=', 'ai')
+        .execute(),
+    ).rejects.toThrow();
+    await expect(
+      getDb()
+        .updateTable('attribution_ai_field')
+        .set({ metadata_present: 2 })
+        .where('attribution_uuid', '=', 'ai')
         .execute(),
     ).rejects.toThrow();
     await expect(

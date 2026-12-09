@@ -42,31 +42,40 @@ async function renderAiProject(selectAiBar = true) {
           id: 'a',
           criticality: 0,
           packageName: 'Pending A',
-          aiAttributes: { deferredFields: {} },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'Pending A' } },
+          },
         },
         b: {
           id: 'b',
           criticality: 0,
           packageName: 'Pending B',
-          aiAttributes: { deferredFields: {}, humanModified: false },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'Pending B' } },
+          },
         },
         c: {
           id: 'c',
           criticality: 0,
           packageName: 'Modified deferred',
-          aiAttributes: { deferredFields: {}, humanModified: true },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'original' } },
+          },
         },
         d: {
           id: 'd',
           criticality: 0,
           packageName: 'AI output',
-          aiAttributes: {},
+          aiAttributes: { fields: { packageName: { value: 'AI output' } } },
         },
         e: {
           id: 'e',
           criticality: 0,
           packageName: 'Modified AI output',
-          aiAttributes: { humanModified: true },
+          aiAttributes: { fields: { packageName: { value: 'original' } } },
         },
       },
       resourcesToManualAttributions: {
@@ -161,7 +170,7 @@ test('shows four states, selects exact pending attributions, and updates after a
   await expectFormFieldValues({ name: 'Pending A' });
   await clickProgressBar();
   await expectFormFieldValues({ name: 'Pending B' });
-  fillFormField('comment', 'Human input');
+  fillFormField('name', 'Pending B edited');
   await saveChangesInAttributionColumn();
   await expectAiTooltip({ deferredModified: 2, deferredUnmodified: 1 });
   await clickProgressBar();
@@ -182,7 +191,10 @@ test('reselecting the current pending AI attribution reveals it after switching 
           id: 'pending',
           criticality: 0,
           packageName: 'Pending',
-          aiAttributes: { deferredFields: {} },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'Pending' } },
+          },
         },
       },
       resourcesToManualAttributions: faker.opossum.resourcesToAttributions({
@@ -261,7 +273,7 @@ test('offers a completed AI review bar when no AI attribution is deferred', asyn
           id: 'ai',
           criticality: 0,
           packageName: 'AI output',
-          aiAttributes: {},
+          aiAttributes: { fields: { packageName: { value: 'AI output' } } },
         },
       },
       resourcesToManualAttributions: { '/file.ts': ['ai'] },
@@ -320,7 +332,10 @@ test('reveals a pending attribution beyond the first page when navigating from R
           id: 'target',
           criticality: 0,
           packageName: 'ZZZ pending',
-          aiAttributes: { deferredFields: {} },
+          aiAttributes: {
+            deferredFields: {},
+            fields: { packageName: { value: 'ZZZ pending' } },
+          },
         },
       },
       resourcesToManualAttributions: {
