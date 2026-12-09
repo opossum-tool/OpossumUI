@@ -1,0 +1,351 @@
+{
+  "summary": {
+    "generatedAt": "2026-09-17T07:25:30Z",
+    "testStatus": "passed",
+    "expectedSampleCount": 3,
+    "complete": true,
+    "validForBaseline": true,
+    "validationErrors": [],
+    "environment": null,
+    "seed": null,
+    "results": [
+      {
+        "scenario": "application-startup",
+        "operation": "application-startup",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 690.95,
+          "meanMs": 817.05
+        }
+      },
+      {
+        "scenario": "bulk-link-signals",
+        "operation": "bulk-link-signals",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 14953.32,
+          "meanMs": 14716.38
+        }
+      },
+      {
+        "scenario": "create-split.one-partition",
+        "operation": "create-split.one-partition",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 40976.14,
+          "meanMs": 41087.77
+        }
+      },
+      {
+        "scenario": "create-split.two-partitions",
+        "operation": "create-split.two-partitions",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 42311.47,
+          "meanMs": 42204.17
+        }
+      },
+      {
+        "scenario": "edit-and-save-attribution",
+        "operation": "edit-and-save-attribution",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 2219.68,
+          "meanMs": 2227.11
+        }
+      },
+      {
+        "scenario": "edit-high-fanout-attribution",
+        "operation": "edit-high-fanout-attribution",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 7053.37,
+          "meanMs": 7056.34
+        }
+      },
+      {
+        "scenario": "edit-mixed-high-fanout-attribution.split-source-two-partitions",
+        "operation": "edit-mixed-high-fanout-attribution.split-source-two-partitions",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 5286.92,
+          "meanMs": 5258.47
+        }
+      },
+      {
+        "scenario": "expand-and-select-resource",
+        "operation": "expand-and-select-resource",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 1529.64,
+          "meanMs": 1529.5
+        }
+      },
+      {
+        "scenario": "filter-attributions",
+        "operation": "filter-attributions",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 1130.48,
+          "meanMs": 1884.17
+        }
+      },
+      {
+        "scenario": "filter-dense-signal-list",
+        "operation": "filter-dense-signal-list",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 684.88,
+          "meanMs": 638.26
+        }
+      },
+      {
+        "scenario": "filter-resource-tree",
+        "operation": "filter-resource-tree",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 4679.57,
+          "meanMs": 4716.88
+        }
+      },
+      {
+        "scenario": "link-signal",
+        "operation": "link-signal",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 1495.62,
+          "meanMs": 1498.37
+        }
+      },
+      {
+        "scenario": "load-file",
+        "operation": "load-file",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 60856.91,
+          "meanMs": 61004.78
+        }
+      },
+      {
+        "scenario": "merge-partitions",
+        "operation": "merge-partitions",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 81054.39,
+          "meanMs": 80310.04
+        }
+      },
+      {
+        "scenario": "navigate-next-review-resource.attributions",
+        "operation": "navigate-next-review-resource.attributions",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 278.4,
+          "meanMs": 277.87
+        }
+      },
+      {
+        "scenario": "navigate-next-review-resource.classifications",
+        "operation": "navigate-next-review-resource.classifications",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 274.31,
+          "meanMs": 274.23
+        }
+      },
+      {
+        "scenario": "navigate-next-review-resource.criticalities",
+        "operation": "navigate-next-review-resource.criticalities",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 3973.1,
+          "meanMs": 4002.63
+        }
+      },
+      {
+        "scenario": "navigate-to-split-resource",
+        "operation": "navigate-to-split-resource",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 138.9,
+          "meanMs": 138.77
+        }
+      },
+      {
+        "scenario": "open-dense-signal-list",
+        "operation": "open-dense-signal-list",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 1393.75,
+          "meanMs": 1395.07
+        }
+      },
+      {
+        "scenario": "open-high-fanout-attribution-details",
+        "operation": "open-high-fanout-attribution-details",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 225.16,
+          "meanMs": 234.14
+        }
+      },
+      {
+        "scenario": "open-project-statistics",
+        "operation": "open-project-statistics",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 1141.15,
+          "meanMs": 1141.81
+        }
+      },
+      {
+        "scenario": "open-report-view",
+        "operation": "open-report-view",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 2745.05,
+          "meanMs": 2751.63
+        }
+      },
+      {
+        "scenario": "open-report-view.merged",
+        "operation": "open-report-view.merged",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 132.18,
+          "meanMs": 136.09
+        }
+      },
+      {
+        "scenario": "resolve-high-fanout-signal",
+        "operation": "resolve-high-fanout-signal",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 16481.32,
+          "meanMs": 16476.86
+        }
+      },
+      {
+        "scenario": "search-dense-signal-list",
+        "operation": "search-dense-signal-list",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 2127.52,
+          "meanMs": 2117.57
+        }
+      },
+      {
+        "scenario": "search-resource-tree",
+        "operation": "search-resource-tree",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 956.85,
+          "meanMs": 962.51
+        }
+      },
+      {
+        "scenario": "search-signals",
+        "operation": "search-signals",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 185.91,
+          "meanMs": 1103.46
+        }
+      },
+      {
+        "scenario": "select-all-filtered-signals",
+        "operation": "select-all-filtered-signals",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 457.19,
+          "meanMs": 456.23
+        }
+      },
+      {
+        "scenario": "sort-dense-signals-by-occurrence",
+        "operation": "sort-dense-signals-by-occurrence",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 308.37,
+          "meanMs": 311.73
+        }
+      },
+      {
+        "scenario": "sort-signals",
+        "operation": "sort-signals",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 2451.72,
+          "meanMs": 2436.9
+        }
+      },
+      {
+        "scenario": "switch-progress-mode.attributions",
+        "operation": "switch-progress-mode.attributions",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 548.53,
+          "meanMs": 547.5
+        }
+      },
+      {
+        "scenario": "switch-progress-mode.classifications",
+        "operation": "switch-progress-mode.classifications",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 3041.44,
+          "meanMs": 3037.14
+        }
+      },
+      {
+        "scenario": "switch-progress-mode.criticalities",
+        "operation": "switch-progress-mode.criticalities",
+        "variant": "baseline",
+        "profile": "large",
+        "statistics": {
+          "medianMs": 550.67,
+          "meanMs": 551.14
+        }
+      }
+    ]
+  },
+  "githubRunId": 35194458368,
+  "githubRunAttempt": 1,
+  "sha": "ab6b26f",
+  "tag": null,
+  "event": "schedule",
+  "createdAt": "2026-09-17T07:25:30Z",
+  "source": "log-reconstruction"
+}
