@@ -1,0 +1,1893 @@
+{
+  "summary": {
+    "generatedAt": "2026-11-22T10:01:38.546Z",
+    "testStatus": "passed",
+    "expectedSampleCount": 3,
+    "complete": true,
+    "validForBaseline": true,
+    "validationErrors": [],
+    "environment": {
+      "buildType": "release",
+      "platform": "linux",
+      "architecture": "x64",
+      "workerCount": 1,
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "node": "24.22.3",
+      "electron": "45.3.4",
+      "chrome": "156.0.8078.100"
+    },
+    "seed": 20903,
+    "results": [
+      {
+        "scenario": "application-startup",
+        "operation": "application-startup",
+        "variant": "startup",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 1290.497369
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 596.3814319999999
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 606.4909580000001
+          }
+        ],
+        "statistics": {
+          "meanMs": 831.1232530000001,
+          "medianMs": 606.4909580000001,
+          "sampleStandardDeviationMs": 397.8617655255054,
+          "coefficientOfVariationPercent": 47.87036869554477,
+          "minimumMs": 596.3814319999999,
+          "maximumMs": 1290.497369
+        },
+        "noisy": true
+      },
+      {
+        "scenario": "bulk-link-signals",
+        "operation": "bulk-link-signals",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 6948.504407
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 7039.803031999996
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 6948.98526300001
+          }
+        ],
+        "statistics": {
+          "meanMs": 6979.097567333335,
+          "medianMs": 6948.98526300001,
+          "sampleStandardDeviationMs": 52.573024317796175,
+          "coefficientOfVariationPercent": 0.7532925827527005,
+          "minimumMs": 6948.504407,
+          "maximumMs": 7039.803031999996
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "create-split.one-partition",
+        "operation": "create-split",
+        "variant": "split-source-one-partition",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 36652.88597
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 37593.43621299998
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 36971.209508
+          }
+        ],
+        "statistics": {
+          "meanMs": 37072.51056366666,
+          "medianMs": 36971.209508,
+          "sampleStandardDeviationMs": 478.3880410411755,
+          "coefficientOfVariationPercent": 1.2904117734881033,
+          "minimumMs": 36652.88597,
+          "maximumMs": 37593.43621299998
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "create-split.two-partitions",
+        "operation": "create-split",
+        "variant": "split-source-two-partitions",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 38588.108750000014
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 37346.34894200001
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 37830.01901500003
+          }
+        ],
+        "statistics": {
+          "meanMs": 37921.49223566669,
+          "medianMs": 37830.01901500003,
+          "sampleStandardDeviationMs": 625.9132270254391,
+          "coefficientOfVariationPercent": 1.6505500973844658,
+          "minimumMs": 37346.34894200001,
+          "maximumMs": 38588.108750000014
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "edit-and-save-attribution",
+        "operation": "edit-and-save-attribution",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 4527.936854
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 4040.261781999987
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 4567.754556
+          }
+        ],
+        "statistics": {
+          "meanMs": 4378.651063999995,
+          "medianMs": 4527.936854,
+          "sampleStandardDeviationMs": 293.7291983741167,
+          "coefficientOfVariationPercent": 6.708212051631,
+          "minimumMs": 4040.261781999987,
+          "maximumMs": 4567.754556
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "edit-high-fanout-attribution",
+        "operation": "edit-high-fanout-attribution",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 5002.2144329999865
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 5095.280759000016
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 5294.068005000008
+          }
+        ],
+        "statistics": {
+          "meanMs": 5130.52106566667,
+          "medianMs": 5095.280759000016,
+          "sampleStandardDeviationMs": 149.08399069907833,
+          "coefficientOfVariationPercent": 2.9058255251449014,
+          "minimumMs": 5002.2144329999865,
+          "maximumMs": 5294.068005000008
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "edit-mixed-high-fanout-attribution.split-source-two-partitions",
+        "operation": "edit-mixed-high-fanout-attribution",
+        "variant": "split-source-two-partitions",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 5852.9721049999935
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 5353.260496000003
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 5895.630303999991
+          }
+        ],
+        "statistics": {
+          "meanMs": 5700.620968333329,
+          "medianMs": 5852.9721049999935,
+          "sampleStandardDeviationMs": 301.5781885186736,
+          "coefficientOfVariationPercent": 5.290269081104071,
+          "minimumMs": 5353.260496000003,
+          "maximumMs": 5895.630303999991
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "expand-and-select-resource",
+        "operation": "expand-and-select-resource",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 1941.5589649999965
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 1954.2766639999973
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 1952.8320439999952
+          }
+        ],
+        "statistics": {
+          "meanMs": 1949.5558909999963,
+          "medianMs": 1952.8320439999952,
+          "sampleStandardDeviationMs": 6.963106406138435,
+          "coefficientOfVariationPercent": 0.35716372319886713,
+          "minimumMs": 1941.5589649999965,
+          "maximumMs": 1954.2766639999973
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "expand-high-fanout-linked-resources",
+        "operation": "expand-high-fanout-linked-resources",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 964.9363789999916
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 956.6596380000119
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 961.5354319999897
+          }
+        ],
+        "statistics": {
+          "meanMs": 961.043816333331,
+          "medianMs": 961.5354319999897,
+          "sampleStandardDeviationMs": 4.16021332000707,
+          "coefficientOfVariationPercent": 0.4328848746854775,
+          "minimumMs": 956.6596380000119,
+          "maximumMs": 964.9363789999916
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "filter-attributions",
+        "operation": "filter-attributions",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 853.5969570000016
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 792.2960230000026
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 858.2583299999969
+          }
+        ],
+        "statistics": {
+          "meanMs": 834.7171033333337,
+          "medianMs": 853.5969570000016,
+          "sampleStandardDeviationMs": 36.81158977885184,
+          "coefficientOfVariationPercent": 4.410067750121516,
+          "minimumMs": 792.2960230000026,
+          "maximumMs": 858.2583299999969
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "filter-dense-signal-list",
+        "operation": "filter-dense-signal-list",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 505.1383710000082
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 465.9517179999966
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 535.1991720000224
+          }
+        ],
+        "statistics": {
+          "meanMs": 502.0964203333424,
+          "medianMs": 505.1383710000082,
+          "sampleStandardDeviationMs": 34.72380407249819,
+          "coefficientOfVariationPercent": 6.915764117466725,
+          "minimumMs": 465.9517179999966,
+          "maximumMs": 535.1991720000224
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "filter-resource-tree",
+        "operation": "filter-resource-tree",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 3461.879384
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 3427.266822000005
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 3459.303031000003
+          }
+        ],
+        "statistics": {
+          "meanMs": 3449.483079000003,
+          "medianMs": 3459.303031000003,
+          "sampleStandardDeviationMs": 19.282918736866712,
+          "coefficientOfVariationPercent": 0.5590089383032076,
+          "minimumMs": 3427.266822000005,
+          "maximumMs": 3461.879384
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "link-signal",
+        "operation": "link-signal",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 4531.395511999988
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 4902.763703000004
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 4919.218090000009
+          }
+        ],
+        "statistics": {
+          "meanMs": 4784.459101666667,
+          "medianMs": 4902.763703000004,
+          "sampleStandardDeviationMs": 219.3138664656785,
+          "coefficientOfVariationPercent": 4.583880054263197,
+          "minimumMs": 4531.395511999988,
+          "maximumMs": 4919.218090000009
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "load-file",
+        "operation": "load-file",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 50923.63373
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 50689.830504
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 51036.932428
+          }
+        ],
+        "statistics": {
+          "meanMs": 50883.465553999995,
+          "medianMs": 50923.63373,
+          "sampleStandardDeviationMs": 177.0029609455762,
+          "coefficientOfVariationPercent": 0.3478594844483069,
+          "minimumMs": 50689.830504,
+          "maximumMs": 51036.932428
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "merge-partitions",
+        "operation": "merge-partitions",
+        "variant": "split-source-two-partitions",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 71134.59929000004
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 70056.54703899997
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 69783.18278700003
+          }
+        ],
+        "statistics": {
+          "meanMs": 70324.77637200001,
+          "medianMs": 70056.54703899997,
+          "sampleStandardDeviationMs": 714.5221287381055,
+          "coefficientOfVariationPercent": 1.0160318533520347,
+          "minimumMs": 69783.18278700003,
+          "maximumMs": 71134.59929000004
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "navigate-next-review-resource.attributions",
+        "operation": "navigate-next-review-resource",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 276.35933499998646
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 275.14054000002216
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 276.24007999998867
+          }
+        ],
+        "statistics": {
+          "meanMs": 275.9133183333324,
+          "medianMs": 276.24007999998867,
+          "sampleStandardDeviationMs": 0.6718967205467431,
+          "coefficientOfVariationPercent": 0.24351732080400007,
+          "minimumMs": 275.14054000002216,
+          "maximumMs": 276.35933499998646
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "navigate-next-review-resource.classifications",
+        "operation": "navigate-next-review-resource",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 392.0036559999862
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 274.2316779999819
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 386.7993190000125
+          }
+        ],
+        "statistics": {
+          "meanMs": 351.0115509999935,
+          "medianMs": 386.7993190000125,
+          "sampleStandardDeviationMs": 66.54421803827708,
+          "coefficientOfVariationPercent": 18.957842797110203,
+          "minimumMs": 274.2316779999819,
+          "maximumMs": 392.0036559999862
+        },
+        "noisy": true
+      },
+      {
+        "scenario": "navigate-next-review-resource.criticalities",
+        "operation": "navigate-next-review-resource",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 3242.2380249999987
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 3000.4448020000127
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 3216.1719010000234
+          }
+        ],
+        "statistics": {
+          "meanMs": 3152.9515760000118,
+          "medianMs": 3216.1719010000234,
+          "sampleStandardDeviationMs": 132.71623032625126,
+          "coefficientOfVariationPercent": 4.209269540847867,
+          "minimumMs": 3000.4448020000127,
+          "maximumMs": 3242.2380249999987
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "navigate-to-split-resource",
+        "operation": "navigate-to-split-resource",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 132.38606400002027
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 112.03828300000168
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 128.15544699999737
+          }
+        ],
+        "statistics": {
+          "meanMs": 124.1932646666731,
+          "medianMs": 128.15544699999737,
+          "sampleStandardDeviationMs": 10.736955552579115,
+          "coefficientOfVariationPercent": 8.645360584888744,
+          "minimumMs": 112.03828300000168,
+          "maximumMs": 132.38606400002027
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "open-dense-signal-list",
+        "operation": "open-dense-signal-list",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 1418.4736440000124
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 1408.384052999987
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 1450.1361580000084
+          }
+        ],
+        "statistics": {
+          "meanMs": 1425.664618333336,
+          "medianMs": 1418.4736440000124,
+          "sampleStandardDeviationMs": 21.785136030791534,
+          "coefficientOfVariationPercent": 1.5280687863502782,
+          "minimumMs": 1408.384052999987,
+          "maximumMs": 1450.1361580000084
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "open-high-fanout-attribution-details",
+        "operation": "open-high-fanout-attribution-details",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 231.089512999999
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 253.38840199999686
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 251.1063890000005
+          }
+        ],
+        "statistics": {
+          "meanMs": 245.1947679999988,
+          "medianMs": 251.1063890000005,
+          "sampleStandardDeviationMs": 12.268682072427438,
+          "coefficientOfVariationPercent": 5.003647578820891,
+          "minimumMs": 231.089512999999,
+          "maximumMs": 253.38840199999686
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "open-high-fanout-linked-resources",
+        "operation": "open-high-fanout-linked-resources",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 1129.755056000009
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 1093.8946419999993
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 1089.5996809999924
+          }
+        ],
+        "statistics": {
+          "meanMs": 1104.416459666667,
+          "medianMs": 1093.8946419999993,
+          "sampleStandardDeviationMs": 22.04869657385533,
+          "coefficientOfVariationPercent": 1.9964114425196116,
+          "minimumMs": 1089.5996809999924,
+          "maximumMs": 1129.755056000009
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "open-project-statistics",
+        "operation": "open-project-statistics",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 447.83870600000955
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 474.26167799998075
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 456.3079799999832
+          }
+        ],
+        "statistics": {
+          "meanMs": 459.46945466665784,
+          "medianMs": 456.3079799999832,
+          "sampleStandardDeviationMs": 13.492203447874424,
+          "coefficientOfVariationPercent": 2.936474516605882,
+          "minimumMs": 447.83870600000955,
+          "maximumMs": 474.26167799998075
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "open-report-view",
+        "operation": "open-report-view",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 84.4569869999832
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 84.95622800002457
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 88.23162000000593
+          }
+        ],
+        "statistics": {
+          "meanMs": 85.88161166667123,
+          "medianMs": 84.95622800002457,
+          "sampleStandardDeviationMs": 2.050418193707682,
+          "coefficientOfVariationPercent": 2.3874938463729416,
+          "minimumMs": 84.4569869999832,
+          "maximumMs": 88.23162000000593
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "open-report-view.merged",
+        "operation": "open-report-view",
+        "variant": "merged",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 66.59134299994912
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 80.42477500007953
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 66.0779399999883
+          }
+        ],
+        "statistics": {
+          "meanMs": 71.03135266667232,
+          "medianMs": 66.59134299994912,
+          "sampleStandardDeviationMs": 8.138991522934969,
+          "coefficientOfVariationPercent": 11.458308503751411,
+          "minimumMs": 66.0779399999883,
+          "maximumMs": 80.42477500007953
+        },
+        "noisy": true
+      },
+      {
+        "scenario": "resolve-high-fanout-signal",
+        "operation": "resolve-high-fanout-signal",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 7560.87974199999
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 10521.974825000012
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 7318.571926000004
+          }
+        ],
+        "statistics": {
+          "meanMs": 8467.142164333336,
+          "medianMs": 7560.87974199999,
+          "sampleStandardDeviationMs": 1783.656698171075,
+          "coefficientOfVariationPercent": 21.06562832598326,
+          "minimumMs": 7318.571926000004,
+          "maximumMs": 10521.974825000012
+        },
+        "noisy": true
+      },
+      {
+        "scenario": "search-dense-signal-list",
+        "operation": "search-dense-signal-list",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 145.99015300002065
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 145.99130200000945
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 145.10275400002138
+          }
+        ],
+        "statistics": {
+          "meanMs": 145.6947363333505,
+          "medianMs": 145.99015300002065,
+          "sampleStandardDeviationMs": 0.5126720611468738,
+          "coefficientOfVariationPercent": 0.35188097665647766,
+          "minimumMs": 145.10275400002138,
+          "maximumMs": 145.99130200000945
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "search-high-fanout-linked-resources",
+        "operation": "search-high-fanout-linked-resources",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 819.2685429999983
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 816.1959670000069
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 821.2404419999948
+          }
+        ],
+        "statistics": {
+          "meanMs": 818.9016506666667,
+          "medianMs": 819.2685429999983,
+          "sampleStandardDeviationMs": 2.5421722000228075,
+          "coefficientOfVariationPercent": 0.31043681472045254,
+          "minimumMs": 816.1959670000069,
+          "maximumMs": 821.2404419999948
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "search-resource-tree",
+        "operation": "search-resource-tree",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 829.1750240000038
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 834.8916269999972
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 833.4932400000034
+          }
+        ],
+        "statistics": {
+          "meanMs": 832.5199636666681,
+          "medianMs": 833.4932400000034,
+          "sampleStandardDeviationMs": 2.979989526937394,
+          "coefficientOfVariationPercent": 0.35794811620043615,
+          "minimumMs": 829.1750240000038,
+          "maximumMs": 834.8916269999972
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "search-signals",
+        "operation": "search-signals",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 156.70574900000065
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 158.7320630000031
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 151.71465300000273
+          }
+        ],
+        "statistics": {
+          "meanMs": 155.7174883333355,
+          "medianMs": 156.70574900000065,
+          "sampleStandardDeviationMs": 3.611579313262334,
+          "coefficientOfVariationPercent": 2.3193151597277457,
+          "minimumMs": 151.71465300000273,
+          "maximumMs": 158.7320630000031
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "select-all-filtered-signals",
+        "operation": "select-all-filtered-signals",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 440.18335999999545
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 445.55477200000314
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 431.97831700000097
+          }
+        ],
+        "statistics": {
+          "meanMs": 439.2388163333332,
+          "medianMs": 440.18335999999545,
+          "sampleStandardDeviationMs": 6.83733534686173,
+          "coefficientOfVariationPercent": 1.5566327684648336,
+          "minimumMs": 431.97831700000097,
+          "maximumMs": 445.55477200000314
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "sort-dense-signals-by-occurrence",
+        "operation": "sort-dense-signals-by-occurrence",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 346.1416769999778
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 275.56833000000915
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 344.2703189999738
+          }
+        ],
+        "statistics": {
+          "meanMs": 321.99344199998694,
+          "medianMs": 344.2703189999738,
+          "sampleStandardDeviationMs": 40.21621269275495,
+          "coefficientOfVariationPercent": 12.48976141966164,
+          "minimumMs": 275.56833000000915,
+          "maximumMs": 346.1416769999778
+        },
+        "noisy": true
+      },
+      {
+        "scenario": "sort-signals",
+        "operation": "sort-signals",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 171.54534500002046
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 162.14185200000065
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 167.25876399999834
+          }
+        ],
+        "statistics": {
+          "meanMs": 166.98198700000648,
+          "medianMs": 167.25876399999834,
+          "sampleStandardDeviationMs": 4.707852406474607,
+          "coefficientOfVariationPercent": 2.819377401751977,
+          "minimumMs": 162.14185200000065,
+          "maximumMs": 171.54534500002046
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "switch-progress-mode.attributions",
+        "operation": "switch-progress-mode",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 542.2274200000102
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 680.2428559999971
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 678.1655130000145
+          }
+        ],
+        "statistics": {
+          "meanMs": 633.5452630000073,
+          "medianMs": 678.1655130000145,
+          "sampleStandardDeviationMs": 79.09039243874051,
+          "coefficientOfVariationPercent": 12.48377930634762,
+          "minimumMs": 542.2274200000102,
+          "maximumMs": 680.2428559999971
+        },
+        "noisy": true
+      },
+      {
+        "scenario": "switch-progress-mode.classifications",
+        "operation": "switch-progress-mode",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 2490.0104120000033
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 2476.5730859999894
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 2486.8401689999737
+          }
+        ],
+        "statistics": {
+          "meanMs": 2484.4745556666553,
+          "medianMs": 2486.8401689999737,
+          "sampleStandardDeviationMs": 7.024067720327148,
+          "coefficientOfVariationPercent": 0.2827184405775647,
+          "minimumMs": 2476.5730859999894,
+          "maximumMs": 2490.0104120000033
+        },
+        "noisy": false
+      },
+      {
+        "scenario": "switch-progress-mode.criticalities",
+        "operation": "switch-progress-mode",
+        "variant": "baseline",
+        "profile": "large",
+        "samples": [
+          {
+            "repeatIndex": 0,
+            "durationMs": 549.1242469999997
+          },
+          {
+            "repeatIndex": 1,
+            "durationMs": 548.3543570000038
+          },
+          {
+            "repeatIndex": 2,
+            "durationMs": 550.0211150000105
+          }
+        ],
+        "statistics": {
+          "meanMs": 549.1665730000046,
+          "medianMs": 549.1242469999997,
+          "sampleStandardDeviationMs": 0.8341847369461207,
+          "coefficientOfVariationPercent": 0.15190012975281977,
+          "minimumMs": 548.3543570000038,
+          "maximumMs": 550.0211150000105
+        },
+        "noisy": false
+      }
+    ],
+    "comparisons": [
+      {
+        "baselineLabel": "previous run",
+        "baselineGeneratedAt": "2026-11-21T09:54:19.581Z",
+        "compatible": true,
+        "compatibilityWarnings": [],
+        "unmatchedCurrentScenarios": [],
+        "unmatchedBaselineScenarios": [],
+        "results": [
+          {
+            "scenario": "application-startup",
+            "operation": "application-startup",
+            "variant": "startup",
+            "profile": "large",
+            "baselineMeanMs": 1337.0935136666667,
+            "currentMeanMs": 831.1232530000001,
+            "absoluteChangeMs": -505.9702606666666,
+            "percentageChange": -37.84105266348659,
+            "noisy": true
+          },
+          {
+            "scenario": "bulk-link-signals",
+            "operation": "bulk-link-signals",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 6588.156236,
+            "currentMeanMs": 6979.097567333335,
+            "absoluteChangeMs": 390.94133133333526,
+            "percentageChange": 5.9340021294136065,
+            "noisy": false
+          },
+          {
+            "scenario": "create-split.one-partition",
+            "operation": "create-split",
+            "variant": "split-source-one-partition",
+            "profile": "large",
+            "baselineMeanMs": 36326.92987033335,
+            "currentMeanMs": 37072.51056366666,
+            "absoluteChangeMs": 745.5806933333151,
+            "percentageChange": 2.052418676707935,
+            "noisy": false
+          },
+          {
+            "scenario": "create-split.two-partitions",
+            "operation": "create-split",
+            "variant": "split-source-two-partitions",
+            "profile": "large",
+            "baselineMeanMs": 36851.23621766665,
+            "currentMeanMs": 37921.49223566669,
+            "absoluteChangeMs": 1070.2560180000364,
+            "percentageChange": 2.904260827719399,
+            "noisy": false
+          },
+          {
+            "scenario": "edit-and-save-attribution",
+            "operation": "edit-and-save-attribution",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 4041.036705333332,
+            "currentMeanMs": 4378.651063999995,
+            "absoluteChangeMs": 337.61435866666307,
+            "percentageChange": 8.354647168165585,
+            "noisy": false
+          },
+          {
+            "scenario": "edit-high-fanout-attribution",
+            "operation": "edit-high-fanout-attribution",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 4791.196615999991,
+            "currentMeanMs": 5130.52106566667,
+            "absoluteChangeMs": 339.32444966667936,
+            "percentageChange": 7.082248483260324,
+            "noisy": false
+          },
+          {
+            "scenario": "edit-mixed-high-fanout-attribution.split-source-two-partitions",
+            "operation": "edit-mixed-high-fanout-attribution",
+            "variant": "split-source-two-partitions",
+            "profile": "large",
+            "baselineMeanMs": 5650.022002666684,
+            "currentMeanMs": 5700.620968333329,
+            "absoluteChangeMs": 50.5989656666452,
+            "percentageChange": 0.8955534269205256,
+            "noisy": false
+          },
+          {
+            "scenario": "expand-and-select-resource",
+            "operation": "expand-and-select-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 1941.5692669999964,
+            "currentMeanMs": 1949.5558909999963,
+            "absoluteChangeMs": 7.9866239999998925,
+            "percentageChange": 0.4113489091398925,
+            "noisy": false
+          },
+          {
+            "scenario": "expand-high-fanout-linked-resources",
+            "operation": "expand-high-fanout-linked-resources",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 806.6449666666691,
+            "currentMeanMs": 961.043816333331,
+            "absoluteChangeMs": 154.39884966666193,
+            "percentageChange": 19.140868169634828,
+            "noisy": true
+          },
+          {
+            "scenario": "filter-attributions",
+            "operation": "filter-attributions",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 788.5260576666673,
+            "currentMeanMs": 834.7171033333337,
+            "absoluteChangeMs": 46.19104566666647,
+            "percentageChange": 5.857897176328034,
+            "noisy": false
+          },
+          {
+            "scenario": "filter-dense-signal-list",
+            "operation": "filter-dense-signal-list",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 509.2892396666769,
+            "currentMeanMs": 502.0964203333424,
+            "absoluteChangeMs": -7.192819333334512,
+            "percentageChange": -1.4123250155534637,
+            "noisy": true
+          },
+          {
+            "scenario": "filter-resource-tree",
+            "operation": "filter-resource-tree",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 3425.4841336666723,
+            "currentMeanMs": 3449.483079000003,
+            "absoluteChangeMs": 23.99894533333054,
+            "percentageChange": 0.7006001019669541,
+            "noisy": false
+          },
+          {
+            "scenario": "link-signal",
+            "operation": "link-signal",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 4527.366470999987,
+            "currentMeanMs": 4784.459101666667,
+            "absoluteChangeMs": 257.09263066668063,
+            "percentageChange": 5.678635301857838,
+            "noisy": true
+          },
+          {
+            "scenario": "load-file",
+            "operation": "load-file",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 51865.348466999996,
+            "currentMeanMs": 50883.465553999995,
+            "absoluteChangeMs": -981.8829130000013,
+            "percentageChange": -1.893138563649557,
+            "noisy": false
+          },
+          {
+            "scenario": "merge-partitions",
+            "operation": "merge-partitions",
+            "variant": "split-source-two-partitions",
+            "profile": "large",
+            "baselineMeanMs": 70201.37967699999,
+            "currentMeanMs": 70324.77637200001,
+            "absoluteChangeMs": 123.39669500001764,
+            "percentageChange": 0.17577531320291984,
+            "noisy": false
+          },
+          {
+            "scenario": "navigate-next-review-resource.attributions",
+            "operation": "navigate-next-review-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 275.4419133333334,
+            "currentMeanMs": 275.9133183333324,
+            "absoluteChangeMs": 0.47140499999903795,
+            "percentageChange": 0.17114497728185418,
+            "noisy": false
+          },
+          {
+            "scenario": "navigate-next-review-resource.classifications",
+            "operation": "navigate-next-review-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 310.9330713333232,
+            "currentMeanMs": 351.0115509999935,
+            "absoluteChangeMs": 40.07847966667032,
+            "percentageChange": 12.88974488780121,
+            "noisy": true
+          },
+          {
+            "scenario": "navigate-next-review-resource.criticalities",
+            "operation": "navigate-next-review-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 3096.580210666667,
+            "currentMeanMs": 3152.9515760000118,
+            "absoluteChangeMs": 56.371365333344784,
+            "percentageChange": 1.8204393717677514,
+            "noisy": false
+          },
+          {
+            "scenario": "navigate-to-split-resource",
+            "operation": "navigate-to-split-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 104.28993599999619,
+            "currentMeanMs": 124.1932646666731,
+            "absoluteChangeMs": 19.903328666676913,
+            "percentageChange": 19.08461106609332,
+            "noisy": true
+          },
+          {
+            "scenario": "open-dense-signal-list",
+            "operation": "open-dense-signal-list",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 1379.8387349999975,
+            "currentMeanMs": 1425.664618333336,
+            "absoluteChangeMs": 45.825883333338425,
+            "percentageChange": 3.321104283489947,
+            "noisy": false
+          },
+          {
+            "scenario": "open-high-fanout-attribution-details",
+            "operation": "open-high-fanout-attribution-details",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 233.17747300000096,
+            "currentMeanMs": 245.1947679999988,
+            "absoluteChangeMs": 12.01729499999783,
+            "percentageChange": 5.153711825326188,
+            "noisy": false
+          },
+          {
+            "scenario": "open-high-fanout-linked-resources",
+            "operation": "open-high-fanout-linked-resources",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 1089.4651186666645,
+            "currentMeanMs": 1104.416459666667,
+            "absoluteChangeMs": 14.951341000002458,
+            "percentageChange": 1.372356098770796,
+            "noisy": false
+          },
+          {
+            "scenario": "open-project-statistics",
+            "operation": "open-project-statistics",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 440.42621733332635,
+            "currentMeanMs": 459.46945466665784,
+            "absoluteChangeMs": 19.04323733333149,
+            "percentageChange": 4.3238201051321745,
+            "noisy": false
+          },
+          {
+            "scenario": "open-report-view",
+            "operation": "open-report-view",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 77.97541299999769,
+            "currentMeanMs": 85.88161166667123,
+            "absoluteChangeMs": 7.906198666673546,
+            "percentageChange": 10.139348241315222,
+            "noisy": false
+          },
+          {
+            "scenario": "open-report-view.merged",
+            "operation": "open-report-view",
+            "variant": "merged",
+            "profile": "large",
+            "baselineMeanMs": 77.02621600000809,
+            "currentMeanMs": 71.03135266667232,
+            "absoluteChangeMs": -5.994863333335772,
+            "percentageChange": -7.78288697621488,
+            "noisy": true
+          },
+          {
+            "scenario": "resolve-high-fanout-signal",
+            "operation": "resolve-high-fanout-signal",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 9945.553490333337,
+            "currentMeanMs": 8467.142164333336,
+            "absoluteChangeMs": -1478.4113260000013,
+            "percentageChange": -14.86504825937496,
+            "noisy": true
+          },
+          {
+            "scenario": "search-dense-signal-list",
+            "operation": "search-dense-signal-list",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 140.14666866667298,
+            "currentMeanMs": 145.6947363333505,
+            "absoluteChangeMs": 5.548067666677525,
+            "percentageChange": 3.9587581492023447,
+            "noisy": true
+          },
+          {
+            "scenario": "search-high-fanout-linked-resources",
+            "operation": "search-high-fanout-linked-resources",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 811.1781076666617,
+            "currentMeanMs": 818.9016506666667,
+            "absoluteChangeMs": 7.723543000004952,
+            "percentageChange": 0.9521389848921804,
+            "noisy": false
+          },
+          {
+            "scenario": "search-resource-tree",
+            "operation": "search-resource-tree",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 825.2313370000023,
+            "currentMeanMs": 832.5199636666681,
+            "absoluteChangeMs": 7.2886266666657775,
+            "percentageChange": 0.8832222359808128,
+            "noisy": false
+          },
+          {
+            "scenario": "search-signals",
+            "operation": "search-signals",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 141.2783660000035,
+            "currentMeanMs": 155.7174883333355,
+            "absoluteChangeMs": 14.439122333331994,
+            "percentageChange": 10.220335032280623,
+            "noisy": false
+          },
+          {
+            "scenario": "select-all-filtered-signals",
+            "operation": "select-all-filtered-signals",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 433.8421176666646,
+            "currentMeanMs": 439.2388163333332,
+            "absoluteChangeMs": 5.3966986666686125,
+            "percentageChange": 1.243931478044065,
+            "noisy": false
+          },
+          {
+            "scenario": "sort-dense-signals-by-occurrence",
+            "operation": "sort-dense-signals-by-occurrence",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 273.99408900001436,
+            "currentMeanMs": 321.99344199998694,
+            "absoluteChangeMs": 47.99935299997259,
+            "percentageChange": 17.518389967883603,
+            "noisy": true
+          },
+          {
+            "scenario": "sort-signals",
+            "operation": "sort-signals",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 158.6975326666725,
+            "currentMeanMs": 166.98198700000648,
+            "absoluteChangeMs": 8.284454333333997,
+            "percentageChange": 5.220279228117946,
+            "noisy": false
+          },
+          {
+            "scenario": "switch-progress-mode.attributions",
+            "operation": "switch-progress-mode",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 548.5365713333304,
+            "currentMeanMs": 633.5452630000073,
+            "absoluteChangeMs": 85.0086916666769,
+            "percentageChange": 15.497360815897085,
+            "noisy": true
+          },
+          {
+            "scenario": "switch-progress-mode.classifications",
+            "operation": "switch-progress-mode",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 2595.775839333335,
+            "currentMeanMs": 2484.4745556666553,
+            "absoluteChangeMs": -111.30128366667986,
+            "percentageChange": -4.2877848687914835,
+            "noisy": false
+          },
+          {
+            "scenario": "switch-progress-mode.criticalities",
+            "operation": "switch-progress-mode",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 595.925960333329,
+            "currentMeanMs": 549.1665730000046,
+            "absoluteChangeMs": -46.75938733332441,
+            "percentageChange": -7.846509540743907,
+            "noisy": false
+          }
+        ]
+      },
+      {
+        "baselineLabel": "the latest release (OpossumUI-2026-11-18)",
+        "baselineGeneratedAt": "2026-11-18T16:27:17.890Z",
+        "compatible": false,
+        "compatibilityWarnings": [
+          "Run environment changed."
+        ],
+        "unmatchedCurrentScenarios": [],
+        "unmatchedBaselineScenarios": [],
+        "results": [
+          {
+            "scenario": "application-startup",
+            "operation": "application-startup",
+            "variant": "startup",
+            "profile": "large",
+            "baselineMeanMs": 750.4141676666667,
+            "currentMeanMs": 831.1232530000001,
+            "absoluteChangeMs": 80.7090853333334,
+            "percentageChange": 10.755272063198081,
+            "noisy": true
+          },
+          {
+            "scenario": "bulk-link-signals",
+            "operation": "bulk-link-signals",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 7502.1113219999925,
+            "currentMeanMs": 6979.097567333335,
+            "absoluteChangeMs": -523.0137546666574,
+            "percentageChange": -6.971554169463149,
+            "noisy": false
+          },
+          {
+            "scenario": "create-split.one-partition",
+            "operation": "create-split",
+            "variant": "split-source-one-partition",
+            "profile": "large",
+            "baselineMeanMs": 36950.72760466667,
+            "currentMeanMs": 37072.51056366666,
+            "absoluteChangeMs": 121.78295899999648,
+            "percentageChange": 0.32958203232949596,
+            "noisy": false
+          },
+          {
+            "scenario": "create-split.two-partitions",
+            "operation": "create-split",
+            "variant": "split-source-two-partitions",
+            "profile": "large",
+            "baselineMeanMs": 39212.53057666668,
+            "currentMeanMs": 37921.49223566669,
+            "absoluteChangeMs": -1291.0383409999922,
+            "percentageChange": -3.2924127109720933,
+            "noisy": false
+          },
+          {
+            "scenario": "edit-and-save-attribution",
+            "operation": "edit-and-save-attribution",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 4569.595813000003,
+            "currentMeanMs": 4378.651063999995,
+            "absoluteChangeMs": -190.9447490000075,
+            "percentageChange": -4.178591648232661,
+            "noisy": false
+          },
+          {
+            "scenario": "edit-high-fanout-attribution",
+            "operation": "edit-high-fanout-attribution",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 5166.493658333328,
+            "currentMeanMs": 5130.52106566667,
+            "absoluteChangeMs": -35.972592666657874,
+            "percentageChange": -0.696267043870956,
+            "noisy": false
+          },
+          {
+            "scenario": "edit-mixed-high-fanout-attribution.split-source-two-partitions",
+            "operation": "edit-mixed-high-fanout-attribution",
+            "variant": "split-source-two-partitions",
+            "profile": "large",
+            "baselineMeanMs": 5882.8001193333375,
+            "currentMeanMs": 5700.620968333329,
+            "absoluteChangeMs": -182.17915100000846,
+            "percentageChange": -3.0968101466050446,
+            "noisy": false
+          },
+          {
+            "scenario": "expand-and-select-resource",
+            "operation": "expand-and-select-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 1964.5584336666677,
+            "currentMeanMs": 1949.5558909999963,
+            "absoluteChangeMs": -15.002542666671388,
+            "percentageChange": -0.7636597827569079,
+            "noisy": false
+          },
+          {
+            "scenario": "expand-high-fanout-linked-resources",
+            "operation": "expand-high-fanout-linked-resources",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 987.584448666661,
+            "currentMeanMs": 961.043816333331,
+            "absoluteChangeMs": -26.540632333329995,
+            "percentageChange": -2.6874291478731296,
+            "noisy": false
+          },
+          {
+            "scenario": "filter-attributions",
+            "operation": "filter-attributions",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 856.5962526666602,
+            "currentMeanMs": 834.7171033333337,
+            "absoluteChangeMs": -21.879149333326495,
+            "percentageChange": -2.554196246506421,
+            "noisy": false
+          },
+          {
+            "scenario": "filter-dense-signal-list",
+            "operation": "filter-dense-signal-list",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 529.9058286666695,
+            "currentMeanMs": 502.0964203333424,
+            "absoluteChangeMs": -27.809408333327156,
+            "percentageChange": -5.247990648319573,
+            "noisy": false
+          },
+          {
+            "scenario": "filter-resource-tree",
+            "operation": "filter-resource-tree",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 3944.8152310000005,
+            "currentMeanMs": 3449.483079000003,
+            "absoluteChangeMs": -495.3321519999977,
+            "percentageChange": -12.556536187233089,
+            "noisy": false
+          },
+          {
+            "scenario": "link-signal",
+            "operation": "link-signal",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 5162.14399666667,
+            "currentMeanMs": 4784.459101666667,
+            "absoluteChangeMs": -377.68489500000305,
+            "percentageChange": -7.316434707049706,
+            "noisy": false
+          },
+          {
+            "scenario": "load-file",
+            "operation": "load-file",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 52281.442683,
+            "currentMeanMs": 50883.465553999995,
+            "absoluteChangeMs": -1397.9771290000062,
+            "percentageChange": -2.673945203609649,
+            "noisy": false
+          },
+          {
+            "scenario": "merge-partitions",
+            "operation": "merge-partitions",
+            "variant": "split-source-two-partitions",
+            "profile": "large",
+            "baselineMeanMs": 71177.29788466665,
+            "currentMeanMs": 70324.77637200001,
+            "absoluteChangeMs": -852.5215126666444,
+            "percentageChange": -1.1977435755541637,
+            "noisy": false
+          },
+          {
+            "scenario": "navigate-next-review-resource.attributions",
+            "operation": "navigate-next-review-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 276.98478033333475,
+            "currentMeanMs": 275.9133183333324,
+            "absoluteChangeMs": -1.0714620000023274,
+            "percentageChange": -0.38683064055464944,
+            "noisy": false
+          },
+          {
+            "scenario": "navigate-next-review-resource.classifications",
+            "operation": "navigate-next-review-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 318.82876933334046,
+            "currentMeanMs": 351.0115509999935,
+            "absoluteChangeMs": 32.18278166665306,
+            "percentageChange": 10.094064514299038,
+            "noisy": true
+          },
+          {
+            "scenario": "navigate-next-review-resource.criticalities",
+            "operation": "navigate-next-review-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 3228.8459433333387,
+            "currentMeanMs": 3152.9515760000118,
+            "absoluteChangeMs": -75.89436733332695,
+            "percentageChange": -2.350510636471447,
+            "noisy": false
+          },
+          {
+            "scenario": "navigate-to-split-resource",
+            "operation": "navigate-to-split-resource",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 133.38876666666087,
+            "currentMeanMs": 124.1932646666731,
+            "absoluteChangeMs": -9.19550199998777,
+            "percentageChange": -6.893760419096886,
+            "noisy": false
+          },
+          {
+            "scenario": "open-dense-signal-list",
+            "operation": "open-dense-signal-list",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 1441.770862666667,
+            "currentMeanMs": 1425.664618333336,
+            "absoluteChangeMs": -16.106244333331006,
+            "percentageChange": -1.1171153995678105,
+            "noisy": false
+          },
+          {
+            "scenario": "open-high-fanout-attribution-details",
+            "operation": "open-high-fanout-attribution-details",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 264.2061583333295,
+            "currentMeanMs": 245.1947679999988,
+            "absoluteChangeMs": -19.011390333330695,
+            "percentageChange": -7.195665102304474,
+            "noisy": false
+          },
+          {
+            "scenario": "open-high-fanout-linked-resources",
+            "operation": "open-high-fanout-linked-resources",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 1125.3460519999935,
+            "currentMeanMs": 1104.416459666667,
+            "absoluteChangeMs": -20.929592333326582,
+            "percentageChange": -1.8598361185103889,
+            "noisy": false
+          },
+          {
+            "scenario": "open-project-statistics",
+            "operation": "open-project-statistics",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 464.8257949999922,
+            "currentMeanMs": 459.46945466665784,
+            "absoluteChangeMs": -5.3563403333343445,
+            "percentageChange": -1.1523328504895978,
+            "noisy": false
+          },
+          {
+            "scenario": "open-report-view",
+            "operation": "open-report-view",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 88.26366966665955,
+            "currentMeanMs": 85.88161166667123,
+            "absoluteChangeMs": -2.3820579999883194,
+            "percentageChange": -2.6987978281262315,
+            "noisy": false
+          },
+          {
+            "scenario": "open-report-view.merged",
+            "operation": "open-report-view",
+            "variant": "merged",
+            "profile": "large",
+            "baselineMeanMs": 69.29679700002696,
+            "currentMeanMs": 71.03135266667232,
+            "absoluteChangeMs": 1.7345556666453632,
+            "percentageChange": 2.503082020724116,
+            "noisy": true
+          },
+          {
+            "scenario": "resolve-high-fanout-signal",
+            "operation": "resolve-high-fanout-signal",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 8924.905905333339,
+            "currentMeanMs": 8467.142164333336,
+            "absoluteChangeMs": -457.7637410000025,
+            "percentageChange": -5.129059576151413,
+            "noisy": true
+          },
+          {
+            "scenario": "search-dense-signal-list",
+            "operation": "search-dense-signal-list",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 143.63707466666042,
+            "currentMeanMs": 145.6947363333505,
+            "absoluteChangeMs": 2.0576616666900804,
+            "percentageChange": 1.4325421702337717,
+            "noisy": false
+          },
+          {
+            "scenario": "search-high-fanout-linked-resources",
+            "operation": "search-high-fanout-linked-resources",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 818.4803259999995,
+            "currentMeanMs": 818.9016506666667,
+            "absoluteChangeMs": 0.42132466666714663,
+            "percentageChange": 0.05147645621809935,
+            "noisy": false
+          },
+          {
+            "scenario": "search-resource-tree",
+            "operation": "search-resource-tree",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 829.8072773333333,
+            "currentMeanMs": 832.5199636666681,
+            "absoluteChangeMs": 2.712686333334773,
+            "percentageChange": 0.3269055848789679,
+            "noisy": false
+          },
+          {
+            "scenario": "search-signals",
+            "operation": "search-signals",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 143.9566236666627,
+            "currentMeanMs": 155.7174883333355,
+            "absoluteChangeMs": 11.760864666672802,
+            "percentageChange": 8.169728052184354,
+            "noisy": false
+          },
+          {
+            "scenario": "select-all-filtered-signals",
+            "operation": "select-all-filtered-signals",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 439.9286129999964,
+            "currentMeanMs": 439.2388163333332,
+            "absoluteChangeMs": -0.6897966666631987,
+            "percentageChange": -0.1567974090067209,
+            "noisy": false
+          },
+          {
+            "scenario": "sort-dense-signals-by-occurrence",
+            "operation": "sort-dense-signals-by-occurrence",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 279.27625466665876,
+            "currentMeanMs": 321.99344199998694,
+            "absoluteChangeMs": 42.717187333328184,
+            "percentageChange": 15.295674666045267,
+            "noisy": true
+          },
+          {
+            "scenario": "sort-signals",
+            "operation": "sort-signals",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 168.99772466665794,
+            "currentMeanMs": 166.98198700000648,
+            "absoluteChangeMs": -2.015737666651461,
+            "percentageChange": -1.192760240191063,
+            "noisy": false
+          },
+          {
+            "scenario": "switch-progress-mode.attributions",
+            "operation": "switch-progress-mode",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 593.7626560000062,
+            "currentMeanMs": 633.5452630000073,
+            "absoluteChangeMs": 39.78260700000101,
+            "percentageChange": 6.700085732572678,
+            "noisy": true
+          },
+          {
+            "scenario": "switch-progress-mode.classifications",
+            "operation": "switch-progress-mode",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 2603.405719000002,
+            "currentMeanMs": 2484.4745556666553,
+            "absoluteChangeMs": -118.93116333334683,
+            "percentageChange": -4.568291544624464,
+            "noisy": false
+          },
+          {
+            "scenario": "switch-progress-mode.criticalities",
+            "operation": "switch-progress-mode",
+            "variant": "baseline",
+            "profile": "large",
+            "baselineMeanMs": 550.3309366666654,
+            "currentMeanMs": 549.1665730000046,
+            "absoluteChangeMs": -1.1643636666607335,
+            "percentageChange": -0.2115751794208122,
+            "noisy": false
+          }
+        ]
+      }
+    ]
+  },
+  "githubRunId": 45008069720,
+  "githubRunAttempt": 1,
+  "sha": "f5ee517",
+  "tag": null,
+  "event": "schedule",
+  "createdAt": "2026-11-22T09:32:49Z",
+  "source": "artifact"
+}
