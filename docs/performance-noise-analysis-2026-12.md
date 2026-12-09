@@ -1,0 +1,208 @@
+<!--
+SPDX-FileCopyrightText: Meta Platforms, Inc. and its affiliates
+SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
+# Performance benchmark noise analysis (December 2026)
+
+Analysis of the daily `Performance Test` workflow (`performance.yml`, large
+profile, 3 repeats, wall-clock ms) covering **92 runs from 2026-09-11 to
+2026-12-08** (73 success / 19 failure). Data sources: `performance-summary`
+artifacts (22 surviving), `performance-artifacts` failure bundles (11), and
+job logs for all runs (the reporter prints the full per-scenario table to the
+log even on failure, so logs recover runs whose artifacts expired after 30
+days). Raw dataset and scripts are one-off artifacts; this document is the
+durable summary.
+
+## 1. Failure-storm triage
+
+Success rate dropped from **88% pre-#3505** (68/77, 2026-09-11 → 2026-11-22)
+to **33% post-#3505** (5/15, 2026-11-23 → 2026-12-08). All post-merge
+failures are in the measurement step, and every one lands in **one of two
+mutation scenarios**, with two recurring error signatures:
+
+| Date       | Run        | Failing scenario       | Failing phase | Error                                              |
+| ---------- | ---------- | ---------------------- | ------------- | -------------------------------------------------- |
+| 12-08      | 48065136087 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found |
+| 12-07      | 47807875341 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+| 12-06      | 47636568606 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+| 12-05      | 47509237581 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found |
+| 12-04      | 47255686519 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+| 12-03      | 47000740000 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+| 12-01      | 46720518198 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+| 11-30      | 46408250090 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+| 11-28      | 46133022614 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+| 11-24      | 45391376298 | edit-and-save-attribution | setup (tree navigation) | `toBeVisible` 15s: collapse arrow not found |
+| 11-20      | 44714225207 | bulk-link-signals      | teardown      | `locator.click` 30s: 'Clear filters' menuitem      |
+
+**No 60s-boundary timeouts.** The test-level timeout is 900s
+(`playwright.config.ts`) and was never hit. Failures are 30s locator-timeouts
+and 15s expect-timeouts — the UI is unresponsive for tens of seconds, not a
+scenario running into a timeout boundary.
+
+### Evidence for/against #3505 (autosave) as the destabilizer
+
+For:
+
+- The failure rate jumped ~15× exactly at the merge (67b7107, 2026-11-23
+  10:03). Before the merge the same two signatures appeared only 3 times in
+  77 runs (11-05 bulk-link teardown, 11-20 bulk-link teardown, 10-20
+  edit-and-save setup).
+- Both failing scenarios are mutations. The failing interactions sit in
+  **setup/teardown phases between measured scenarios** — precisely where a
+  background autosave (rewriting the 2M-resource zip) would compete with the
+  UI. The measured `execute()` portions themselves wait for loading
+  indicators, so the save lands after the measurement but before/while the
+  next interactions run.
+
+Against (or nuance):
+
+- The error signatures pre-date #3505; autosave amplifies an existing race
+  rather than creating a new failure mode.
+- Measured mutation-scenario times did **not** regress post-merge:
+  edit-and-save-attribution +1.6%, link-signal unchanged (~0.9s);
+  bulk-link-signals actually got ~2× faster (6.4–8.3s → 2.4–4.1s).
+- A pre-merge `workflow_dispatch` run from the autosave branch (707995d,
+  2026-11-19) measured fast and did not fail — single sample, weak evidence.
+
+**Verdict:** #3505 is very likely the amplifier that turned a sporadic flake
+into a failure storm, but it is not the root cause. The UI becoming
+unresponsive for >30s after bulk mutations is the root problem; autosave's
+background zip rewrite makes it far more likely to be busy at teardown/setup
+time.
+
+## 2. Per-scenario noise ranking
+
+"Noisy" = CV > 10% in a run (matches the existing report convention).
+Ranked by share of runs flagged noisy (91 runs with data, 2026-09-11 →
+12-08):
+
+| Scenario                            | Kind      | Runs | Noisy % | Median CV | p90 CV |
+| ----------------------------------- | --------- | ---- | ------- | --------- | ------ |
+| application-startup                 | read-only | 91   | 100%    | 50.1%     | 104.6% |
+| open-report-view.merged             | read-only | 82   | 87%     | 11.6%     | 35.3%  |
+| search-signals                      | read-only | 89   | 53%     | 4.2%      | 10.8%  |
+| link-signal                         | mutation  | 89   | 40%     | 1.2%      | 3.9%   |
+| sort-dense-signals-by-occurrence    | read-only | 89   | 38%     | 3.7%      | 22.8%  |
+| edit-mixed-high-fanout…two-partitions | mutation | 84  | 35%     | 2.5%      | 15.1%  |
+| filter-dense-signal-list            | read-only | 89   | 31%     | 6.5%      | 12.3%  |
+| filter-attributions                 | read-only | 89   | 30%     | 3.4%      | 31.8%  |
+| open-high-fanout-attribution-details | read-only | 91  | 30%     | 5.2%      | 12.0%  |
+| open-project-statistics             | read-only | 89   | 29%     | 3.2%      | 17.8%  |
+| sort-signals                        | read-only | 89   | 28%     | 3.1%      | 26.9%  |
+
+All other scenarios are noisy in <25% of runs; the most stable are
+search-high-fanout-linked-resources (0%), select-all-filtered-signals (0%),
+merge-partitions (0%), load-file (1%), create-split.one-partition (1%).
+
+**Important caveat:** much of this "noise" is not day-to-day variance but
+one-time level shifts:
+
+- The high-CV mode of search-signals / sort-signals /
+  search-dense-signal-list / filter-attributions / open-report-view comes
+  almost entirely from the **first 11 runs (Sept 11–21)**; these scenarios
+  got ~5× faster on ~Sept 22 and stayed there. Overall CVs of 60–180% for
+  these scenarios are an artifact of the level shift, not recurring noise.
+- open-report-view stepped from ~2.5s to ~85ms on 2026-11-04.
+- open-project-statistics stepped from ~450ms to ~1s on 2026-11-26
+  (AI-attribution statistics, #3479).
+- bulk-link-signals stepped from ~7s to ~3s with the #3505 merge.
+- Within stable eras the typical scenario CV is only 1–5%.
+
+There is also a recurring **bimodal ~1.5–1.6× pattern** affecting several
+scenarios in the same run (link-signal ~0.9s vs ~1.4s, open-dense-signal-list
+~0.87s vs ~1.39s, load-file ~39s vs ~60s). The modes correlate only partially
+(29/43 runs agree on link-signal and dense-list mode), so this is partly a
+run-level effect (suspected runner hardware variance) and partly
+scenario-specific. Worth investigating separately; recording runner CPU info
+in the summary `environment` block would settle it.
+
+## 3. Pre/post-#3505 comparison (runs before vs on/after 2026-11-23)
+
+Aggregates (median per-run CV across scenarios of that kind):
+
+| Kind      | Pre (n=2617 rows) | Post (n=496 rows) |
+| --------- | ----------------- | ----------------- |
+| mutation  | median 1.7%, p90 6.3%, 14% noisy | median 1.7%, p90 15.3%, 13% noisy |
+| read-only | median 2.2%, p90 15.5%, 26% noisy | median 2.3%, p90 12.9%, 13% noisy |
+
+Measured means did not get slower post-merge — the largest apparent deltas
+are explained by scenario-definition changes and level shifts, not by
+autosave overhead in the measured window (bulk-link −64% is a real
+improvement; open-report-view −96% and open-project-statistics +64% are the
+Nov 4 / Nov 26 definition changes described above). Post-era per-scenario
+statistics are additionally biased small-n because failing runs stop
+reporting after the failing scenario (e.g. replace-high-fanout-attribution
+and open-report-view.merged only have 9–10 post runs).
+
+## 4. application-startup: structurally noisy on CI — yes
+
+- Flagged noisy (CV > 10%) in **100% of 91 runs**; median CV 50%, p90 105%.
+- Raw samples from the 33 artifact-backed runs show the cause precisely:
+  **repeat 0 is the outlier in every single run** — 2–12× slower than
+  repeats 1 and 2 (e.g. [5038, 490, 492] ms, [3162, 712, 716] ms). Repeats
+  1–2 are tightly clustered (typically ~470–800 ms, CV of the pair well
+  under 10%).
+- This is a cold-start effect (first Electron launch on a fresh runner:
+  cold disk caches, first-time unpacking), present since the first run and
+  unrelated to #3505.
+
+**Fix:** discard the warmup repeat for application-startup (or run one
+untimed launch before measuring) and report the median of the remaining
+samples. That alone would drop its CV below the noise threshold and make the
+baseline chain usable again for this scenario.
+
+## 5. Release gate and durable history (implemented December 2026)
+
+The findings above drove a pre-publish performance gate:
+
+- `performance.yml` now runs **before publishing** (called from
+  `publish-release.yml` while the platform builds run in parallel) and
+  blocks `publish` unless the gate passes. Re-running the workflow recovers
+  the draft, and a `force_publish` dispatch input is the escape hatch.
+- The gate (`tools/perf-gate.mjs`) compares the candidate against a
+  baseline derived from the history on the `performance-data` branch
+  (`tools/perf-baseline.mjs`): per scenario, the median of the last 7
+  successful runs' medians, with the regression margin taken from the
+  spread actually observed in those runs. This absorbs the recurring
+  ~1.5× runner bimodality (section 2) instead of blocking on it.
+- Blocking rules: ≥3 scenarios beyond their margin, or any single scenario
+  beyond twice its margin, confirmed by one automatic second measurement
+  attempt. A crashed measurement (twice) blocks too — infrastructure
+  failures cannot silently publish.
+- Every run archives its summary (wrapped with run/changelog metadata) to
+  the `performance-data` branch, replacing the fragile artifact chain.
+
+## 6. Recommendations (as shipped in the December 2026 work)
+
+Items 1-4 are implemented in the same change: scenario-boundary save
+settling, warmup-waived startup statistics, durable history + release gate
+(above), and per-scenario noise budgets (`noise-budgets.json`). Item 5
+remains open.
+
+1. **Failure storm:** make inter-scenario phases resilient to background
+   save activity — wait for save-worker idle (or a short quiet period)
+   before teardown/setup interactions, and/or raise the teardown click
+   timeout. The 2026-12-07 commit (5068d9243, "wait for filtered signals
+   before bulk-link performance measurement") is a step in this direction;
+   re-evaluate the failure rate after a few more daily runs.
+2. **Baseline gating:** replace the last-success-artifact chain (30-day
+   retention, fragile) with durable storage — e.g. commit the baseline
+   summary to a branch or upload with 90-day retention (already used for
+   release runs) plus fallback logic, and only gate on eras with compatible
+   scenario definitions (the reporter already computes compatibility).
+3. **Startup:** implement the warmup/waived-first-repeat fix; consider
+   reporting median instead of mean for all scenarios (robust against the
+   occasional single-sample spikes that drive most noisy flags).
+4. **Level shifts:** when a scenario definition or relevant app change
+   lands, reset the baseline for affected scenarios (the compatibility
+   warnings already detect mismatches — make them reset rather than warn).
+5. **Runner variance:** record runner CPU model / specs in the summary
+   `environment` block to confirm or rule out the bimodal hardware effect;
+   if confirmed, either normalize comparisons within runner class or accept
+   the wider tolerance implied by it.
+6. **Gating rule:** gate on medians across ≥3 recent same-era runs, exclude
+   structurally noisy scenarios (startup until fixed), and treat CV > 10%
+   within-era as the noise threshold.
