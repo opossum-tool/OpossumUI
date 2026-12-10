@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import type { AttributionFilterKey } from '../../../shared/attribution-filters';
 import { Criticality } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 
@@ -40,6 +41,14 @@ const AI_STATE_INTEREST_ORDER = [
 ] as const;
 
 export type AiAttributionStateName = (typeof AI_STATE_INTEREST_ORDER)[number];
+
+export const AI_ATTRIBUTION_QUICKFILTERS: Partial<
+  Record<AiAttributionStateName, Array<AttributionFilterKey>>
+> = {
+  needsReview: ['aiDeferred'],
+  reviewed: ['aiReviewed'],
+  humanModified: ['aiHumanModified'],
+};
 
 export function orderAiAttributionStates(
   states: Array<{ name: AiAttributionStateName; count: number }>,

@@ -11,7 +11,6 @@ import MuiTypography from '@mui/material/Typography';
 import MuiBox from '@mui/system/Box';
 import { type PropsWithChildren, useState } from 'react';
 
-import type { AttributionFilterKey } from '../../../shared/attribution-filters';
 import type { LicenseOption } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import { criticalityColor, OpossumColors, Sizing } from '../../shared-styles';
@@ -36,6 +35,7 @@ import { PieChart } from '../PieChart/PieChart';
 import { Spinner } from '../Spinner/Spinner';
 import { ChartCard } from './ProjectStatisticsPopup.style';
 import {
+  AI_ATTRIBUTION_QUICKFILTERS,
   type AiAttributionStateName,
   CRITICALITY_LABEL,
   orderAiAttributionStates,
@@ -51,14 +51,6 @@ const aiStateLabels = {
 };
 const aiStateDescriptions: Partial<Record<AiAttributionStateName, string>> =
   text.aiAttributionStates.descriptions;
-
-const AI_ATTRIBUTION_QUICKFILTERS: Partial<
-  Record<AiAttributionStateName, Array<AttributionFilterKey>>
-> = {
-  needsReview: ['aiDeferred'],
-  reviewed: ['aiReviewed'],
-  humanModified: ['aiHumanModified'],
-};
 
 // Popup size floor for both width and height, fixed px (not spacing-scaled);
 // the viewport terms in the calc() strings stay fluid.

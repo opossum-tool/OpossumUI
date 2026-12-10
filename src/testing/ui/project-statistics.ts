@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { expect } from 'vitest';
 
 import type { QueryResult } from '../../ElectronBackend/api/queries';
+import { AI_ATTRIBUTION_QUICKFILTERS } from '../../Frontend/Components/ProjectStatisticsPopup/ProjectStatisticsPopup.util';
 import { AllowedFrontendChannels } from '../../shared/ipc-channels';
 import { text } from '../../shared/text';
 import { type SendToChannel, SETTLED_TIMEOUT } from './common';
@@ -248,7 +249,7 @@ export async function expectAiStatisticsCounts(
       return `${text.projectStatisticsPopup.charts.aiAttributionStates.nonAi}: ${count}`;
     }
     const key = state as keyof typeof text.aiAttributionStates.labels;
-    const action = ['needsReview', 'reviewed', 'humanModified'].includes(state)
+    const action = AI_ATTRIBUTION_QUICKFILTERS[key]
       ? text.projectStatisticsPopup.actions.clickTo(
           text.projectStatisticsPopup.actions.attributions,
         )
