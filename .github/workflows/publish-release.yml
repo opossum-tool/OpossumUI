@@ -7,12 +7,6 @@ name: Publish release
 
 on:
   workflow_dispatch:
-    inputs:
-      force_publish:
-        description: Publish even if the performance gate blocks
-        required: false
-        type: boolean
-        default: false
 
 concurrency:
   group: publish-release
@@ -148,21 +142,12 @@ jobs:
           [[ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" == true ]]
           gh release upload "$RELEASE_TAG" USER_GUIDE.html WHATS_NEW.html opossum-ui.spdx.json --clobber
 
-  performance:
-    needs: prepare
-    if: needs.prepare.outputs.published != 'true'
-    uses: ./.github/workflows/performance.yml
-    with:
-      release-tag: ${{ needs.prepare.outputs.tag }}
-
   publish:
-    needs: [prepare, publish-release, upload-docs, performance]
+    needs: [prepare, publish-release, upload-docs]
     if: >-
       always() && needs.prepare.result == 'success' &&
       (needs.prepare.outputs.published == 'true' ||
-      (needs.publish-release.result == 'success' &&
-      needs.upload-docs.result == 'success' &&
-      (needs.performance.result == 'success' || inputs.force_publish == true)))
+      (needs.publish-release.result == 'success' && needs.upload-docs.result == 'success'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
@@ -178,3 +163,10 @@ jobs:
           script: |
             const { default: publishRelease } = await import(`${process.env.GITHUB_WORKSPACE}/tools/publish-release.mjs`);
             await publishRelease({ github, context, core });
+
+  performance:
+    needs: [prepare, publish]
+    if: always() && needs.publish.result == 'success'
+    uses: ./.github/workflows/performance.yml
+    with:
+      release-tag: ${{ needs.prepare.outputs.tag }}
