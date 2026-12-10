@@ -2,7 +2,13 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { getNoisyCvThresholdPercent } from './noise-budgets';
+/**
+ * Coefficient of variation (in percent) above which a scenario's samples
+ * are considered noisy. This is the acceptable noise level we aim to keep
+ * scenarios within; exceedances are findings to investigate, not budgets
+ * to codify.
+ */
+const NOISY_CV_THRESHOLD_PERCENT = 10;
 
 /**
  * The first repeat of a measured app run starts with cold caches (fresh
@@ -246,7 +252,7 @@ function aggregateSamples(
       summaryStatistics.coefficientOfVariationPercent === null
         ? null
         : summaryStatistics.coefficientOfVariationPercent >
-          getNoisyCvThresholdPercent(first.scenario),
+          NOISY_CV_THRESHOLD_PERCENT,
   };
 }
 

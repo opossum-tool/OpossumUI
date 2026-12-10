@@ -187,10 +187,14 @@ performance tests. The findings above suggest a design for a follow-up PR
 
 Items 1, 3 and 5 are implemented in the same change: scenario-boundary save
 settling, warmup-waived startup statistics, and runner CPU/autosave-interval
-recording in the summary `environment` block. The flat 10% noise threshold
-(item 6) is replaced by per-scenario budgets derived from CI history
-(`noise-budgets.json`). Items 2 and 4 (durable baseline storage and baseline
-resetting) remain open; section 5 sketches how gating could build on them.
+recording in the summary `environment` block. The noise policy stays a
+single flat threshold (item 6): an acceptable noise level is chosen first
+(10%, unchanged), and scenarios exceeding it are findings to investigate and
+fix rather than being granted per-scenario budgets that codify historical
+noise. The known above-threshold candidates are the bimodal runner pattern
+(item 5) and startup before the warmup fix (item 3). Items 2 and 4 (durable
+baseline storage and baseline resetting) remain open; section 5 sketches how
+gating could build on them.
 
 1. **Failure storm:** make inter-scenario phases resilient to background
    save activity — wait for save-worker idle (or a short quiet period)

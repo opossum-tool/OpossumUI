@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
 
-import { getNoisyCvThresholdPercent } from '../noise-budgets';
 import {
   aggregatePerformanceResults,
   type PerformanceResult,
@@ -138,36 +137,23 @@ describe('startup phase attribution', () => {
   });
 });
 
-describe('aggregatePerformanceResults noise budgets', () => {
-  it('does not flag scenarios within their historical noise budget', () => {
-    // filter-attributions has a budget of 34%; ~20% CV is not noisy.
+describe('aggregatePerformanceResults noisy flag', () => {
+  it('does not flag scenarios within the flat noise threshold', () => {
     const summary = aggregatePerformanceResults(
-      createRun('filter-attributions', [1000, 1250, 1100]),
+      createRun('filter-attributions', [1000, 1050, 1100]),
       3,
     );
 
     expect(summary.results[0].noisy).toBe(false);
   });
 
-  it('flags scenarios above their noise budget', () => {
+  it('flags scenarios above the flat noise threshold', () => {
     const summary = aggregatePerformanceResults(
       createRun('load-file', [1000, 1400, 1050]),
       3,
     );
 
-    // load-file uses the default budget of 10%; ~20% CV is noisy.
+    // ~20% CV exceeds the flat threshold of 10%.
     expect(summary.results[0].noisy).toBe(true);
-  });
-});
-
-describe('getNoisyCvThresholdPercent', () => {
-  it('returns scenario budgets where defined', () => {
-    expect(getNoisyCvThresholdPercent('filter-attributions')).toBe(34);
-    expect(getNoisyCvThresholdPercent('open-report-view.merged')).toBe(37);
-  });
-
-  it('falls back to the default threshold', () => {
-    expect(getNoisyCvThresholdPercent('load-file')).toBe(10);
-    expect(getNoisyCvThresholdPercent('unknown-scenario')).toBe(10);
   });
 });
