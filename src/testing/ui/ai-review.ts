@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 
 import type { AiReviewFilter } from '../../shared/ai-review';
 import { text } from '../../shared/text';
+import { getAttributionColumn } from './attribution-column';
 import { SETTLED_TIMEOUT } from './common';
 
 const REVIEW_ACTION_LABELS = {
@@ -16,7 +17,7 @@ const REVIEW_ACTION_LABELS = {
 
 export async function expandAiReviewField(label: string): Promise<void> {
   await userEvent.click(
-    within(screen.getByLabelText('attribution column')).getByRole('button', {
+    within(getAttributionColumn()).getByRole('button', {
       name: text.aiReviewView.expandField(label),
     }),
   );
@@ -26,7 +27,7 @@ export async function clickAiReviewAction(
   action: keyof typeof REVIEW_ACTION_LABELS,
 ): Promise<void> {
   await userEvent.click(
-    within(screen.getByLabelText('attribution column')).getByRole('button', {
+    within(getAttributionColumn()).getByRole('button', {
       name: REVIEW_ACTION_LABELS[action],
     }),
   );
@@ -37,7 +38,7 @@ export async function expectAiReviewActionShown(
 ): Promise<void> {
   await waitFor(() => {
     expect(
-      within(screen.getByLabelText('attribution column')).getByRole('button', {
+      within(getAttributionColumn()).getByRole('button', {
         name: REVIEW_ACTION_LABELS[action],
       }),
     ).toBeVisible();
@@ -65,7 +66,7 @@ export async function editAiReviewComment(comment: string): Promise<void> {
 
 export async function editAiReviewUrl(url: string): Promise<void> {
   await userEvent.click(
-    within(screen.getByLabelText('attribution column')).getByRole('button', {
+    within(getAttributionColumn()).getByRole('button', {
       name: text.attributionForm.editField(
         text.attributionColumn.upstreamAddress,
       ),
@@ -82,7 +83,7 @@ export async function expectAiReviewStateNotShown(
 ): Promise<void> {
   await waitFor(() => {
     expect(
-      within(screen.getByLabelText('attribution column')).queryByText(label),
+      within(getAttributionColumn()).queryByText(label),
     ).not.toBeInTheDocument();
   }, SETTLED_TIMEOUT);
 }
@@ -92,9 +93,9 @@ export async function expectAiReviewStateCount(
   count: number,
 ): Promise<void> {
   await waitFor(() => {
-    expect(
-      within(screen.getByLabelText('attribution column')).queryAllByText(label),
-    ).toHaveLength(count);
+    expect(within(getAttributionColumn()).queryAllByText(label)).toHaveLength(
+      count,
+    );
   }, SETTLED_TIMEOUT);
 }
 
@@ -130,13 +131,11 @@ export async function expectAiReviewFilterCount(
   count: number,
 ): Promise<void> {
   await waitFor(() => {
-    expect(
-      within(
-        screen.getByRole('group', { name: text.aiReviewView.statusFilters }),
-      ).getByRole('button', {
-        name: `${text.aiReviewView.filters[filter]} ${count}`,
-      }),
-    ).toBeVisible();
+    const button = aiReviewFilterButton(filter);
+    expect(button).toBeVisible();
+    expect(button).toHaveAccessibleName(
+      `${text.aiReviewView.filters[filter]} ${count}`,
+    );
   }, SETTLED_TIMEOUT);
 }
 

@@ -34,7 +34,7 @@ const FIELD_LABELS: Record<AttributionColumnField, string> = {
   licenseExpression: text.attributionColumn.licenseExpression,
 };
 
-function getAttributionColumn(): HTMLElement {
+export function getAttributionColumn(): HTMLElement {
   return screen.getByLabelText('attribution column');
 }
 
