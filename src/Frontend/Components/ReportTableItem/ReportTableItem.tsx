@@ -9,7 +9,7 @@ import MuiLink from '@mui/material/Link';
 import { type Theme, useTheme } from '@mui/material/styles';
 import MuiTypography from '@mui/material/Typography';
 import { skipToken } from '@tanstack/react-query';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
 
 import type { PackageInfo } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
@@ -52,67 +52,11 @@ import { getFormattedCellData } from './ReportTableItem.util';
 export const REPORT_VIEW_ROW_HEIGHT = 150;
 const PADDING = Sizing.SmallGap;
 
-const ICON_SLOT_KEYS = [
-  'edit',
-  'needs-review',
-  'follow-up',
-  'first-party',
-  'exclude-from-notice',
-  'pre-selected',
-  'preferred',
-  'ai-status',
-  'human-modified',
-] as const;
-type IconSlotKey = (typeof ICON_SLOT_KEYS)[number];
-
-function toPx(value: string): number {
-  return parseFloat(value);
-}
-
-interface IconGeometry {
-  iconOuterSize: number;
-  columnWidth: number;
-}
-
-// The icons grid wraps into rows of `repeat(auto-fill, iconOuterSize)` within
-// the row height. Mirroring that geometry and reserving it as min/max width on
-// the icons cells lets the table column keep its final width before any row
-// renders, preventing a layout jump. The width must also act as a minimum and
-// maximum: with `table-layout: auto`, the specified `width` alone neither
-// prevents the column from starting narrower nor from growing once rows with
-// icons render.
-function getIconGeometry(theme: Theme): IconGeometry {
-  const iconPaddingPx = toPx(theme.spacing(baseIconPadding));
-  const iconGapPx = toPx(theme.spacing(Sizing.Tiny));
-  const cellPaddingPx = toPx(theme.spacing(PADDING));
-  const iconOuterSizePx =
-    toPx(baseIconSize) + 2 * iconPaddingPx + 2 * toPx(borderMedium);
-
-  const gridHeightPx = REPORT_VIEW_ROW_HEIGHT - 2 * cellPaddingPx;
-  const slotRows = Math.max(
-    1,
-    Math.floor((gridHeightPx + iconGapPx) / (iconOuterSizePx + iconGapPx)),
-  );
-  const slotColumns = Math.ceil(ICON_SLOT_KEYS.length / slotRows);
-
-  const columnWidth =
-    slotColumns * iconOuterSizePx +
-    (slotColumns - 1) * iconGapPx +
-    2 * cellPaddingPx;
-
-  return { iconOuterSize: iconOuterSizePx, columnWidth };
-}
-
-export function getIconColumnWidth(theme: Theme): number {
-  return getIconGeometry(theme).columnWidth;
-}
-
 function getStyles(theme: Theme) {
-  const geometry = getIconGeometry(theme);
   const glyphSize = baseIconSize;
   const iconPadding = theme.spacing(baseIconPadding);
   const iconBorderWidth = borderMedium;
-  const iconOuterSize = `${geometry.iconOuterSize}px`;
+  const iconOuterSize = `calc(${glyphSize} + 2 * ${iconPadding} + 2 * ${iconBorderWidth})`;
 
   return {
     tableData: {
@@ -163,9 +107,6 @@ function getStyles(theme: Theme) {
       position: 'sticky',
       left: 0,
       background: '#e3e3e3',
-      minWidth: geometry.columnWidth,
-      maxWidth: geometry.columnWidth,
-      width: geometry.columnWidth,
     },
     borders: {
       borderRight: `${borderThin} solid ${OpossumColors.mediumGrey}`,
@@ -282,65 +223,96 @@ export function ReportTableItem({ packageInfo }: ReportTableItemProps) {
 
   function getIcons(packageInfo: PackageInfo) {
     const aiStatus = packageInfo.aiStatus;
-    const slots: Record<IconSlotKey, ReactNode> = {
-      edit: (
-        <IconButton
-          wrapperSx={classes.iconSlot}
-          sx={{
-            ...classes.iconSlot,
-            ...classes.editButton,
-          }}
-          tooltipTitle={text.reportView.openInAuditView}
-          tooltipPlacement={'right'}
-          onClick={() => {
-            dispatch(
-              setPendingAttributionNavigation({
-                attributionUuid: packageInfo.id,
-                fallbackResourcePath: ROOT_PATH,
-              }),
-            );
-            dispatch(resetManualAuditFiltersPreservingSort());
-            dispatch(changeSelectedAttributionOrOpenUnsavedPopup(packageInfo));
-            dispatch(navigateToView(View.Audit));
-          }}
-          icon={<EditorIcon sx={{ ...classes.icon, ...classes.editIcon }} />}
-        />
-      ),
-      'needs-review': packageInfo.needsReview && (
-        <NeedsReviewIcon tooltipPlacement="right" sx={classes.icon} />
-      ),
-      'follow-up': packageInfo.followUp && (
-        <FollowUpIcon tooltipPlacement="right" sx={classes.icon} />
-      ),
-      'first-party': packageInfo.firstParty && (
-        <FirstPartyIcon tooltipPlacement="right" sx={classes.icon} />
-      ),
-      'exclude-from-notice': packageInfo.excludeFromNotice && (
-        <ExcludeFromNoticeIcon tooltipPlacement="right" sx={classes.icon} />
-      ),
-      'pre-selected': packageInfo.preSelected && (
-        <PreSelectedIcon tooltipPlacement="right" sx={classes.icon} />
-      ),
-      preferred: packageInfo.preferred && (
-        <PreferredIcon tooltipPlacement="right" sx={classes.icon} />
-      ),
-      'ai-status':
-        aiStatus &&
-        (aiStatus.deferred ? (
-          <DeferredIcon tooltipPlacement="right" sx={classes.icon} />
-        ) : (
-          <AiGeneratedIcon tooltipPlacement="right" sx={classes.icon} />
-        )),
-      'human-modified': aiStatus?.humanModified && (
-        <HumanModifiedIcon tooltipPlacement="right" sx={classes.icon} />
-      ),
-    };
+    // Each entry is one potentially visible slot. Mutually exclusive AI states
+    // share an entry so reserving the full list doesn't overcount them.
+    const icons = [
+      {
+        key: 'edit',
+        content: (
+          <IconButton
+            wrapperSx={classes.iconSlot}
+            sx={{
+              ...classes.iconSlot,
+              ...classes.editButton,
+            }}
+            tooltipTitle={text.reportView.openInAuditView}
+            tooltipPlacement={'right'}
+            onClick={() => {
+              dispatch(
+                setPendingAttributionNavigation({
+                  attributionUuid: packageInfo.id,
+                  fallbackResourcePath: ROOT_PATH,
+                }),
+              );
+              dispatch(resetManualAuditFiltersPreservingSort());
+              dispatch(
+                changeSelectedAttributionOrOpenUnsavedPopup(packageInfo),
+              );
+              dispatch(navigateToView(View.Audit));
+            }}
+            icon={<EditorIcon sx={{ ...classes.icon, ...classes.editIcon }} />}
+          />
+        ),
+      },
+      {
+        key: 'needs-review',
+        content: packageInfo.needsReview && (
+          <NeedsReviewIcon tooltipPlacement="right" sx={classes.icon} />
+        ),
+      },
+      {
+        key: 'follow-up',
+        content: packageInfo.followUp && (
+          <FollowUpIcon tooltipPlacement="right" sx={classes.icon} />
+        ),
+      },
+      {
+        key: 'first-party',
+        content: packageInfo.firstParty && (
+          <FirstPartyIcon tooltipPlacement="right" sx={classes.icon} />
+        ),
+      },
+      {
+        key: 'exclude-from-notice',
+        content: packageInfo.excludeFromNotice && (
+          <ExcludeFromNoticeIcon tooltipPlacement="right" sx={classes.icon} />
+        ),
+      },
+      {
+        key: 'pre-selected',
+        content: packageInfo.preSelected && (
+          <PreSelectedIcon tooltipPlacement="right" sx={classes.icon} />
+        ),
+      },
+      {
+        key: 'preferred',
+        content: packageInfo.preferred && (
+          <PreferredIcon tooltipPlacement="right" sx={classes.icon} />
+        ),
+      },
+      {
+        key: 'ai-status',
+        content:
+          aiStatus &&
+          (aiStatus.deferred ? (
+            <DeferredIcon tooltipPlacement="right" sx={classes.icon} />
+          ) : (
+            <AiGeneratedIcon tooltipPlacement="right" sx={classes.icon} />
+          )),
+      },
+      {
+        key: 'human-modified',
+        content: aiStatus?.humanModified && (
+          <HumanModifiedIcon tooltipPlacement="right" sx={classes.icon} />
+        ),
+      },
+    ];
 
     return (
       <MuiBox sx={classes.iconTableData}>
-        {ICON_SLOT_KEYS.map((key) =>
-          slots[key] ? (
-            <Fragment key={key}>{slots[key]}</Fragment>
+        {icons.map(({ key, content }) =>
+          content ? (
+            <Fragment key={key}>{content}</Fragment>
           ) : (
             <MuiBox
               key={key}

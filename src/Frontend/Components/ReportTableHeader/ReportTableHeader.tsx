@@ -8,9 +8,14 @@ import MuiTypography from '@mui/material/Typography';
 import type { SxProps } from '@mui/system';
 
 import { borderThin, OpossumColors } from '../../shared-styles';
-import { getIconColumnWidth } from '../ReportTableItem/ReportTableItem';
 import { tableConfigs } from '../ReportView/TableConfig';
 import { TableFilterButton } from '../ReportView/TableFilterButton';
+
+// The icons column's final width: 9 icon slots (31px each) wrap into 3
+// columns, plus two 8px gaps and 16px cell padding on each side. Reserved
+// upfront as min and max width so the column cannot shrink or grow once
+// rows render, which would shift the rest of the table.
+const ICONS_COLUMN_WIDTH = 141;
 
 const classes = {
   headerRow: {
@@ -43,17 +48,15 @@ export function ReportTableHeader({ empty = false }: { empty?: boolean }) {
           scope={'col'}
           sx={{
             minWidth: ({ spacing }) => spacing(config.width),
+            // the icons column grows with its content, so no maxWidth here
             ...(config.attributionProperty !== 'id' && {
               maxWidth: ({ spacing }) => spacing(config.width),
             }),
             ...(config.attributionProperty === 'id' && {
               ...classes.iconsCell,
-              // The icons column's width is reserved upfront as min and max
-              // width so it cannot shrink or grow once rows render, which
-              // would shift the rest of the table.
-              minWidth: (theme: Theme) => getIconColumnWidth(theme),
-              maxWidth: (theme: Theme) => getIconColumnWidth(theme),
-              width: (theme: Theme) => getIconColumnWidth(theme),
+              minWidth: ICONS_COLUMN_WIDTH,
+              maxWidth: ICONS_COLUMN_WIDTH,
+              width: ICONS_COLUMN_WIDTH,
             }),
             ...classes.headerCell,
           }}
