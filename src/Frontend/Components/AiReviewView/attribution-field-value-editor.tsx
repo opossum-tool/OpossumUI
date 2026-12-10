@@ -21,6 +21,7 @@ import { text } from '../../../shared/text';
 import type { AttributionFormBodyProps } from '../AttributionForm/attribution-form.types';
 import { aiReviewBodyClasses as classes } from './ai-review-attribution-form-body.style';
 import { editorClasses } from './attribution-field-value-editor.style';
+import { OverflowTooltip } from './overflow-tooltip';
 import {
   type ReviewFieldAttribute,
   ReviewFieldInput,
@@ -127,15 +128,13 @@ export function AttributionFieldValueEditor({
 
   if (!onEdit) {
     return (
-      <MuiBox
-        component="span"
+      <OverflowTooltip
+        value={value}
         sx={[
           classes.summaryValue,
           { whiteSpace: 'inherit', overflowWrap: 'inherit' },
         ]}
-      >
-        {value || text.aiReviewView.emptyValue}
-      </MuiBox>
+      />
     );
   }
 
@@ -159,9 +158,11 @@ export function AttributionFieldValueEditor({
           openEditor(anchorEl, restoreFocus);
         }}
       >
-        <MuiBox component="span" sx={editorClasses.value}>
-          {value || text.aiReviewView.emptyValue}
-        </MuiBox>
+        <OverflowTooltip
+          value={value}
+          sx={editorClasses.value}
+          disabled={Boolean(editor)}
+        />
         <EditOutlinedIcon fontSize="small" sx={editorClasses.editIcon} />
       </MuiButtonBase>
       {editor && (

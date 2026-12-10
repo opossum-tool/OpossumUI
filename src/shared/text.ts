@@ -224,6 +224,7 @@ export const text = {
     originalAiSuggestion: 'Original AI suggestion',
     restoreValue: 'Restore AI value',
     expandDetails: 'Expand field details',
+    expandRowForFullText: 'Expand row to see full text.',
     statusFilters: 'AI review status filters',
     filters: {
       all: 'All',

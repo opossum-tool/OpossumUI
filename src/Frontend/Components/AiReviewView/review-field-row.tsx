@@ -31,6 +31,7 @@ import { getAiReviewState } from './ai-review-state';
 import { AiReviewStateChip } from './ai-review-state-chip';
 import { AttributionFieldValueEditor } from './attribution-field-value-editor';
 import { OriginalAiValue } from './original-ai-value';
+import { OverflowTooltip } from './overflow-tooltip';
 
 export interface ReviewField {
   key: AiReviewSupportedField;
@@ -161,15 +162,13 @@ export function ReviewFieldRow({
           {children}
         </MuiTableCell>
         <MuiTableCell sx={[classes.cell, summaryDivider]}>
-          <MuiBox
-            component="span"
+          <OverflowTooltip
+            value={summaryReason || ''}
             sx={[
               classes.summaryValue,
               !summaryReason ? classes.emptyValue : {},
             ]}
-          >
-            {summaryReason || text.aiReviewView.emptyValue}
-          </MuiBox>
+          />
         </MuiTableCell>
       </MuiTableRow>
       {expanded && (
