@@ -124,6 +124,63 @@ async function renderReviewedPreferredAttribution() {
 }
 
 describe('AI review form rendering', () => {
+  it.each([true, false])(
+    'shows full collapsed copyrights and reasons on hover, editable=%s',
+    async (editable) => {
+      const copyright = 'Copyright Alice\nCopyright Bob';
+      const reason = 'Found in source files\nConfirmed in LICENSE';
+      const packageInfo = faker.opossum.packageInfo({
+        firstParty: false,
+        copyright,
+      });
+      await renderBody(packageInfo, {
+        editable,
+        data: getParsedInputFileEnrichedWithTestData({
+          manualAttributions: {
+            [packageInfo.id]: {
+              ...packageInfo,
+              aiAttributes: {
+                fields: { copyright: { value: copyright, reason } },
+              },
+            },
+          },
+        }),
+      });
+
+      const valueElement = screen.getByText('Copyright Alice Copyright Bob');
+      const reasonElement = screen.getByText(
+        'Found in source files Confirmed in LICENSE',
+      );
+      vi.spyOn(valueElement, 'scrollWidth', 'get').mockReturnValue(200);
+      vi.spyOn(reasonElement, 'scrollWidth', 'get').mockReturnValue(200);
+      await userEvent.hover(valueElement);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'Copyright Alice Copyright Bob',
+      );
+      if (editable) {
+        await userEvent.click(
+          screen.getByRole('button', {
+            name: text.attributionForm.editField(
+              text.attributionForm.copyright,
+            ),
+          }),
+        );
+        await userEvent.click(
+          screen.getByTestId('attribution-field-editor-backdrop'),
+        );
+      }
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await userEvent.unhover(valueElement);
+      await waitFor(() =>
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument(),
+      );
+      await userEvent.hover(reasonElement);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'Found in source files Confirmed in LICENSE',
+      );
+    },
+  );
+
   it.each<{
     field: AiReviewField<'packageName'>;
     currentValue: string;
