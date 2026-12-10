@@ -11,11 +11,12 @@ import { borderThin, OpossumColors } from '../../shared-styles';
 import { tableConfigs } from '../ReportView/TableConfig';
 import { TableFilterButton } from '../ReportView/TableFilterButton';
 
-// The icons column's final width: 9 icon slots (31px each) wrap into 3
-// columns, plus two 8px gaps and 16px cell padding on each side. Reserved
-// upfront as min and max width so the column cannot shrink or grow once
-// rows render, which would shift the rest of the table.
-const ICONS_COLUMN_WIDTH = 141;
+// The icons column's final width: 9 icon slots of 23px each (15px glyph,
+// 2px padding, 2px border at theme spacing 4) wrap into 2 columns within
+// the 150px row height, plus one 4px gap and 8px cell padding on each side.
+// Reserved upfront as min and max width so the column cannot shrink or grow
+// once rows render, which would shift the rest of the table.
+const ICONS_COLUMN_WIDTH = 66;
 
 const classes = {
   headerRow: {
