@@ -252,10 +252,10 @@ export const ProgressBar: React.FC<ProgressBarProps> = (props) => {
         followCursor
         slotProps={{
           tooltip: {
-            sx:
-              props.selectedProgressBar === 'ai'
-                ? { maxWidth: 'min(40rem, calc(100vw - 2rem))' }
-                : undefined,
+            sx: {
+              maxWidth: '100vw',
+              boxSizing: 'border-box',
+            },
           },
         }}
       >
