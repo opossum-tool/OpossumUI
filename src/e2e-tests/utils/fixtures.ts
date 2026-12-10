@@ -401,6 +401,12 @@ function getPlatformArgs(): Array<string> {
   return platformArgs;
 }
 
+// Fractional device pixel ratios make virtualized row heights fractional, so
+// e2e always forces an integer scale factor.
+function getChromiumArgs(): Array<string> {
+  return ['--force-device-scale-factor=1'];
+}
+
 async function launchOpossumApp({
   appLoadTimeout,
   autosaveIntervalMs,
@@ -418,7 +424,12 @@ async function launchOpossumApp({
 }> {
   const [executablePath, main] = getLaunchProps(releasePathOverride);
   const app = await electron.launch({
-    args: [...(main ? [main] : []), ...args, ...getPlatformArgs()],
+    args: [
+      ...getChromiumArgs(),
+      ...(main ? [main] : []),
+      ...args,
+      ...getPlatformArgs(),
+    ],
     executablePath,
     env: {
       ...process.env,

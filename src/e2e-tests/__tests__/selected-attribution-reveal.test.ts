@@ -225,17 +225,6 @@ test.describe('selected manual attribution', () => {
     const scroller = window
       .getByTestId('attributions-panel')
       .locator('[data-virtuoso-scroller]');
-    // One extra save lets the reveal finish re-aligning the selected row:
-    // the alignment target depends on Virtuoso's cached row sizes, which can
-    // disagree with the rendered rows by a couple of pixels for a moment.
-    // After this save the row rests at the alignment target, so the strict
-    // assertion below only reacts to real scroll changes.
-    await attributionDetails.attributionForm.comment.fill('settling comment');
-    await attributionDetails.saveButton.click();
-    await confirmSavePopup.saveGloballyButton.click();
-    await confirmSavePopup.assert.isHidden();
-    await attributionDetails.assert.saveButtonIsDisabled();
-    await attributionsPanel.packageCard.assert.isInViewport(target);
     await waitUntilScrollSettled(scroller);
     const scrollTop = await scroller.evaluate((element) => element.scrollTop);
     await attributionDetails.attributionForm.comment.fill('visible comment');
@@ -661,19 +650,24 @@ test.describe('selected signal', () => {
   });
 });
 
+// Resolves once the scroller's scrollTop is unchanged across consecutive
+// animation frames.
 async function waitUntilScrollSettled(scroller: Locator): Promise<void> {
-  let lastScrollTop = -1;
   await expect
-    .poll(
-      async () => {
-        const scrollTop = await scroller.evaluate(
-          (element) => element.scrollTop,
-        );
-        const settled = scrollTop === lastScrollTop;
-        lastScrollTop = scrollTop;
-        return settled;
-      },
-      { timeout: 10_000 },
+    .poll(() =>
+      scroller.evaluate(
+        (element) =>
+          new Promise<number | null>((resolve) => {
+            const firstScrollTop = element.scrollTop;
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve(
+                  element.scrollTop === firstScrollTop ? firstScrollTop : null,
+                );
+              });
+            });
+          }),
+      ),
     )
-    .toBe(true);
+    .not.toBeNull();
 }
