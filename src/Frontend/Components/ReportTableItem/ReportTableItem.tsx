@@ -117,44 +117,12 @@ function getStyles(theme: Theme) {
       width: glyphSize,
       height: glyphSize,
       padding: iconPadding,
-      border: `${iconBorderWidth} solid transparent`,
+      border: `${iconBorderWidth} solid currentColor`,
       m: 0,
     },
     editIcon: {
       backgroundColor: OpossumColors.white,
-      borderColor: OpossumColors.brown,
       color: OpossumColors.brown,
-    },
-    firstPartyIcon: {
-      borderColor: OpossumColors.darkBlue,
-    },
-    commentIcon: {
-      borderColor: OpossumColors.black,
-      color: OpossumColors.black,
-    },
-    followUpIcon: {
-      borderColor: OpossumColors.red,
-    },
-    needsReviewIcon: {
-      borderColor: OpossumColors.orange,
-    },
-    excludeFromNoticeIcon: {
-      borderColor: OpossumColors.grey,
-    },
-    preSelectedIcon: {
-      borderColor: OpossumColors.darkBlue,
-    },
-    preferredIcon: {
-      borderColor: OpossumColors.mediumOrange,
-    },
-    aiGeneratedIcon: {
-      borderColor: OpossumColors.darkBlue,
-    },
-    humanModifiedIcon: {
-      borderColor: OpossumColors.darkBlue,
-    },
-    deferredIcon: {
-      borderColor: OpossumColors.mediumOrange,
     },
     markedTableCell: {
       backgroundColor: OpossumColors.lightOrange,
@@ -289,55 +257,37 @@ export function ReportTableItem({ packageInfo }: ReportTableItemProps) {
       {
         key: 'needs-review',
         content: packageInfo.needsReview && (
-          <NeedsReviewIcon
-            tooltipPlacement="right"
-            sx={{ ...classes.icon, ...classes.needsReviewIcon }}
-          />
+          <NeedsReviewIcon tooltipPlacement="right" sx={classes.icon} />
         ),
       },
       {
         key: 'follow-up',
         content: packageInfo.followUp && (
-          <FollowUpIcon
-            tooltipPlacement="right"
-            sx={{ ...classes.icon, ...classes.followUpIcon }}
-          />
+          <FollowUpIcon tooltipPlacement="right" sx={classes.icon} />
         ),
       },
       {
         key: 'first-party',
         content: packageInfo.firstParty && (
-          <FirstPartyIcon
-            tooltipPlacement="right"
-            sx={{ ...classes.icon, ...classes.firstPartyIcon }}
-          />
+          <FirstPartyIcon tooltipPlacement="right" sx={classes.icon} />
         ),
       },
       {
         key: 'exclude-from-notice',
         content: packageInfo.excludeFromNotice && (
-          <ExcludeFromNoticeIcon
-            tooltipPlacement="right"
-            sx={{ ...classes.icon, ...classes.excludeFromNoticeIcon }}
-          />
+          <ExcludeFromNoticeIcon tooltipPlacement="right" sx={classes.icon} />
         ),
       },
       {
         key: 'pre-selected',
         content: packageInfo.preSelected && (
-          <PreSelectedIcon
-            tooltipPlacement="right"
-            sx={{ ...classes.icon, ...classes.preSelectedIcon }}
-          />
+          <PreSelectedIcon tooltipPlacement="right" sx={classes.icon} />
         ),
       },
       {
         key: 'preferred',
         content: packageInfo.preferred && (
-          <PreferredIcon
-            tooltipPlacement="right"
-            sx={{ ...classes.icon, ...classes.preferredIcon }}
-          />
+          <PreferredIcon tooltipPlacement="right" sx={classes.icon} />
         ),
       },
       {
@@ -345,24 +295,15 @@ export function ReportTableItem({ packageInfo }: ReportTableItemProps) {
         content:
           aiStatus &&
           (aiStatus.deferred ? (
-            <DeferredIcon
-              tooltipPlacement="right"
-              sx={{ ...classes.icon, ...classes.deferredIcon }}
-            />
+            <DeferredIcon tooltipPlacement="right" sx={classes.icon} />
           ) : (
-            <AiGeneratedIcon
-              tooltipPlacement="right"
-              sx={{ ...classes.icon, ...classes.aiGeneratedIcon }}
-            />
+            <AiGeneratedIcon tooltipPlacement="right" sx={classes.icon} />
           )),
       },
       {
         key: 'human-modified',
         content: aiStatus?.humanModified && (
-          <HumanModifiedIcon
-            tooltipPlacement="right"
-            sx={{ ...classes.icon, ...classes.humanModifiedIcon }}
-          />
+          <HumanModifiedIcon tooltipPlacement="right" sx={classes.icon} />
         ),
       },
     ];
