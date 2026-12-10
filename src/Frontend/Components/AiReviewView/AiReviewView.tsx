@@ -22,6 +22,11 @@ import {
   getIsPackageInfoDirty,
   getSelectedAttributionId,
 } from '../../state/selectors/resource-selectors';
+import {
+  AI_REVIEW_FILTER,
+  AI_REVIEW_SEARCH,
+} from '../../state/variables/ai-review-filters';
+import { useVariable } from '../../state/variables/use-variable';
 import { backend } from '../../util/backendClient';
 import { useAttributionPages } from '../../util/use-attribution-pages';
 import { useDebouncedInput } from '../../util/use-debounced-input';
@@ -46,8 +51,11 @@ export const AiReviewView: React.FC = () => {
   const dispatch = useAppDispatch();
   const selectedAttributionId = useAppSelector(getSelectedAttributionId);
   const isPackageInfoDirty = useAppSelector(getIsPackageInfoDirty);
-  const [search, setSearch] = useState('');
-  const [reviewFilter, setReviewFilter] = useState<AiReviewFilter>('all');
+  const [search, setSearch] = useVariable(AI_REVIEW_SEARCH, '');
+  const [reviewFilter, setReviewFilter] = useVariable<AiReviewFilter>(
+    AI_REVIEW_FILTER,
+    'all',
+  );
   const [sorting, setSorting] = useState<SortOption>('alphabetically');
   const [linkedResourcesSearchValue, setLinkedResourcesSearchValue] =
     useState('');
@@ -56,18 +64,20 @@ export const AiReviewView: React.FC = () => {
     setLinkedResourcesSearchValue,
   );
   const debouncedSearch = useDebouncedInput(search);
+  // Clearing search must reveal navigation targets without waiting for the debounce.
+  const effectiveSearch = search ? debouncedSearch : '';
   const baseCriteria = useMemo<AttributionResultSetCriteria>(
     () => ({
       external: false,
       aiOnly: true,
       filters: [],
-      search: debouncedSearch,
+      search: effectiveSearch,
       valueFilters: {},
       resourcePathForRelationships: ROOT_PATH,
       showResolved: false,
       excludeUnrelated: false,
     }),
-    [debouncedSearch],
+    [effectiveSearch],
   );
   const criteria = useMemo(
     () => ({ ...baseCriteria, aiReviewFilter: reviewFilter }),
@@ -191,7 +201,7 @@ export const AiReviewView: React.FC = () => {
       details={
         showEmptyState ? (
           <EmptyState>
-            {debouncedSearch || reviewFilter !== 'all'
+            {effectiveSearch || reviewFilter !== 'all'
               ? text.aiReviewView.noMatchingAttributions
               : text.aiReviewView.noAttributionsToReview}
           </EmptyState>

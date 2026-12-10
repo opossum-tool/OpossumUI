@@ -46,12 +46,9 @@ export async function gotoReportView(): Promise<void> {
   await expectViewIsActive('report');
 }
 
-export async function expectViewIsActive(
-  view: 'audit' | 'report',
-): Promise<void> {
+export async function expectViewIsActive(view: TopBarView): Promise<void> {
   await waitFor(() => {
-    const viewActiveButtonName =
-      view === 'audit' ? text.topBar.audit : text.topBar.report;
+    const viewActiveButtonName = TOP_BAR_VIEW_LABELS[view];
     const viewInactiveButtonName =
       view === 'audit' ? text.topBar.report : text.topBar.audit;
     expect(
@@ -142,7 +139,9 @@ const PROGRESS_BAR_MODE_INTROS: Record<ProgressBarTooltipMode, string> = {
   Classifications: text.topBar.switchableProgressBar.classificationBar.intro,
 };
 
-async function expectProgressBarModeIs(mode: ProgressBarMode): Promise<void> {
+export async function expectProgressBarModeIs(
+  mode: ProgressBarMode,
+): Promise<void> {
   await waitFor(() => {
     expect(screen.getByTestId('progress-bar')).toHaveAttribute(
       'aria-label',
@@ -153,7 +152,9 @@ async function expectProgressBarModeIs(mode: ProgressBarMode): Promise<void> {
 
 export async function selectProgressBar(mode: ProgressBarMode): Promise<void> {
   await userEvent.click(
-    screen.getByLabelText(text.topBar.switchableProgressBar.selectAriaLabel),
+    await screen.findByLabelText(
+      text.topBar.switchableProgressBar.selectAriaLabel,
+    ),
   );
   await userEvent.click(
     await screen.findByRole('option', {
@@ -161,6 +162,21 @@ export async function selectProgressBar(mode: ProgressBarMode): Promise<void> {
     }),
   );
   await expectProgressBarModeIs(mode);
+}
+
+export async function expectProgressBarOptionNotOffered(
+  mode: ProgressBarMode,
+): Promise<void> {
+  await userEvent.click(
+    await screen.findByLabelText(
+      text.topBar.switchableProgressBar.selectAriaLabel,
+    ),
+  );
+  expect(
+    screen.queryByRole('option', {
+      name: PROGRESS_BAR_MODE_TEXT[mode].selectLabel,
+    }),
+  ).not.toBeInTheDocument();
 }
 
 export interface ProgressBarTooltipValues {

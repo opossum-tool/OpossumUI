@@ -78,6 +78,18 @@ export async function editAiReviewUrl(url: string): Promise<void> {
   await userEvent.keyboard('{Escape}');
 }
 
+export async function editAiReviewPackageName(name: string): Promise<void> {
+  await userEvent.click(
+    within(screen.getByLabelText('attribution column')).getByRole('button', {
+      name: text.attributionForm.editField(text.attributionColumn.packageName),
+    }),
+  );
+  const input = within(screen.getByRole('dialog')).getByRole('combobox');
+  await userEvent.clear(input);
+  await userEvent.type(input, name);
+  await userEvent.keyboard('{Escape}');
+}
+
 export async function expectAiReviewStateNotShown(
   label: string,
 ): Promise<void> {
