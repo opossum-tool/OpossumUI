@@ -92,7 +92,7 @@
     "globals": "17.15.0",
     "happy-dom": "21.0.4",
     "husky": "9.1.7",
-    "knip": "6.52.0",
+    "knip": "6.53.0",
     "kysely-codegen": "0.20.0",
     "lint-staged": "17.6.3",
     "mkdirp": "3.0.1",
