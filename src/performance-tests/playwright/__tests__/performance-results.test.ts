@@ -8,6 +8,7 @@ import { getNoisyCvThresholdPercent } from '../noise-budgets';
 import {
   aggregatePerformanceResults,
   type PerformanceResult,
+  renderPerformanceMarkdown,
 } from '../performance-results';
 
 function createResult(overrides: {
@@ -49,6 +50,18 @@ describe('aggregatePerformanceResults warmup exclusion', () => {
     expect(result.statistics.meanMs).toBe(510);
     expect(result.statistics.minimumMs).toBe(500);
     expect(result.statistics.maximumMs).toBe(520);
+    // The warmup sample is quarantined, not discarded.
+    expect(result.warmupStatistics?.meanMs).toBe(5000);
+    expect(result.warmupStatistics?.maximumMs).toBe(5000);
+  });
+
+  it('exposes no warmup statistics for non-exempt scenarios', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('load-file', [5000, 500, 520]),
+      3,
+    );
+
+    expect(summary.results[0].warmupStatistics).toBeNull();
   });
 
   it('keeps all samples for non-exempt scenarios', () => {
@@ -68,6 +81,60 @@ describe('aggregatePerformanceResults warmup exclusion', () => {
     );
 
     expect(summary.results[0].statistics.meanMs).toBe(900);
+  });
+});
+
+describe('warmup reporting', () => {
+  it('renders quarantined warmup samples as a separate column', () => {
+    const summary = aggregatePerformanceResults(
+      [
+        ...createRun('application-startup', [5000, 500, 520]),
+        ...createRun('load-file', [300, 320, 340]),
+      ],
+      3,
+    );
+
+    const view = renderPerformanceMarkdown(summary);
+    expect(view).toContain('Cold (ms)');
+    expect(view).toContain('| 5000.00 |');
+    expect(view).toContain('| — ');
+  });
+
+  it('omits the cold column when no quarantined sample exists', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('load-file', [300, 320, 340]),
+      3,
+    );
+
+    const view = renderPerformanceMarkdown(summary);
+    expect(view).not.toContain('Cold (ms)');
+  });
+});
+
+describe('startup phase attribution', () => {
+  it('accepts startup phase decomposition in results', () => {
+    const results = createRun('application-startup', [5000, 500, 520]);
+    for (const result of results) {
+      result.startupPhases = {
+        mainBootMs: 100,
+        playwrightOverheadMs: 4000,
+        rendererToDomMs: 200,
+        domToReadyMs: 700,
+      };
+    }
+    const summary = aggregatePerformanceResults(results, 3);
+
+    expect(summary.complete).toBe(true);
+    expect(summary.results[0].statistics.meanMs).toBe(510);
+  });
+
+  it('stays complete without startup phases', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('application-startup', [5000, 500, 520]),
+      3,
+    );
+
+    expect(summary.complete).toBe(true);
   });
 });
 

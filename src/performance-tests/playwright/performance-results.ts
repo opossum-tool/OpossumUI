@@ -7,8 +7,12 @@ import { getNoisyCvThresholdPercent } from './noise-budgets';
 /**
  * The first repeat of a measured app run starts with cold caches (fresh
  * Electron launch on a clean runner), which dominates the variance of
- * startup-like scenarios. Their warmup sample is excluded from the
- * statistics while remaining part of the completeness validation.
+ * startup-like scenarios. Their warmup sample is quarantined rather than
+ * discarded: it is excluded from the steady-state statistics (one
+ * structurally different sample would make the coefficient of variation
+ * meaningless) while remaining part of the completeness validation and
+ * being reported separately as `warmupStatistics`. The attribution of the
+ * cold sample's excess time is recorded per repeat as `startupPhases`.
  */
 const WARMUP_REPEAT_INDEX = 0;
 const WARMUP_EXEMPT_SCENARIOS = new Set(['application-startup']);
@@ -23,6 +27,12 @@ export interface PerformanceResult {
   durationMs: number;
   measuredAt: string;
   environment: Record<string, unknown>;
+  /**
+   * Launch-phase decomposition of application-startup repeats, aimed at
+   * attributing the cold-start excess. Not validated; older artifacts do
+   * not carry it and comparisons ignore it.
+   */
+  startupPhases?: Record<string, number>;
 }
 
 interface PerformanceSample {
@@ -46,6 +56,7 @@ interface AggregatedPerformanceResult {
   profile: string;
   samples: PerformanceSample[];
   statistics: PerformanceStatistics;
+  warmupStatistics: PerformanceStatistics | null;
   noisy: boolean | null;
 }
 
@@ -189,17 +200,25 @@ function sameMetadata(
   );
 }
 
-function statisticsSamples(
+function statisticsSplits(
   scenario: string,
   samples: PerformanceSample[],
-): PerformanceSample[] {
+): {
+  steadyState: PerformanceSample[];
+  warmup: PerformanceSample[] | null;
+} {
   if (!WARMUP_EXEMPT_SCENARIOS.has(scenario) || samples.length < 2) {
-    return samples;
+    return { steadyState: samples, warmup: null };
   }
-  const withoutWarmup = samples.filter(
+  const steadyState = samples.filter(
     ({ repeatIndex }) => repeatIndex !== WARMUP_REPEAT_INDEX,
   );
-  return withoutWarmup.length > 0 ? withoutWarmup : samples;
+  return {
+    steadyState: steadyState.length > 0 ? steadyState : samples,
+    warmup: samples.filter(
+      ({ repeatIndex }) => repeatIndex === WARMUP_REPEAT_INDEX,
+    ),
+  };
 }
 
 function aggregateSamples(
@@ -209,9 +228,12 @@ function aggregateSamples(
   const samples = group
     .sort((left, right) => left.repeatIndex - right.repeatIndex)
     .map(({ repeatIndex, durationMs }) => ({ repeatIndex, durationMs }));
-  const summaryStatistics = statistics(
-    statisticsSamples(first.scenario, samples),
-  );
+  const statisticsSamples = statisticsSplits(first.scenario, samples);
+  const summaryStatistics = statistics(statisticsSamples.steadyState);
+  const warmupStatistics =
+    statisticsSamples.warmup === null || statisticsSamples.warmup.length === 0
+      ? null
+      : statistics(statisticsSamples.warmup);
   return {
     scenario: first.scenario,
     operation: first.operation,
@@ -219,6 +241,7 @@ function aggregateSamples(
     profile: first.profile,
     samples,
     statistics: summaryStatistics,
+    warmupStatistics,
     noisy:
       summaryStatistics.coefficientOfVariationPercent === null
         ? null
@@ -443,6 +466,9 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
   const comparisonHeaders = summary.comparisons.map(
     ({ baselineLabel }) => `${baselineLabel} (mean / change)`,
   );
+  const hasWarmupSample = summary.results.some(
+    (result) => result.warmupStatistics !== null,
+  );
   const headers = [
     'Scenario',
     'Mean (ms)',
@@ -450,6 +476,7 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
     'CV',
     'Min (ms)',
     'Max (ms)',
+    ...(hasWarmupSample ? ['Cold (ms)'] : []),
     ...comparisonHeaders,
   ];
   lines.push(
@@ -461,6 +488,10 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
     const cv = formatStatistic(stats.coefficientOfVariationPercent);
     const cvSuffix = result.noisy === null ? '' : '%';
     const noisySuffix = result.noisy === true ? ' (noisy)' : '';
+    const warmupCell =
+      hasWarmupSample && result.warmupStatistics !== null
+        ? formatStatistic(result.warmupStatistics.meanMs)
+        : '—';
     const comparisonCells = summary.comparisons.map((comparison) => {
       const comparisonResult = findPerformanceComparisonResult(
         comparison,
@@ -484,6 +515,7 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
         `${cv}${cvSuffix}${noisySuffix}`,
         formatStatistic(stats.minimumMs),
         formatStatistic(stats.maximumMs),
+        ...(hasWarmupSample ? [warmupCell] : []),
         ...comparisonCells,
       ].join(' | ')} |`,
     );

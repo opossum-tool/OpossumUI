@@ -150,12 +150,17 @@ and open-report-view.merged only have 9–10 post runs).
   cold disk caches, first-time unpacking), present since the first run and
   unrelated to #3505.
 
-**Fix:** discard the warmup repeat for application-startup (or run one
-untimed launch before measuring) and report the median of the remaining
-samples. That alone would drop its CV below the noise threshold and make the
-baseline chain usable again for this scenario. (Implemented in this change:
-the warmup repeat is excluded from the statistics while remaining part of
-the completeness validation.)
+**Fix:** quarantine the warmup sample rather than discard it: exclude the
+warmup repeat from the statistics (implemented in this change; the sample
+remains part of the completeness validation and is reported separately as a
+"Cold (ms)" column), and attribute its excess time. The root cause of the
+2–12× delta was so far only hypothesized to be cold caches — it is not yet
+established whether the cost is Playwright spawn overhead, Electron boot, or
+first renderer work. Each startup result therefore now also records a
+launch-phase decomposition (`mainBootMs` from the main process' uptime,
+`playwrightOverheadMs` as the residual outer launch wall time,
+`rendererToDomMs` and `domToReadyMs`), which lets the next runs attribute
+the delta with data.
 
 ## 5. Proposed follow-up: release gating (sketch, not implemented)
 
@@ -198,9 +203,12 @@ resetting) remain open; section 5 sketches how gating could build on them.
    summary to a branch or upload with 90-day retention (already used for
    release runs) plus fallback logic, and only gate on eras with compatible
    scenario definitions (the reporter already computes compatibility).
-3. **Startup:** implement the warmup/waived-first-repeat fix; consider
-   reporting median instead of mean for all scenarios (robust against the
-   occasional single-sample spikes that drive most noisy flags).
+3. **Startup:** implement the warmup/waived-first-repeat fix (done: the
+   warmup sample is quarantined from the statistics, reported separately,
+   and its excess is attributed via launch-phase instrumentation);
+   consider reporting median instead of mean for all scenarios (robust
+   against the occasional single-sample spikes that drive most noisy
+   flags).
 4. **Level shifts:** when a scenario definition or relevant app change
    lands, reset the baseline for affected scenarios (the compatibility
    warnings already detect mismatches — make them reset rather than warn).

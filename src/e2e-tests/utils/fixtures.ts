@@ -69,6 +69,23 @@ interface AppSession {
   window: Page;
   mainProcessLogs: Array<string>;
   tracingActive: boolean;
+  startupPhases: StartupPhases;
+}
+
+/**
+ * Decomposition of one app launch aimed at attributing first-launch
+ * slowness. `mainBootMs` covers the Electron main process boot measured
+ * via `process.uptime()`, `playwrightOverheadMs` is the residual wall time
+ * of the outer launch (Playwright spawn handshake and OS process setup),
+ * and the two renderer phases cover the page load and first frontend
+ * render readiness. The phases approximately sum to the total startup
+ * duration of the launch.
+ */
+export interface StartupPhases {
+  mainBootMs: number;
+  playwrightOverheadMs: number;
+  rendererToDomMs: number;
+  domToReadyMs: number;
 }
 
 interface FilePaths {
@@ -138,6 +155,8 @@ export const test = base.extend<
   PageObjects & {
     window: AppWindow & {
       startupDurationMs: number | null;
+      /** Phase decomposition of the startup launch, aimed at attributing slow cold starts. */
+      startupPhases: StartupPhases;
       /** Closes the app and relaunches it with the same user data directory (no reset, no file). */
       relaunch: () => Promise<AppWindow>;
     };
@@ -320,6 +339,7 @@ export const test = base.extend<
         startupDurationMs: measureStartup
           ? performance.now() - startupStartedAt
           : null,
+        startupPhases: currentSession.startupPhases,
         relaunch: async (): Promise<AppWindow> => {
           finishedSessions.push({
             label: 'Before relaunch',
@@ -413,8 +433,10 @@ async function launchOpossumApp({
   app: ElectronApplication;
   window: Page;
   mainProcessLogs: Array<string>;
+  startupPhases: StartupPhases;
 }> {
   const [executablePath, main] = getLaunchProps(releasePathOverride);
+  const launchStartedAt = performance.now();
   const app = await electron.launch({
     args: [...(main ? [main] : []), ...args, ...getPlatformArgs()],
     executablePath,
@@ -439,6 +461,10 @@ async function launchOpossumApp({
   });
 
   const window = await app.firstWindow();
+  const firstWindowAt = performance.now();
+  // process.uptime() counts from the main process start, so it attributes
+  // the elapsed launch wall time between OS spawn and renderer availability.
+  const mainUptimeSeconds = await app.evaluate(() => process.uptime());
   await window.setViewportSize({
     width: 1920,
     height: 1080,
@@ -446,11 +472,26 @@ async function launchOpossumApp({
   await window.waitForLoadState('domcontentloaded', {
     timeout: appLoadTimeout,
   });
+  const domLoadedAt = performance.now();
   await window
     .getByRole('button', { name: 'open file', includeHidden: true })
     .waitFor({ state: 'visible', timeout: appLoadTimeout });
+  const readyAt = performance.now();
 
-  return { app, window, mainProcessLogs };
+  return {
+    app,
+    window,
+    mainProcessLogs,
+    startupPhases: {
+      mainBootMs: mainUptimeSeconds * 1000,
+      playwrightOverheadMs: Math.max(
+        firstWindowAt - launchStartedAt - mainUptimeSeconds * 1000,
+        0,
+      ),
+      rendererToDomMs: domLoadedAt - firstWindowAt,
+      domToReadyMs: readyAt - domLoadedAt,
+    },
+  };
 }
 
 async function startAppSession({
@@ -466,12 +507,13 @@ async function startAppSession({
   playwrightTracing: boolean;
   releasePathOverride: string | null;
 }): Promise<AppSession> {
-  const { app, window, mainProcessLogs } = await launchOpossumApp({
-    appLoadTimeout,
-    autosaveIntervalMs,
-    args,
-    releasePathOverride,
-  });
+  const { app, window, mainProcessLogs, startupPhases } =
+    await launchOpossumApp({
+      appLoadTimeout,
+      autosaveIntervalMs,
+      args,
+      releasePathOverride,
+    });
 
   let tracingActive = false;
   if (playwrightTracing) {
@@ -481,7 +523,7 @@ async function startAppSession({
     tracingActive = true;
   }
 
-  return { app, window, mainProcessLogs, tracingActive };
+  return { app, window, mainProcessLogs, tracingActive, startupPhases };
 }
 
 function getLaunchProps(
