@@ -1346,10 +1346,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource-variable/karla@npm:5.3.0":
-  version: 5.3.0
-  resolution: "@fontsource-variable/karla@npm:5.3.0"
-  checksum: 10/f10964a51da278c84aff43eb42acb099b5d2a7cb9155f3198416e4020f74d04b73a7800526524f78a7a76b1e8caccee2e3ae7d9dcfeb0a96715dfc150e7f7aed
+"@fontsource-variable/karla@npm:5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource-variable/karla@npm:5.3.1"
+  checksum: 10/5a1db156c1bdf40372f3337602f0ecbe957e41d6ca19ddaea0b0ea6bb132fd28e00c2996480d3020005a4143f708dde84bb0594bace8346c1d0f3a4f0b8db038
   languageName: node
   linkType: hard
 
@@ -7499,7 +7499,7 @@ __metadata:
     "@eslint/compat": "npm:2.1.1"
     "@eslint/js": "npm:10.0.1"
     "@faker-js/faker": "npm:10.6.0"
-    "@fontsource-variable/karla": "npm:5.3.0"
+    "@fontsource-variable/karla": "npm:5.3.1"
     "@mui/icons-material": "npm:9.6.0"
     "@mui/material": "npm:9.6.0"
     "@mui/system": "npm:9.6.0"
