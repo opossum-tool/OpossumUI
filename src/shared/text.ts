@@ -196,6 +196,7 @@ export const text = {
     moreActions: 'More actions',
   },
   aiReviewView: {
+    emptyValue: '—',
     modified: 'Modified',
     reviewed: 'Reviewed',
     aiGenerated: 'AI generated',
@@ -219,6 +220,9 @@ export const text = {
     details: 'Details',
     markReviewed: 'Mark as reviewed',
     undoReview: 'Undo review',
+    originalAiValue: 'Original AI value',
+    originalAiSuggestion: 'Original AI suggestion',
+    restoreValue: 'Restore AI value',
     expandDetails: 'Expand field details',
     statusFilters: 'AI review status filters',
     filters: {

@@ -58,6 +58,7 @@ export const OpossumColors = {
   black: 'hsl(0, 0%, 0%)',
   pastelLightGreen: 'hsl(146, 50%, 80%)',
   lavender: 'hsl(269, 55%, 85%)',
+  darkLavender: 'hsl(269, 55%, 40%)',
   pastelMiddleGreen: 'hsl(146, 50%, 68%)',
   pastelDarkGreen: 'hsl(146, 50%, 55%)',
   green: 'hsl(146, 50%, 45%)',

@@ -5,6 +5,8 @@
 import { expect } from '@playwright/test';
 
 import { parseOpossumFile } from '../../ElectronBackend/input/parseFile';
+import { text } from '../../shared/text';
+import { getAiOriginalFields } from '../../testing/ai-attribution';
 import { faker, test } from '../utils';
 
 const cliResourceName = faker.opossum.resourceName();
@@ -210,6 +212,125 @@ test.describe('saving an archive opened with the file dialog', () => {
   });
 });
 
+const aiReviewResourceName = 'ai-review-save-sanity.ts';
+const aiReviewResourcePath = faker.opossum.filePath(aiReviewResourceName);
+const aiReviewOriginalUrl = 'https://ai-original.example/project';
+const [aiReviewAttributionId, aiReviewPackageInfo] =
+  faker.opossum.rawAttribution({
+    packageName: 'ai-review-save-sanity',
+    packageNamespace: '@example',
+    packageType: 'npm',
+    packageVersion: '1.0.0',
+    copyright: 'Copyright 2026 Example contributors',
+    licenseName: 'MIT',
+    firstParty: false,
+    url: aiReviewOriginalUrl,
+  });
+const aiReviewUrlField = {
+  value: aiReviewOriginalUrl,
+  deferred: true,
+  reason: 'URL found in the package manifest.',
+  details: 'Verified against the **upstream project**.',
+};
+const aiReviewMetadata = {
+  model: 'e2e-review-model',
+  fields: {
+    ...getAiOriginalFields(aiReviewPackageInfo),
+    url: aiReviewUrlField,
+  },
+};
+const reviewedAiMetadata = {
+  ...aiReviewMetadata,
+  humanModified: true,
+  fields: {
+    ...aiReviewMetadata.fields,
+    url: { ...aiReviewUrlField, reviewed: true },
+  },
+};
+
+test.describe('saving AI Review changes', () => {
+  test.use({
+    data: {
+      inputData: faker.opossum.inputData({
+        resources: faker.opossum.resources({ [aiReviewResourceName]: 1 }),
+      }),
+      outputData: faker.opossum.outputData({
+        manualAttributions: {
+          [aiReviewAttributionId]: {
+            ...aiReviewPackageInfo,
+            aiAttributes: aiReviewMetadata,
+          },
+        },
+        resourcesToAttributions: {
+          [aiReviewResourcePath]: [aiReviewAttributionId],
+        },
+      }),
+    },
+    openFromCLI: true,
+  });
+
+  test('persists an edited and reviewed AI field through File Save and reopening', async ({
+    aiReviewView,
+    attributionDetails,
+    attributionsPanel,
+    filePaths,
+    menuBar,
+    topBar,
+  }) => {
+    const editedUrl = 'https://human-reviewed.example/project';
+    await aiReviewView.open();
+    await attributionsPanel.packageCard.click(aiReviewPackageInfo);
+    await aiReviewView.editUrl(editedUrl);
+    await aiReviewView.expandField(text.attributionColumn.upstreamAddress);
+    await aiReviewView.markReviewed();
+    await attributionDetails.assert.saveButtonIsEnabled();
+
+    await menuBar.saveChanges();
+
+    await expectSavedAiMetadata(
+      filePaths!.opossum,
+      aiReviewAttributionId,
+      reviewedAiMetadata,
+    );
+    const savedAttributions = await readSavedAttributions(filePaths!.opossum);
+    expect(savedAttributions[aiReviewAttributionId]).toMatchObject({
+      url: editedUrl,
+    });
+    expect(savedAttributions[aiReviewAttributionId]).not.toHaveProperty(
+      'aiFieldReviews',
+    );
+    const savedOutput = await readSavedOutput(filePaths!.opossum);
+    expect(savedOutput).toMatchObject({
+      resourcesToAttributions: {
+        [aiReviewResourcePath]: [aiReviewAttributionId],
+      },
+    });
+    await attributionDetails.assert.saveButtonIsDisabled();
+
+    await topBar.auditViewButton.click();
+    await menuBar.openFileAndWaitForLoad(filePaths!.opossum);
+    await aiReviewView.open();
+    await attributionsPanel.packageCard.click(aiReviewPackageInfo);
+
+    await aiReviewView.assert.fieldValueIs(
+      text.attributionColumn.upstreamAddress,
+      editedUrl,
+    );
+    await aiReviewView.assert.fieldIsReviewed(
+      text.attributionColumn.upstreamAddress,
+    );
+    await aiReviewView.assert.fieldIsModified(
+      text.attributionColumn.upstreamAddress,
+    );
+    await aiReviewView.expandField(text.attributionColumn.upstreamAddress);
+    await aiReviewView.assert.originalSuggestionIs({
+      value: aiReviewOriginalUrl,
+      reason: aiReviewUrlField.reason,
+      detailsText: 'upstream project',
+    });
+  });
+});
+
 async function expectSavedComment(filePath: string, comment: string) {
   await expect
     .poll(() => archiveContainsSavedAttribution(filePath, comment), {
@@ -245,9 +366,14 @@ async function archiveContainsSavedAttribution(
 }
 
 async function readSavedAttributions(filePath: string) {
+  const output = await readSavedOutput(filePath);
+  return output?.manualAttributions ?? {};
+}
+
+async function readSavedOutput(filePath: string) {
   const parsedFile = await parseOpossumFile(filePath);
   if (!('input' in parsedFile) || parsedFile.output === null) {
-    return {};
+    return null;
   }
-  return parsedFile.output.manualAttributions;
+  return parsedFile.output;
 }

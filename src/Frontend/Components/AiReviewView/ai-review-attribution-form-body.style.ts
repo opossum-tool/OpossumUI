@@ -2,11 +2,29 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import type { SxProps, Theme } from '@mui/material/styles';
+import { alpha, type SxProps, type Theme } from '@mui/material/styles';
 
 import { OpossumColors, Sizing } from '../../shared-styles';
 
 const reviewCellPadding = Sizing.Tiny;
+const suggestionOutlineBorder = `1px solid ${OpossumColors.lightGrey}`;
+const modifiedRowBackgroundOpacity = 0.4;
+const modifiedRowBackground = alpha(
+  OpossumColors.lavender,
+  modifiedRowBackgroundOpacity,
+);
+const expandedModifiedRowBackgroundOpacity = 0.6;
+const expandedModifiedRowBackground = alpha(
+  OpossumColors.lavender,
+  expandedModifiedRowBackgroundOpacity,
+);
+
+function getRowBackgroundStyles(backgroundColor: string) {
+  return {
+    backgroundColor,
+    '&:hover': { backgroundColor },
+  };
+}
 
 export const aiReviewBodyClasses = {
   card: {
@@ -39,13 +57,21 @@ export const aiReviewBodyClasses = {
     },
     '& th, & td': { minWidth: 0, alignContent: 'center' },
     '& tbody tr:last-child > td': { borderBottom: 0 },
-    '& tbody tr.MuiTableRow-hover:hover': {
+  },
+  summaryRow: {
+    cursor: 'pointer',
+    '&:hover': {
       backgroundColor: OpossumColors.almostWhiteBlue,
     },
-    '& tbody tr.Mui-selected, & tbody tr.Mui-selected:hover': {
-      backgroundColor: OpossumColors.lightestBlue,
-    },
   },
+  expandedSummaryCell: {
+    borderBottomColor: 'divider',
+  },
+  expandedRow: getRowBackgroundStyles(OpossumColors.lightestBlue),
+  modifiedRow: getRowBackgroundStyles(modifiedRowBackground),
+  expandedModifiedRow: getRowBackgroundStyles(expandedModifiedRowBackground),
+  deferredRow: getRowBackgroundStyles(OpossumColors.lightOrange),
+  expandedDeferredRow: getRowBackgroundStyles(OpossumColors.lightOrangeOnHover),
   cell: { px: reviewCellPadding },
   headCell: {
     px: reviewCellPadding,
@@ -88,9 +114,8 @@ export const aiReviewBodyClasses = {
   detailGrid: {
     display: 'grid',
     gridTemplateColumns: 'subgrid',
-    gridColumn: 'state / -1',
-    rowGap: 2,
-    alignItems: 'first baseline',
+    gridColumn: '1 / -1',
+    rowGap: 1,
   },
   detailLabel: {
     gridColumn: 'state',
@@ -100,7 +125,8 @@ export const aiReviewBodyClasses = {
   },
   detailValueCell: {
     gridColumn: 'field / -1',
-    px: reviewCellPadding,
+    pl: reviewCellPadding,
+    pr: Sizing.Large,
     minWidth: 0,
   },
   detailValue: {
@@ -114,6 +140,7 @@ export const aiReviewBodyClasses = {
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: Sizing.SmallGap,
+    minWidth: 0,
   },
   reviewAction: {
     flexShrink: 0,
@@ -147,5 +174,83 @@ export const aiReviewBodyClasses = {
   reviewActionLabel: {
     textBoxTrim: 'trim-both',
     textBoxEdge: 'cap alphabetic',
+  },
+  detailSection: {
+    display: 'grid',
+    gridTemplateColumns: 'subgrid',
+    gridColumn: '1 / -1',
+    rowGap: 2,
+    alignItems: 'first baseline',
+    minWidth: 0,
+    m: 0,
+    py: 2,
+  },
+  suggestionSection: {
+    display: 'grid',
+    gridTemplateColumns: 'subgrid',
+    gridColumn: '1 / -1',
+    minWidth: 0,
+  },
+  suggestionHeader: {
+    display: 'grid',
+    gridTemplateColumns: 'subgrid',
+    gridColumn: '1 / -1',
+    '&::before': {
+      content: '""',
+      gridColumn: 'expand / state',
+      alignSelf: 'end',
+      height: '50%',
+      ml: Sizing.SmallGap,
+      borderTop: suggestionOutlineBorder,
+      borderLeft: suggestionOutlineBorder,
+      borderTopLeftRadius: ({ shape }) => shape.borderRadiusMedium,
+      boxSizing: 'border-box',
+      pointerEvents: 'none',
+    },
+  },
+  suggestionHeading: {
+    gridColumn: 'state / -1',
+    display: 'flex',
+    alignItems: 'center',
+    typography: 'caption',
+    lineHeight: 1,
+    fontWeight: 'bold',
+    color: 'text.secondary',
+    '&::after': {
+      content: '""',
+      flex: 1,
+      alignSelf: 'flex-end',
+      height: '50%',
+      mr: Sizing.SmallGap,
+      borderTop: suggestionOutlineBorder,
+      borderRight: suggestionOutlineBorder,
+      borderTopRightRadius: ({ shape }) => shape.borderRadiusMedium,
+      boxSizing: 'border-box',
+      pointerEvents: 'none',
+    },
+  },
+  suggestionHeadingText: {
+    px: reviewCellPadding,
+  },
+  originalSuggestionBody: {
+    position: 'relative',
+    pt: 1,
+    '&::before': {
+      content: '""',
+      position: 'absolute',
+      inset: 0,
+      mx: Sizing.SmallGap,
+      border: suggestionOutlineBorder,
+      borderTop: 0,
+      borderBottomLeftRadius: ({ shape }) => shape.borderRadiusMedium,
+      borderBottomRightRadius: ({ shape }) => shape.borderRadiusMedium,
+      pointerEvents: 'none',
+    },
+  },
+  originalAction: {
+    color: OpossumColors.darkLavender,
+    '&:hover': {
+      backgroundColor: OpossumColors.lavender,
+    },
   },
 } satisfies Record<string, SxProps<Theme>>;
