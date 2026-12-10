@@ -9,7 +9,7 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 
 import { test as baseTest } from '../../e2e-tests/utils';
-import type { ElectronAPI } from '../../shared/shared-types';
+import type { ElectronAPI, SaveResult } from '../../shared/shared-types';
 import {
   getSyntheticFileProfile,
   type SyntheticFileProfile,
@@ -103,24 +103,29 @@ async function getEnvironment(
  * dirty edits are written. Mutations of the previous scenario otherwise
  * trigger a background autosave whose multi-second project-file rewrite
  * starves the UI during the following teardown and setup phases and has
- * repeatedly timed out CI runs. Flush failures are surfaced by the app
- * itself and must not fail the benchmark, so they are only reported.
+ * repeatedly timed out CI runs. A reported flush failure while the app
+ * responds means the state is not settled and subsequent measurements
+ * would be made against an unpredictable state, so the scenario fails.
+ * Only an inability to query the app itself (e.g. it is already shutting
+ * down when the final scenario's flush races teardown) is merely reported.
  */
 async function waitForSavesSettled(window: Page): Promise<void> {
+  let result: SaveResult;
   try {
-    const result = await window.evaluate(async () => {
+    result = await window.evaluate(async () => {
       const electronAPI = (
         globalThis as unknown as { electronAPI: ElectronAPI }
       ).electronAPI;
       return electronAPI.flushPendingSaves();
     });
-    if (result.status === 'failed') {
-      console.warn(
-        `Pending saves could not be written: ${result.failure.message}`,
-      );
-    }
   } catch (error) {
     console.warn(`Unable to wait for pending saves: ${String(error)}`);
+    return;
+  }
+  if (result.status === 'failed') {
+    throw new Error(
+      `Pending saves could not be written: ${result.failure.fileName}: ${result.failure.message}`,
+    );
   }
 }
 
