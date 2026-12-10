@@ -147,6 +147,15 @@ function getStyles(theme: Theme) {
     preferredIcon: {
       borderColor: OpossumColors.mediumOrange,
     },
+    aiGeneratedIcon: {
+      borderColor: OpossumColors.darkBlue,
+    },
+    humanModifiedIcon: {
+      borderColor: OpossumColors.darkBlue,
+    },
+    deferredIcon: {
+      borderColor: OpossumColors.mediumOrange,
+    },
     markedTableCell: {
       backgroundColor: OpossumColors.lightOrange,
     },
@@ -336,15 +345,24 @@ export function ReportTableItem({ packageInfo }: ReportTableItemProps) {
         content:
           aiStatus &&
           (aiStatus.deferred ? (
-            <DeferredIcon tooltipPlacement="right" sx={classes.icon} />
+            <DeferredIcon
+              tooltipPlacement="right"
+              sx={{ ...classes.icon, ...classes.deferredIcon }}
+            />
           ) : (
-            <AiGeneratedIcon tooltipPlacement="right" sx={classes.icon} />
+            <AiGeneratedIcon
+              tooltipPlacement="right"
+              sx={{ ...classes.icon, ...classes.aiGeneratedIcon }}
+            />
           )),
       },
       {
         key: 'human-modified',
         content: aiStatus?.humanModified && (
-          <HumanModifiedIcon tooltipPlacement="right" sx={classes.icon} />
+          <HumanModifiedIcon
+            tooltipPlacement="right"
+            sx={{ ...classes.icon, ...classes.humanModifiedIcon }}
+          />
         ),
       },
     ];
