@@ -11,9 +11,9 @@ import type { AiFieldValue, AiReviewSupportedField } from './shared-types';
 export const AI_REVIEW_FILTERS = [
   'all',
   'deferred',
+  'reviewed',
   'needsFollowUp',
   'humanModified',
-  'fullyResolved',
 ] as const;
 
 export type AiReviewFilter = (typeof AI_REVIEW_FILTERS)[number];
