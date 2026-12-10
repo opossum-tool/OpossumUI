@@ -103,25 +103,17 @@ async function getEnvironment(
  * dirty edits are written. Mutations of the previous scenario otherwise
  * trigger a background autosave whose multi-second project-file rewrite
  * starves the UI during the following teardown and setup phases and has
- * repeatedly timed out CI runs. A reported flush failure while the app
- * responds means the state is not settled and subsequent measurements
- * would be made against an unpredictable state, so the scenario fails.
- * Only an inability to query the app itself (e.g. it is already shutting
- * down when the final scenario's flush races teardown) is merely reported.
+ * repeatedly timed out CI runs. Any failure is thrown: unsettled saves
+ * make subsequent measurements unpredictable. Flushes never race app
+ * shutdown because they are ordered before scenario teardown and fixture
+ * teardown closes the app last.
  */
 async function waitForSavesSettled(window: Page): Promise<void> {
-  let result: SaveResult;
-  try {
-    result = await window.evaluate(async () => {
-      const electronAPI = (
-        globalThis as unknown as { electronAPI: ElectronAPI }
-      ).electronAPI;
-      return electronAPI.flushPendingSaves();
-    });
-  } catch (error) {
-    console.warn(`Unable to wait for pending saves: ${String(error)}`);
-    return;
-  }
+  const result: SaveResult = await window.evaluate(async () => {
+    const electronAPI = (globalThis as unknown as { electronAPI: ElectronAPI })
+      .electronAPI;
+    return electronAPI.flushPendingSaves();
+  });
   if (result.status === 'failed') {
     throw new Error(
       `Pending saves could not be written: ${result.failure.fileName}: ${result.failure.message}`,
@@ -244,6 +236,10 @@ export const test = baseTest.extend<PerformanceFixtures>({
       try {
         await provide(diagnostics);
       } finally {
+        // Settles saves from the last scenario while the app is still
+        // alive: this fixture teardown runs before the window fixture
+        // closes the app, so shutdown cannot race this flush.
+        await waitForSavesSettled(window);
         await diagnostics.dispose();
       }
     },
