@@ -45,11 +45,12 @@ import {
 const criticalityLabels: Record<number, string> = CRITICALITY_LABEL;
 const criticalityColors: Record<number, string> = criticalityColor;
 
-// Only this category maps exactly to the Audit view's existing filters.
 const AI_ATTRIBUTION_QUICKFILTERS: Partial<
   Record<AiAttributionStateName, Array<AttributionFilterKey>>
 > = {
   needsReview: ['aiDeferred'],
+  reviewed: ['aiReviewed'],
+  humanModified: ['aiHumanModified'],
 };
 
 // Popup size floor for both width and height, fixed px (not spacing-scaled);

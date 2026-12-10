@@ -248,12 +248,11 @@ export async function expectAiStatisticsCounts(
       return `${text.projectStatisticsPopup.charts.aiAttributionStates.nonAi}: ${count}`;
     }
     const key = state as keyof typeof text.aiAttributionStates.labels;
-    const action =
-      state === 'needsReview'
-        ? text.projectStatisticsPopup.actions.clickTo(
-            text.projectStatisticsPopup.actions.attributions,
-          )
-        : '';
+    const action = ['needsReview', 'reviewed', 'humanModified'].includes(state)
+      ? text.projectStatisticsPopup.actions.clickTo(
+          text.projectStatisticsPopup.actions.attributions,
+        )
+      : '';
     return `${text.aiAttributionStates.labels[key]}: ${count}${text.aiAttributionStates.descriptions[key]}${action}`;
   });
   expect(tooltipTexts.sort()).toEqual(expected.sort());

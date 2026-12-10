@@ -593,6 +593,89 @@ describe('statistics navigation', () => {
     );
   });
 
+  it('Reviewed opens Audit with the Human-reviewed filter', async () => {
+    const reviewed = {
+      id: 'reviewed',
+      criticality: Criticality.None,
+      packageName: 'Reviewed and edited',
+      aiAttributes: {
+        fields: {
+          packageName: { value: 'original', deferred: true, reviewed: true },
+        },
+      },
+    };
+    const partiallyReviewed = {
+      id: 'partially-reviewed',
+      criticality: Criticality.None,
+      packageName: 'Partially reviewed',
+      aiAttributes: {
+        fields: {
+          packageName: {
+            value: 'Partially reviewed',
+            deferred: true,
+            reviewed: true,
+          },
+          packageVersion: { deferred: true },
+        },
+      },
+    };
+    const { sendToChannel, store } = await renderApp({
+      data: getParsedInputFileEnrichedWithTestData({
+        resources: { 'file.ts': 1 },
+        manualAttributions: {
+          [reviewed.id]: reviewed,
+          [partiallyReviewed.id]: partiallyReviewed,
+        },
+        resourcesToManualAttributions: {
+          '/file.ts': [reviewed.id, partiallyReviewed.id],
+        },
+      }),
+    });
+    await gotoReportView();
+    await openProjectStatisticsPopup(sendToChannel);
+
+    await clickStatisticsChartLegend(
+      'aiAttributionStatesBarChart',
+      aiStatesText.reviewed,
+    );
+
+    await expectPopupHidden(PROJECT_STATISTICS_POPUP_LABEL);
+    await expectViewIsActive('audit');
+    await expectPackageCards(
+      ATTRIBUTIONS_PANEL,
+      [reviewed],
+      [partiallyReviewed],
+    );
+    expect(
+      store.getState().variablesState[MANUAL_ATTRIBUTION_FILTERS_AUDIT],
+    ).toEqual({
+      ...initialAttributionFilters,
+      filters: ['aiReviewed'],
+    });
+  });
+
+  it('Human-modified includes modified attributions that still need review', async () => {
+    const { sendToChannel } = await renderApp({ data: aiNavigationData });
+    await openProjectStatisticsPopup(sendToChannel);
+
+    await clickStatisticsChartLegend(
+      'aiAttributionStatesBarChart',
+      aiStatesText.humanModified,
+    );
+
+    await expectPopupHidden(PROJECT_STATISTICS_POPUP_LABEL);
+    await expectViewIsActive('audit');
+    await expectPackageCards(
+      ATTRIBUTIONS_PANEL,
+      [nonDeferredModifiedPackageInfo, deferredModifiedPackageInfo],
+      [
+        deferredUnmodifiedPackageInfo,
+        nonDeferredUnmodifiedPackageInfo,
+        nonAiPackageInfo,
+      ],
+    );
+  });
+
   it('the AI quickfilter replaces previously selected attribution filters', async () => {
     const { sendToChannel, store } = await renderApp({
       data: aiNavigationData,
@@ -626,12 +709,7 @@ describe('statistics navigation', () => {
   it('AI states without matching filters remain plain text', async () => {
     const { sendToChannel } = await renderApp({ data: aiNavigationData });
     await openProjectStatisticsPopup(sendToChannel);
-    for (const state of [
-      'nonAi',
-      'reviewed',
-      'humanModified',
-      'noReviewNeeded',
-    ] as const) {
+    for (const state of ['nonAi', 'noReviewNeeded'] as const) {
       await expectStatisticsChartEntryIsPlainText(
         'aiAttributionStatesBarChart',
         aiStatesText[state],
