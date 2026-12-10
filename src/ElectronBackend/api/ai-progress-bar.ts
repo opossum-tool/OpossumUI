@@ -7,6 +7,7 @@ import { type ExpressionBuilder, sql } from 'kysely';
 import {
   getAiDeferredExpression,
   getAiHumanModifiedExpression,
+  isAiReviewed,
 } from '../db/attribution-ai';
 import { getDb } from '../db/db';
 import type { DB } from '../db/generated/databaseTypes';
@@ -43,11 +44,20 @@ function getAiReviewStatus(
   eb: ExpressionBuilder<DB, 'attribution' | 'attribution_ai'>,
 ) {
   const deferred = getAiDeferredExpression(eb);
-  const modified = getAiHumanModifiedExpression(eb);
+  const reviewed = isAiReviewed(eb);
   return {
     deferred,
-    modified,
-    pending: eb.and([deferred, eb.not(modified)]),
+    reviewed: eb.and([eb.not(deferred), reviewed]),
+    humanModified: eb.and([
+      eb.not(deferred),
+      eb.not(reviewed),
+      getAiHumanModifiedExpression(eb),
+    ]),
+    noReviewNeeded: eb.and([
+      eb.not(deferred),
+      eb.not(reviewed),
+      eb.not(getAiHumanModifiedExpression(eb)),
+    ]),
   };
 }
 
@@ -78,25 +88,26 @@ async function getAiAttributionCounts() {
     .where('attribution.is_resolved', '=', 0)
     .where((eb) => eb.exists(getWritableResourceLinks(eb)))
     .select((eb) => {
-      const { deferred, modified } = getAiReviewStatus(eb);
+      const { deferred, reviewed, humanModified, noReviewNeeded } =
+        getAiReviewStatus(eb);
       const aiRow = eb('attribution_ai.attribution_uuid', 'is not', null);
       return [
         eb.fn
           .countAll<number>()
-          .filterWhere(eb.and([aiRow, eb.not(deferred), eb.not(modified)]))
-          .as('nonDeferredUnmodified'),
+          .filterWhere(eb.and([aiRow, noReviewNeeded]))
+          .as('noReviewNeeded'),
         eb.fn
           .countAll<number>()
-          .filterWhere(eb.and([aiRow, eb.not(deferred), modified]))
-          .as('nonDeferredModified'),
+          .filterWhere(eb.and([aiRow, humanModified]))
+          .as('humanModified'),
         eb.fn
           .countAll<number>()
-          .filterWhere(eb.and([aiRow, deferred, modified]))
-          .as('deferredModified'),
+          .filterWhere(eb.and([aiRow, reviewed]))
+          .as('reviewed'),
         eb.fn
           .countAll<number>()
-          .filterWhere(eb.and([aiRow, deferred, eb.not(modified)]))
-          .as('deferredUnmodified'),
+          .filterWhere(eb.and([aiRow, deferred]))
+          .as('needsReview'),
         eb.fn.countAll<number>().filterWhere(eb.not(aiRow)).as('nonAi'),
       ];
     })
@@ -108,10 +119,10 @@ export async function getAiProgressBarData() {
   const { result } = await getAiAttributionCounts();
   return {
     result: {
-      nonDeferredUnmodified: result.nonDeferredUnmodified,
-      nonDeferredModified: result.nonDeferredModified,
-      deferredModified: result.deferredModified,
-      deferredUnmodified: result.deferredUnmodified,
+      noReviewNeeded: result.noReviewNeeded,
+      humanModified: result.humanModified,
+      reviewed: result.reviewed,
+      needsReview: result.needsReview,
     },
   };
 }
@@ -122,18 +133,18 @@ export async function aiAttributionStatistics() {
   return {
     result: [
       {
-        name: 'nonDeferredUnmodified' as const,
-        count: result.nonDeferredUnmodified,
+        name: 'noReviewNeeded' as const,
+        count: result.noReviewNeeded,
       },
       {
-        name: 'nonDeferredModified' as const,
-        count: result.nonDeferredModified,
+        name: 'humanModified' as const,
+        count: result.humanModified,
       },
       {
-        name: 'deferredUnmodified' as const,
-        count: result.deferredUnmodified,
+        name: 'needsReview' as const,
+        count: result.needsReview,
       },
-      { name: 'deferredModified' as const, count: result.deferredModified },
+      { name: 'reviewed' as const, count: result.reviewed },
       { name: 'nonAi' as const, count: result.nonAi },
     ],
   };
@@ -159,7 +170,7 @@ export async function getNextAttributionToReviewForAi({
       (cte) => cte('pending_ai_attributions').materialized(),
       () =>
         getReviewableAiAttributions()
-          .where((eb) => getAiReviewStatus(eb).pending)
+          .where(getAiDeferredExpression)
           .select('attribution.uuid')
           .select((eb) =>
             getWritableResourceLinks(eb)

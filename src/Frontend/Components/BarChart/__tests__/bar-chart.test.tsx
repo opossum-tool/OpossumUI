@@ -66,18 +66,10 @@ test('labels the count axis as attributions by default', () => {
 });
 
 test('uses a custom axis label when provided', () => {
-  renderWithTheme(
-    <BarChart
-      data={data}
-      axisLabel={text.projectStatisticsPopup.charts.aiAttributionStates.count}
-    />,
-  );
+  const customAxisLabel = 'Custom count label';
+  renderWithTheme(<BarChart data={data} axisLabel={customAxisLabel} />);
 
-  expect(
-    screen.getByText(
-      text.projectStatisticsPopup.charts.aiAttributionStates.count,
-    ),
-  ).toBeVisible();
+  expect(screen.getByText(customAxisLabel)).toBeVisible();
   expect(
     screen.queryByText(text.projectStatisticsPopup.charts.count),
   ).not.toBeInTheDocument();

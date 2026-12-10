@@ -37,6 +37,10 @@ import {
   type AiReviewDestination,
 } from '../../variables/ai-review-destination';
 import {
+  AI_REVIEW_FILTER,
+  AI_REVIEW_SEARCH,
+} from '../../variables/ai-review-filters';
+import {
   STATISTICS_DESTINATION,
   type StatisticsDestination,
 } from '../../variables/statistics-destination';
@@ -51,7 +55,6 @@ import {
 } from '../resource-actions/all-views-simple-actions';
 import {
   setAttributionFilters,
-  setPendingAttributionNavigation,
   setSelectedAttributionId,
   setSelectedResourceId,
   setTargetAttributionFilterChange,
@@ -60,7 +63,6 @@ import {
 } from '../resource-actions/audit-view-simple-actions';
 import {
   openResourceInResourceBrowser,
-  resetManualAuditFiltersPreservingSort,
   setSelectedResourceOrAttributionIdToTargetValue,
 } from '../resource-actions/navigation-actions';
 import type { AttributionSelectionPolicy } from '../resource-actions/types';
@@ -231,16 +233,11 @@ function executeAiReviewDestination(
   destination: AiReviewDestination,
 ): AppThunkAction {
   return (dispatch) => {
-    dispatch(resetManualAuditFiltersPreservingSort());
-    dispatch(navigateToView(View.Audit));
+    dispatch(setVariable(AI_REVIEW_FILTER, 'deferred'));
+    dispatch(setVariable(AI_REVIEW_SEARCH, ''));
+    dispatch(navigateToView(View.AiReview));
     dispatch(
       openResourceInResourceBrowser(destination.resourcePath, 'preserve'),
-    );
-    dispatch(
-      setPendingAttributionNavigation({
-        attributionUuid: destination.attributionUuid,
-        fallbackResourcePath: destination.resourcePath,
-      }),
     );
     dispatch(setSelectedAttributionId(destination.attributionUuid));
   };

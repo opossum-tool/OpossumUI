@@ -27,6 +27,7 @@ export interface AttributionFilterOption {
   key: AttributionFilterKey;
   label: string;
   icon: React.ReactElement<unknown>;
+  tooltip?: string;
 }
 
 const firstParty: AttributionFilterOption = {
@@ -69,19 +70,28 @@ export const attributionFilterOptions: Array<AttributionFilterOption> = [
     icon: <NeedsReviewIcon noTooltip />,
   },
   {
-    key: 'aiDeferred',
-    label: text.filters.aiDeferred,
-    icon: <DeferredIcon noTooltip />,
-  },
-  {
     key: 'aiGenerated',
     label: text.filters.aiGenerated,
     icon: <AiGeneratedIcon noTooltip />,
+    tooltip: text.auditingOptions.aiGeneratedTooltip,
+  },
+  {
+    key: 'aiDeferred',
+    label: text.filters.aiDeferred,
+    icon: <DeferredIcon noTooltip />,
+    tooltip: text.aiAttributionStates.descriptions.needsReview,
+  },
+  {
+    key: 'aiReviewed',
+    label: text.filters.aiReviewed,
+    icon: <AiGeneratedIcon noTooltip />,
+    tooltip: text.aiAttributionStates.descriptions.reviewed,
   },
   {
     key: 'aiHumanModified',
     label: text.filters.aiHumanModified,
     icon: <HumanModifiedIcon noTooltip />,
+    tooltip: text.auditingOptions.humanModifiedTooltip,
   },
   {
     key: 'preSelected',

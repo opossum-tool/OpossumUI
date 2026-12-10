@@ -189,13 +189,13 @@ export function getAiHumanModifiedExpression(
   );
 }
 
-export function isAiDeferred(
+function isAiDeferred(
   eb: ExpressionBuilder<DB, 'attribution'>,
 ): AliasableExpression<SqlBool> {
   return eb.exists(getAttributionAiQuery(eb).where(getAiDeferredExpression));
 }
 
-export function isAiHumanModified(
+function isAiHumanModified(
   eb: ExpressionBuilder<DB, 'attribution'>,
 ): AliasableExpression<SqlBool> {
   return eb.exists(
@@ -217,6 +217,22 @@ export function isAiGenerated(
   return eb.exists(getAttributionAiQuery(eb));
 }
 
+export function isAiReviewed(
+  eb: ExpressionBuilder<DB, 'attribution'>,
+): AliasableExpression<SqlBool> {
+  return eb.exists(
+    eb
+      .selectFrom('attribution_ai_field')
+      .select('attribution_uuid')
+      .whereRef(
+        'attribution_ai_field.attribution_uuid',
+        '=',
+        'attribution.uuid',
+      )
+      .where('reviewed', '=', 1),
+  );
+}
+
 export function getAiReviewFilterExpression(
   eb: ExpressionBuilder<DB, 'attribution'>,
   filter: AiReviewFilter,
@@ -231,20 +247,7 @@ export function getAiReviewFilterExpression(
     case 'humanModified':
       return isAiHumanModified(eb);
     case 'reviewed':
-      return eb.and([
-        eb.not(isAiDeferred(eb)),
-        eb.exists(
-          eb
-            .selectFrom('attribution_ai_field')
-            .select('attribution_uuid')
-            .whereRef(
-              'attribution_ai_field.attribution_uuid',
-              '=',
-              'attribution.uuid',
-            )
-            .where('reviewed', '=', 1),
-        ),
-      ]);
+      return eb.and([eb.not(isAiDeferred(eb)), isAiReviewed(eb)]);
   }
 }
 

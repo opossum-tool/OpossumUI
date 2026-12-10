@@ -96,8 +96,7 @@ export class ProjectStatisticsPopup {
         text.projectStatisticsPopup.charts.aiAttributionStates.title,
       );
       await expect(this.aiAttributionStatesChart).toContainText(
-        text.projectStatisticsPopup.charts.aiAttributionStates
-          .nonDeferredUnmodified,
+        text.aiAttributionStates.labels.noReviewNeeded,
       );
       await expect(this.aiAttributionStatesChart).toContainText(
         text.projectStatisticsPopup.charts.aiAttributionStates.nonAi,

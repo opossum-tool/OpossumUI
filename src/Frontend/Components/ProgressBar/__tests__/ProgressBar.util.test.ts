@@ -27,15 +27,15 @@ describe('ProgressBar helpers', () => {
   describe('calculateAiBarSteps', () => {
     it('assigns the count, percentage, and color to each AI review state in display order', () => {
       const steps = calculateAiBarSteps({
-        nonDeferredModified: 10,
-        nonDeferredUnmodified: 20,
-        deferredModified: 30,
-        deferredUnmodified: 40,
+        reviewed: 10,
+        noReviewNeeded: 20,
+        humanModified: 30,
+        needsReview: 40,
       });
 
       expect(Object.entries(steps)).toEqual([
         [
-          'nonDeferredModified',
+          'reviewed',
           {
             count: 10,
             widthInPercent: 10,
@@ -43,7 +43,7 @@ describe('ProgressBar helpers', () => {
           },
         ],
         [
-          'nonDeferredUnmodified',
+          'noReviewNeeded',
           {
             count: 20,
             widthInPercent: 20,
@@ -51,15 +51,15 @@ describe('ProgressBar helpers', () => {
           },
         ],
         [
-          'deferredModified',
+          'humanModified',
           {
             count: 30,
             widthInPercent: 30,
-            color: OpossumColors.pastelMiddleGreen,
+            color: OpossumColors.lavender,
           },
         ],
         [
-          'deferredUnmodified',
+          'needsReview',
           {
             count: 40,
             widthInPercent: 40,
@@ -110,10 +110,10 @@ describe('ProgressBar helpers', () => {
       },
     ])('normalizes widths for $scenario', ({ counts, percentages }) => {
       const steps = calculateAiBarSteps({
-        nonDeferredModified: counts[0],
-        nonDeferredUnmodified: counts[1],
-        deferredModified: counts[2],
-        deferredUnmodified: counts[3],
+        reviewed: counts[0],
+        noReviewNeeded: counts[1],
+        humanModified: counts[2],
+        needsReview: counts[3],
       });
 
       expect(Object.values(steps).map((step) => step.widthInPercent)).toEqual(

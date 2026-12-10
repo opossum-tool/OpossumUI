@@ -73,4 +73,5 @@ export interface ChartDataItem extends Record<string, unknown> {
   color?: string;
   onActivate?: () => void;
   actionDescription?: string;
+  description?: string;
 }

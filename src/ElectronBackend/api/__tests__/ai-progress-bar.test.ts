@@ -2,11 +2,16 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import type {
+  AiAttributes,
+  PersistedPackageInfo,
+} from '../../../shared/shared-types';
 import {
   initializeDbWithTestData,
   pathsToResources,
 } from '../../../testing/global-test-helpers';
 import {
+  aiAttributionStatistics,
   getAiProgressBarData,
   getNextAttributionToReviewForAi,
   hasAiAttributions,
@@ -82,10 +87,10 @@ async function initializeAiData() {
 test('counts distinct writable manual AI attributions in all four states', async () => {
   await initializeAiData();
   expect((await getAiProgressBarData()).result).toEqual({
-    nonDeferredUnmodified: 1,
-    nonDeferredModified: 1,
-    deferredModified: 1,
-    deferredUnmodified: 3,
+    noReviewNeeded: 1,
+    humanModified: 1,
+    reviewed: 0,
+    needsReview: 4,
   });
 });
 
@@ -114,6 +119,14 @@ test('cycles through pending attributions on folders and files and wraps around'
         selectedAttributionUuid: 'b',
       })
     ).result,
+  ).toEqual({ attributionUuid: 'c', resourcePath: '/folder/' });
+  expect(
+    (
+      await getNextAttributionToReviewForAi({
+        selectedResourcePath: '/folder/',
+        selectedAttributionUuid: 'c',
+      })
+    ).result,
   ).toEqual({ attributionUuid: 'f', resourcePath: '/other.ts' });
   expect(
     (
@@ -137,10 +150,10 @@ test('keeps AI availability without pending or writable manual AI attributions',
   });
   expect((await hasAiAttributions()).result).toBe(true);
   expect((await getAiProgressBarData()).result).toEqual({
-    nonDeferredUnmodified: 0,
-    nonDeferredModified: 0,
-    deferredModified: 0,
-    deferredUnmodified: 0,
+    noReviewNeeded: 0,
+    humanModified: 0,
+    reviewed: 0,
+    needsReview: 0,
   });
   expect(
     (
@@ -218,5 +231,116 @@ test('finds the first writable link of a widely linked pending attribution and s
         selectedAttributionUuid: '',
       })
     ).result,
-  ).toEqual({ attributionUuid: 'pending', resourcePath: writablePaths[0] });
+  ).toEqual({ attributionUuid: 'modified', resourcePath: writablePaths[0] });
 });
+
+test.each([
+  {
+    scenario: 'unchanged AI output',
+    fields: { packageName: { value: 'Package' } },
+    state: 'noReviewNeeded',
+  },
+  {
+    scenario: 'a human modification',
+    fields: { packageName: { value: 'Original' } },
+    state: 'humanModified',
+  },
+  {
+    scenario: 'a reviewed unchanged field',
+    fields: {
+      packageName: { value: 'Package', deferred: true, reviewed: true },
+    },
+    state: 'reviewed',
+  },
+  {
+    scenario: 'a reviewed modified field',
+    fields: {
+      packageName: { value: 'Original', deferred: true, reviewed: true },
+    },
+    state: 'reviewed',
+  },
+  {
+    scenario: 'a modified outstanding field',
+    fields: { packageName: { value: 'Original', deferred: true } },
+    state: 'needsReview',
+  },
+  {
+    scenario: 'a partial review',
+    fields: {
+      packageName: { value: 'Package', deferred: true, reviewed: true },
+      packageVersion: { deferred: true },
+    },
+    state: 'needsReview',
+  },
+  {
+    scenario: 'a first-party change making a legal deferral inapplicable',
+    fields: {
+      firstParty: { value: false },
+      licenseName: { deferred: true },
+    },
+    firstParty: true,
+    state: 'humanModified',
+  },
+  {
+    scenario: 'an inapplicable deferral without human changes',
+    fields: {
+      packageName: { value: 'Package' },
+      firstParty: { value: true },
+      licenseName: { deferred: true },
+    },
+    firstParty: true,
+    state: 'noReviewNeeded',
+  },
+] satisfies Array<{
+  scenario: string;
+  fields: AiAttributes['fields'];
+  firstParty?: boolean;
+  state: keyof Awaited<ReturnType<typeof getAiProgressBarData>>['result'];
+}>)(
+  'classifies $scenario consistently and exclusively',
+  async ({ fields, state, ...options }) => {
+    const attribution: PersistedPackageInfo = {
+      id: 'ai',
+      criticality: 0,
+      packageName: 'Package',
+      firstParty: 'firstParty' in options ? options.firstParty : false,
+      aiAttributes: { fields },
+    };
+    await initializeDbWithTestData({
+      resources: pathsToResources(['/file.ts']),
+      manualAttributions: {
+        attributions: { ai: attribution },
+        resourcesToAttributions: { '/file.ts': ['ai'] },
+        attributionsToResources: { ai: ['/file.ts'] },
+      },
+    });
+    const expected = {
+      noReviewNeeded: 0,
+      humanModified: 0,
+      reviewed: 0,
+      needsReview: 0,
+      [state]: 1,
+    };
+    expect((await getAiProgressBarData()).result).toEqual(expected);
+    expect(
+      Object.fromEntries(
+        (await aiAttributionStatistics()).result.map(({ name, count }) => [
+          name,
+          count,
+        ]),
+      ),
+    ).toEqual({ ...expected, nonAi: 0 });
+    expect(
+      (
+        await getNextAttributionToReviewForAi({
+          selectedResourcePath: '/',
+          selectedAttributionUuid: '',
+        })
+      ).result,
+    ).toEqual(
+      state === 'needsReview'
+        ? { attributionUuid: 'ai', resourcePath: '/file.ts' }
+        : null,
+    );
+  },
+);

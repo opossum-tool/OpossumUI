@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { deserializeAttributions } from '../ElectronBackend/input/parseInputData';
 import { MANUAL_ATTRIBUTION_FILTERS_AUDIT } from '../Frontend/state/variables/use-filters';
 import { getParsedInputFileEnrichedWithTestData } from '../Frontend/test-helpers/general-test-helpers';
+import { Criticality } from '../shared/shared-types';
 import { text } from '../shared/text';
 import { getAiOriginalFields } from '../testing/ai-attribution';
 import { faker } from '../testing/Faker';
@@ -678,6 +679,119 @@ describe('filtering attributions', () => {
     await closeFilterMenu();
     await expectReportAttributionsShown([humanModifiedId]);
     await expectReportAttributionsNotShown([deferredId, plainAiId, otherId]);
+  });
+
+  it('filters human-reviewed AI attributions in audit view', async () => {
+    const reviewed = {
+      id: 'reviewed',
+      criticality: Criticality.None,
+      packageName: 'Reviewed',
+      aiAttributes: {
+        fields: {
+          packageName: { value: 'Reviewed', deferred: true, reviewed: true },
+        },
+      },
+    };
+    const partiallyReviewed = {
+      id: 'partially-reviewed',
+      criticality: Criticality.None,
+      packageName: 'Partially reviewed',
+      aiAttributes: {
+        fields: {
+          packageName: {
+            value: 'Partially reviewed',
+            deferred: true,
+            reviewed: true,
+          },
+          packageVersion: { deferred: true },
+        },
+      },
+    };
+    await renderApp({
+      data: getParsedInputFileEnrichedWithTestData({
+        resources: { 'file.ts': 1 },
+        manualAttributions: {
+          [reviewed.id]: reviewed,
+          [partiallyReviewed.id]: partiallyReviewed,
+        },
+        resourcesToManualAttributions: {
+          '/file.ts': [reviewed.id, partiallyReviewed.id],
+        },
+      }),
+    });
+    await gotoResource('file.ts');
+    await expectPackageCards(ATTRIBUTIONS_PANEL, [reviewed, partiallyReviewed]);
+
+    await applyPanelFilter(ATTRIBUTIONS_PANEL, 'aiReviewed');
+
+    await expectPackageCards(
+      ATTRIBUTIONS_PANEL,
+      [reviewed],
+      [partiallyReviewed],
+    );
+  });
+
+  it('combines human-reviewed and human-modified AI filters in report view', async () => {
+    await renderApp({
+      data: getParsedInputFileEnrichedWithTestData({
+        resources: { 'file.ts': 1 },
+        manualAttributions: {
+          reviewed: {
+            id: 'reviewed',
+            criticality: 0,
+            packageName: 'Reviewed',
+            aiAttributes: {
+              fields: {
+                packageName: {
+                  value: 'Reviewed',
+                  deferred: true,
+                  reviewed: true,
+                },
+              },
+            },
+          },
+          reviewedModified: {
+            id: 'reviewedModified',
+            criticality: 0,
+            packageName: 'Reviewed and edited',
+            aiAttributes: {
+              fields: {
+                packageName: {
+                  value: 'original',
+                  deferred: true,
+                  reviewed: true,
+                },
+              },
+            },
+          },
+          pendingModified: {
+            id: 'pendingModified',
+            criticality: 0,
+            packageName: 'Edited but not reviewed',
+            aiAttributes: {
+              fields: { packageName: { value: 'original', deferred: true } },
+            },
+          },
+        },
+        resourcesToManualAttributions: {
+          '/file.ts': ['reviewed', 'reviewedModified', 'pendingModified'],
+        },
+      }),
+    });
+    await gotoReportView();
+    await expectReportAttributionsShown([
+      'reviewed',
+      'reviewedModified',
+      'pendingModified',
+    ]);
+
+    await clickFilterMenuButton(getReportView());
+    await clickFilterMenuItem(text.filters.aiReviewed);
+    await clickFilterMenuItem(text.filters.aiHumanModified);
+    await closeFilterMenu();
+
+    await expectReportAttributionsShown(['reviewedModified']);
+    await expectReportAttributionsNotShown(['reviewed', 'pendingModified']);
   });
 
   it('updates AI filter counts after an AI attribution is human-modified', async () => {

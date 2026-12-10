@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor } from '@testing-library/react';
 
 import {
   getPendingAttributionNavigation,
@@ -16,21 +15,30 @@ import { faker } from '../testing/Faker';
 import { renderApp } from '../testing/render-app';
 import {
   ATTRIBUTIONS_PANEL,
+  clickAiReviewAction,
+  clickAiReviewFilter,
+  clickPackageCard,
   clickPopupButton,
   clickProgressBar,
-  expectFormFieldValues,
+  clickTopBarViewButton,
+  editAiReviewComment,
+  editAiReviewPackageName,
+  expandAiReviewField,
+  expectAiProgressBarCounts,
+  expectAiReviewComment,
+  expectAiReviewFilterSelected,
+  expectAiReviewPackageName,
   expectPackageCards,
+  expectPathBarCrumbs,
   expectPopupHidden,
-  expectSelectedTabIs,
-  expectTabsShown,
-  fillFormField,
+  expectProgressBarModeIs,
+  expectProgressBarOptionNotOffered,
+  expectSearchValue,
+  expectViewIsActive,
   fillPanelSearch,
   saveChangesInAttributionColumn,
   selectProgressBar,
-  selectTab,
 } from '../testing/ui';
-
-const aiText = text.topBar.switchableProgressBar.aiBar;
 
 async function renderAiProject(selectAiBar = true) {
   await renderApp({
@@ -74,16 +82,28 @@ async function renderAiProject(selectAiBar = true) {
           packageName: 'Modified AI output',
           aiAttributes: { fields: { packageName: { value: 'original' } } },
         },
+        f: {
+          id: 'f',
+          criticality: 0,
+          packageName: 'Reviewed output',
+          aiAttributes: {
+            fields: {
+              packageName: {
+                value: 'Reviewed output',
+                deferred: true,
+                reviewed: true,
+              },
+            },
+          },
+        },
       },
       resourcesToManualAttributions: {
-        '/file.ts': ['ordinary', 'a', 'b', 'c', 'd', 'e'],
+        '/file.ts': ['ordinary', 'a', 'b', 'c', 'd', 'e', 'f'],
         '/other.ts': ['a'],
       },
     }),
   });
-  await screen.findByLabelText(
-    text.topBar.switchableProgressBar.selectAriaLabel,
-  );
+  await expectProgressBarModeIs('Attributions');
   if (selectAiBar) {
     await selectProgressBar('AI');
   }
@@ -92,9 +112,7 @@ async function renderAiProject(selectAiBar = true) {
 test('checks AI availability on opening a file but only loads counts after selecting AI review', async () => {
   await renderAiProject(false);
   const api = vi.mocked(window.electronAPI.api);
-  await screen.findByLabelText(
-    text.topBar.switchableProgressBar.attributionBar.ariaLabel,
-  );
+  await expectProgressBarModeIs('Attributions');
   expect(
     api.mock.calls.some(([command]) => command === 'hasAiAttributions'),
   ).toBe(true);
@@ -102,81 +120,58 @@ test('checks AI availability on opening a file but only loads counts after selec
     api.mock.calls.some(([command]) => command === 'getAiProgressBarData'),
   ).toBe(false);
   await selectProgressBar('AI');
-  await expectAiTooltip({ deferredUnmodified: 2 });
+  await expectAiProgressBarCounts({ needsReview: 3 });
   expect(
     api.mock.calls.some(([command]) => command === 'getAiProgressBarData'),
   ).toBe(true);
 });
 
-async function expectAiTooltip(
-  counts: Partial<
-    Record<
-      | 'nonDeferredUnmodified'
-      | 'nonDeferredModified'
-      | 'deferredModified'
-      | 'deferredUnmodified',
-      number
-    >
-  >,
-) {
-  await userEvent.hover(screen.getByLabelText(aiText.ariaLabel));
-  const tooltip = await screen.findByRole('tooltip', {
-    name: /AI attributions/,
-  });
-  const table = within(tooltip).getByRole('table', { name: aiText.intro });
-  expect(
-    within(table)
-      .getAllByRole('columnheader')
-      .map((header) => header.textContent),
-  ).toEqual([aiText.status, aiText.unmodified, aiText.humanModified]);
-  await waitFor(() => {
-    for (const [key, count] of Object.entries(counts)) {
-      const rowLabel = key.startsWith('nonDeferred')
-        ? aiText.nonDeferred
-        : aiText.deferred;
-      const row = within(table).getByRole('row', {
-        name: new RegExp(`^${rowLabel}`),
-      });
-      const cells = within(row).getAllByRole('cell');
-      expect(cells[key.endsWith('Unmodified') ? 0 : 1]).toHaveTextContent(
-        String(count),
-      );
-    }
-    if (counts.deferredUnmodified !== undefined) {
-      expect(tooltip).toHaveTextContent(
-        `${aiText.needsManualInput}: ${counts.deferredUnmodified}`,
-      );
-      expect(tooltip).toHaveTextContent(
-        counts.deferredUnmodified ? aiText.navigationHint : aiText.completed,
-      );
-    }
-  });
-  await userEvent.unhover(screen.getByLabelText(aiText.ariaLabel));
-}
-
-test('shows four states, selects exact pending attributions, and updates after an edit', async () => {
+test('shows four states, cycles through pending attributions in AI review, and updates after an edit', async () => {
   await renderAiProject();
-  await expectAiTooltip({
-    nonDeferredUnmodified: 1,
-    nonDeferredModified: 1,
-    deferredModified: 1,
-    deferredUnmodified: 2,
+  await expectAiProgressBarCounts({
+    noReviewNeeded: 1,
+    humanModified: 1,
+    reviewed: 1,
+    needsReview: 3,
   });
   await fillPanelSearch('attributions-panel-header', 'Ordinary');
   await clickProgressBar();
-  await expectFormFieldValues({ name: 'Pending A' });
+  await expectAiReviewPackageName('Pending A');
+  await expectAiReviewFilterSelected('deferred');
   await clickProgressBar();
-  await expectFormFieldValues({ name: 'Pending B' });
-  fillFormField('name', 'Pending B edited');
+  await expectAiReviewPackageName('Pending B');
+  await editAiReviewPackageName('Pending B edited');
   await saveChangesInAttributionColumn();
-  await expectAiTooltip({ deferredModified: 2, deferredUnmodified: 1 });
+  await expectAiProgressBarCounts({ humanModified: 1, needsReview: 3 });
   await clickProgressBar();
-  await expectFormFieldValues({ name: 'Pending A' });
+  await expectAiReviewPackageName('Modified deferred');
   await clickProgressBar();
-  await expectFormFieldValues({ name: 'Pending A' });
+  await expectAiReviewPackageName('Pending A');
+  await clickProgressBar();
+  await expectAiReviewPackageName('Pending B edited');
 });
 
-test('reselecting the current pending AI attribution reveals it after switching tabs', async () => {
+test('moves an attribution to Reviewed only after saving its last field review', async () => {
+  await renderAiProject();
+  await clickTopBarViewButton('aiReview');
+  await clickPackageCard(ATTRIBUTIONS_PANEL, {
+    id: 'b',
+    criticality: 0,
+    packageName: 'Pending B',
+  });
+  await expandAiReviewField(text.attributionColumn.packageName);
+  await clickAiReviewAction('review');
+  await expectAiProgressBarCounts({ needsReview: 3, reviewed: 1 });
+  await saveChangesInAttributionColumn();
+  await expectAiProgressBarCounts({
+    needsReview: 2,
+    reviewed: 2,
+    humanModified: 1,
+    noReviewNeeded: 1,
+  });
+});
+
+test('reselecting the current pending AI attribution resets incompatible filters and search', async () => {
   const { store } = await renderApp({
     data: getParsedInputFileEnrichedWithTestData({
       resources: faker.opossum.resources({
@@ -199,31 +194,24 @@ test('reselecting the current pending AI attribution reveals it after switching 
       }),
     }),
   });
-  await screen.findByLabelText(
-    text.topBar.switchableProgressBar.selectAriaLabel,
-  );
   await selectProgressBar('AI');
   await clickProgressBar();
-  await expectFormFieldValues({ name: 'Pending' });
+  await expectAiReviewPackageName('Pending');
   await waitFor(() => {
     expect(getPendingAttributionNavigation(store.getState())).toBeNull();
   });
   const selectedResourceId = getSelectedResourceId(store.getState());
   const selectedAttributionId = getSelectedAttributionId(store.getState());
 
-  await expectSelectedTabIs(ATTRIBUTIONS_PANEL, 'resource');
-  await expectTabsShown(ATTRIBUTIONS_PANEL, ['resource', 'unrelated']);
-  await selectTab(ATTRIBUTIONS_PANEL, 'unrelated');
-  await expectSelectedTabIs(ATTRIBUTIONS_PANEL, 'unrelated');
-  await expectPackageCards(ATTRIBUTIONS_PANEL, [
-    { id: 'other', criticality: 0, packageName: 'Other' },
-  ]);
-  expect(getSelectedAttributionId(store.getState())).toBe(
-    selectedAttributionId,
-  );
+  await fillPanelSearch('ai-review-attributions-header', 'No matching package');
+  await expectPackageCards(ATTRIBUTIONS_PANEL, []);
+  await clickAiReviewFilter('reviewed');
+  await expectAiReviewFilterSelected('reviewed');
 
   await clickProgressBar();
-  await expectSelectedTabIs(ATTRIBUTIONS_PANEL, 'resource');
+  await expectAiReviewFilterSelected('deferred');
+  await expectSearchValue('ai-review-attributions-header', '');
+  await expectAiReviewPackageName('Pending');
   await expectPackageCards(ATTRIBUTIONS_PANEL, [
     {
       id: 'pending',
@@ -243,21 +231,26 @@ test('reselecting the current pending AI attribution reveals it after switching 
 test('preserves unsaved edits on cancel and navigates on discard', async () => {
   await renderAiProject();
   await clickProgressBar();
-  await expectFormFieldValues({ name: 'Pending A' });
-  fillFormField('comment', 'Unsaved input');
+  await expectAiReviewPackageName('Pending A');
+  await editAiReviewComment('Unsaved input');
+  await clickAiReviewFilter('reviewed');
+  await fillPanelSearch('ai-review-attributions-header', 'Reviewed');
   await clickProgressBar();
   await clickPopupButton('unsaved changes popup', text.buttons.cancel);
   await expectPopupHidden('unsaved changes popup');
-  await expectFormFieldValues({
-    name: 'Pending A',
-    comment: 'Unsaved input',
-  });
+  await expectAiReviewPackageName('Pending A');
+  await expectAiReviewComment('Unsaved input');
+  await expectAiReviewFilterSelected('reviewed');
+  await expectSearchValue('ai-review-attributions-header', 'Reviewed');
   await clickProgressBar();
   await clickPopupButton(
     'unsaved changes popup',
     text.unsavedChangesPopup.discard,
   );
-  await expectFormFieldValues({ name: 'Pending B', comment: '' });
+  await expectAiReviewPackageName('Pending B');
+  await expectAiReviewComment('—');
+  await expectAiReviewFilterSelected('deferred');
+  await expectSearchValue('ai-review-attributions-header', '');
 });
 
 test('offers a completed AI review bar when no AI attribution is deferred', async () => {
@@ -275,20 +268,15 @@ test('offers a completed AI review bar when no AI attribution is deferred', asyn
       resourcesToManualAttributions: { '/file.ts': ['ai'] },
     }),
   });
-  await screen.findByLabelText(
-    text.topBar.switchableProgressBar.selectAriaLabel,
-  );
   await selectProgressBar('AI');
-  await expectAiTooltip({
-    nonDeferredUnmodified: 1,
-    nonDeferredModified: 0,
-    deferredModified: 0,
-    deferredUnmodified: 0,
+  await expectAiProgressBarCounts({
+    noReviewNeeded: 1,
+    humanModified: 0,
+    reviewed: 0,
+    needsReview: 0,
   });
   await clickProgressBar();
-  expect(
-    within(screen.getByLabelText('path bar')).queryByText('file.ts'),
-  ).not.toBeInTheDocument();
+  await expectPathBarCrumbs([], ['file.ts']);
 });
 
 test('does not offer AI review without AI attributions', async () => {
@@ -298,17 +286,10 @@ test('does not offer AI review without AI attributions', async () => {
     }),
     userSettings: { showCriticality: true },
   });
-  await userEvent.click(
-    await screen.findByLabelText(
-      text.topBar.switchableProgressBar.selectAriaLabel,
-    ),
-  );
-  expect(
-    screen.queryByRole('option', { name: aiText.selectLabel }),
-  ).not.toBeInTheDocument();
+  await expectProgressBarOptionNotOffered('AI');
 });
 
-test('reveals a pending attribution beyond the first page when navigating from Report', async () => {
+test('opens the next pending attribution in AI review when navigating from Report', async () => {
   const ordinary = Object.fromEntries(
     Array.from({ length: 205 }, (_, index) => [
       `ordinary-${index}`,
@@ -338,16 +319,10 @@ test('reveals a pending attribution beyond the first page when navigating from R
       },
     }),
   });
-  await screen.findByLabelText(
-    text.topBar.switchableProgressBar.selectAriaLabel,
-  );
   await selectProgressBar('AI');
-  await userEvent.click(
-    screen.getByRole('button', { name: text.topBar.report }),
-  );
+  await clickTopBarViewButton('report');
   await clickProgressBar();
-  await expectFormFieldValues({ name: 'ZZZ pending' });
-  expect(
-    screen.getByRole('button', { name: text.topBar.audit }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expectAiReviewPackageName('ZZZ pending');
+  await expectAiReviewFilterSelected('deferred');
+  await expectViewIsActive('aiReview');
 });

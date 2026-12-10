@@ -100,7 +100,7 @@ export function useAttributionFilterOptions({
     () =>
       compact([
         ...quickfilterOptions,
-        ...filterOptions.map(({ key, label, icon }) => {
+        ...filterOptions.map(({ key, label, icon, tooltip }) => {
           const count = filterProps?.[key];
 
           return {
@@ -113,6 +113,7 @@ export function useAttributionFilterOptions({
                 ? `${label} (${new Intl.NumberFormat().format(count)})`
                 : label,
             icon,
+            tooltip,
             onAdd: () =>
               setFilters({
                 ...filters,

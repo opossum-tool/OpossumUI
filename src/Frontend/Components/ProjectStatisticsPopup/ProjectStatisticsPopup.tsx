@@ -11,7 +11,6 @@ import MuiTypography from '@mui/material/Typography';
 import MuiBox from '@mui/system/Box';
 import { type PropsWithChildren, useState } from 'react';
 
-import type { AttributionFilterKey } from '../../../shared/attribution-filters';
 import type { LicenseOption } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 import { criticalityColor, OpossumColors, Sizing } from '../../shared-styles';
@@ -36,6 +35,7 @@ import { PieChart } from '../PieChart/PieChart';
 import { Spinner } from '../Spinner/Spinner';
 import { ChartCard } from './ProjectStatisticsPopup.style';
 import {
+  AI_ATTRIBUTION_QUICKFILTERS,
   type AiAttributionStateName,
   CRITICALITY_LABEL,
   orderAiAttributionStates,
@@ -45,12 +45,12 @@ import {
 const criticalityLabels: Record<number, string> = CRITICALITY_LABEL;
 const criticalityColors: Record<number, string> = criticalityColor;
 
-// Other AI states require negated filters, which aren't supported.
-const AI_ATTRIBUTION_QUICKFILTERS: Partial<
-  Record<AiAttributionStateName, Array<AttributionFilterKey>>
-> = {
-  deferredModified: ['aiDeferred', 'aiHumanModified'],
+const aiStateLabels = {
+  ...text.aiAttributionStates.labels,
+  nonAi: text.projectStatisticsPopup.charts.aiAttributionStates.nonAi,
 };
+const aiStateDescriptions: Partial<Record<AiAttributionStateName, string>> =
+  text.aiAttributionStates.descriptions;
 
 // Popup size floor for both width and height, fixed px (not spacing-scaled);
 // the viewport terms in the calc() strings stay fluid.
@@ -403,8 +403,8 @@ export const ProjectStatisticsPopup: React.FC = () => {
                     const quickfilter = AI_ATTRIBUTION_QUICKFILTERS[item.name];
                     return {
                       id: item.name,
-                      name: text.projectStatisticsPopup.charts
-                        .aiAttributionStates[item.name],
+                      name: aiStateLabels[item.name],
+                      description: aiStateDescriptions[item.name],
                       count: item.count,
                       actionDescription: quickfilter
                         ? text.projectStatisticsPopup.actions.attributions

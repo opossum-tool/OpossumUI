@@ -32,6 +32,17 @@ export function ChartTooltipContent(props: ChartTooltipContentProps) {
       <div>
         {item.name}: {item.count}
       </div>
+      {item.description && (
+        <div
+          style={{
+            marginTop: theme.spacing(1),
+            maxWidth: '24rem',
+            whiteSpace: 'normal',
+          }}
+        >
+          {item.description}
+        </div>
+      )}
       {description && (
         <div
           style={{

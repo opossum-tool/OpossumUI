@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import type { AttributionFilterKey } from '../../../shared/attribution-filters';
 import { Criticality } from '../../../shared/shared-types';
 import { text } from '../../../shared/text';
 
@@ -29,18 +30,25 @@ export function transformName<
 // Chart order for the AI attribution states, most interesting first. Any
 // non-AI attributions are unexpected: for AI-reviewed projects there should
 // be none, and an existing one was added manually, so it comes first. Next
-// the states that still need review attention (deferred). The bulk
-// categories (non-deferred and unmodified) are usually the largest share by
-// far and the least interesting, so they go last.
+// the states that still need review attention. The default AI output is
+// usually the largest share by far and the least interesting, so it goes last.
 const AI_STATE_INTEREST_ORDER = [
   'nonAi',
-  'deferredModified',
-  'deferredUnmodified',
-  'nonDeferredModified',
-  'nonDeferredUnmodified',
+  'needsReview',
+  'reviewed',
+  'humanModified',
+  'noReviewNeeded',
 ] as const;
 
 export type AiAttributionStateName = (typeof AI_STATE_INTEREST_ORDER)[number];
+
+export const AI_ATTRIBUTION_QUICKFILTERS: Partial<
+  Record<AiAttributionStateName, Array<AttributionFilterKey>>
+> = {
+  needsReview: ['aiDeferred'],
+  reviewed: ['aiReviewed'],
+  humanModified: ['aiHumanModified'],
+};
 
 export function orderAiAttributionStates(
   states: Array<{ name: AiAttributionStateName; count: number }>,

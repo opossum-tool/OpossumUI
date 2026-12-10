@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect } from 'vitest';
 
+import type { QueryResult } from '../../ElectronBackend/api/queries';
 import { classificationStepDescription } from '../../Frontend/Components/ProgressBar/ProgressBar.util';
 import { text } from '../../shared/text';
 import { escapeRegExp, SETTLED_TIMEOUT } from './common';
@@ -45,12 +46,9 @@ export async function gotoReportView(): Promise<void> {
   await expectViewIsActive('report');
 }
 
-export async function expectViewIsActive(
-  view: 'audit' | 'report',
-): Promise<void> {
+export async function expectViewIsActive(view: TopBarView): Promise<void> {
   await waitFor(() => {
-    const viewActiveButtonName =
-      view === 'audit' ? text.topBar.audit : text.topBar.report;
+    const viewActiveButtonName = TOP_BAR_VIEW_LABELS[view];
     const viewInactiveButtonName =
       view === 'audit' ? text.topBar.report : text.topBar.audit;
     expect(
@@ -85,6 +83,39 @@ export async function clickProgressBar(): Promise<void> {
   await userEvent.click(progressBar);
 }
 
+export async function expectAiProgressBarCounts(
+  counts: Partial<QueryResult<'getAiProgressBarData'>>,
+): Promise<void> {
+  const aiText = text.topBar.switchableProgressBar.aiBar;
+  await userEvent.hover(screen.getByLabelText(aiText.ariaLabel));
+  const tooltip = await screen.findByRole('tooltip', {
+    name: /AI attributions/,
+  });
+  const table = within(tooltip).getByRole('table', { name: aiText.intro });
+  await waitFor(() => {
+    for (const key of Object.keys(counts) as Array<keyof typeof counts>) {
+      const row = within(table).getByRole('row', {
+        name: (name) =>
+          name.startsWith(`${text.aiAttributionStates.labels[key]} `),
+      });
+      const cells = within(row).getAllByRole('cell');
+      expect(cells[0]).toHaveTextContent(String(counts[key]));
+      expect(cells[1]).toHaveTextContent(
+        text.aiAttributionStates.descriptions[key],
+      );
+    }
+    if (counts.needsReview !== undefined) {
+      expect(tooltip).toHaveTextContent(
+        `${aiText.needsHumanReview}: ${counts.needsReview}`,
+      );
+      expect(tooltip).toHaveTextContent(
+        counts.needsReview ? aiText.navigationHint : aiText.completed,
+      );
+    }
+  }, SETTLED_TIMEOUT);
+  await userEvent.unhover(screen.getByLabelText(aiText.ariaLabel));
+}
+
 type ProgressBarMode =
   'Attributions' | 'Criticalities' | 'Classifications' | 'AI';
 
@@ -108,7 +139,9 @@ const PROGRESS_BAR_MODE_INTROS: Record<ProgressBarTooltipMode, string> = {
   Classifications: text.topBar.switchableProgressBar.classificationBar.intro,
 };
 
-async function expectProgressBarModeIs(mode: ProgressBarMode): Promise<void> {
+export async function expectProgressBarModeIs(
+  mode: ProgressBarMode,
+): Promise<void> {
   await waitFor(() => {
     expect(screen.getByTestId('progress-bar')).toHaveAttribute(
       'aria-label',
@@ -119,7 +152,9 @@ async function expectProgressBarModeIs(mode: ProgressBarMode): Promise<void> {
 
 export async function selectProgressBar(mode: ProgressBarMode): Promise<void> {
   await userEvent.click(
-    screen.getByLabelText(text.topBar.switchableProgressBar.selectAriaLabel),
+    await screen.findByLabelText(
+      text.topBar.switchableProgressBar.selectAriaLabel,
+    ),
   );
   await userEvent.click(
     await screen.findByRole('option', {
@@ -127,6 +162,21 @@ export async function selectProgressBar(mode: ProgressBarMode): Promise<void> {
     }),
   );
   await expectProgressBarModeIs(mode);
+}
+
+export async function expectProgressBarOptionNotOffered(
+  mode: ProgressBarMode,
+): Promise<void> {
+  await userEvent.click(
+    await screen.findByLabelText(
+      text.topBar.switchableProgressBar.selectAriaLabel,
+    ),
+  );
+  expect(
+    screen.queryByRole('option', {
+      name: PROGRESS_BAR_MODE_TEXT[mode].selectLabel,
+    }),
+  ).not.toBeInTheDocument();
 }
 
 export interface ProgressBarTooltipValues {

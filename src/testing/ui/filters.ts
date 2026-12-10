@@ -16,6 +16,7 @@ const FILTER_MENU_LABELS = {
   aiDeferred: text.filters.aiDeferred,
   aiGenerated: text.filters.aiGenerated,
   aiHumanModified: text.filters.aiHumanModified,
+  aiReviewed: text.filters.aiReviewed,
   unreviewed: text.filters.unreviewed,
   previouslyPreferred: text.filters.previouslyPreferred,
 } as const;

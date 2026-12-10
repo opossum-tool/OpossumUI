@@ -12,37 +12,23 @@ import type { AiProgressBarSteps } from './ProgressBar.util';
 const aiText = text.topBar.switchableProgressBar.aiBar;
 
 export function AiProgressBarTooltip({ steps }: { steps: AiProgressBarSteps }) {
-  const pendingCount = steps.deferredUnmodified.count;
+  const pendingCount = steps.needsReview.count;
   const formatCount = (count: number) => new Intl.NumberFormat().format(count);
-  const rows = [
-    {
-      label: aiText.nonDeferred,
-      unmodified: 'nonDeferredUnmodified',
-      modified: 'nonDeferredModified',
-    },
-    {
-      label: aiText.deferred,
-      unmodified: 'deferredUnmodified',
-      modified: 'deferredModified',
-    },
-  ] satisfies Array<{
-    label: string;
-    unmodified: keyof AiProgressBarSteps;
-    modified: keyof AiProgressBarSteps;
-  }>;
+  const rows = Object.entries(steps) as Array<
+    [keyof AiProgressBarSteps, AiProgressBarSteps[keyof AiProgressBarSteps]]
+  >;
 
   return (
     <Box sx={{ whiteSpace: 'normal' }}>
       <Box sx={{ fontWeight: 'bold', mb: Sizing.Tiny }}>{aiText.intro}</Box>
       <Box sx={{ fontWeight: 'bold', mb: Sizing.Tiny }}>
-        {aiText.needsManualInput}: {formatCount(pendingCount)}
+        {aiText.needsHumanReview}: {formatCount(pendingCount)}
       </Box>
       <Box
         component="table"
         aria-label={aiText.intro}
         sx={{
           width: '100%',
-          tableLayout: 'fixed',
           borderSpacing: 0,
           '& th, & td': {
             py: Sizing.Tiny,
@@ -50,8 +36,8 @@ export function AiProgressBarTooltip({ steps }: { steps: AiProgressBarSteps }) {
             verticalAlign: 'middle',
             overflowWrap: 'anywhere',
           },
-          '& thead th': { textAlign: 'right' },
-          '& thead th:first-of-type': { textAlign: 'left' },
+          '& thead th': { textAlign: 'left' },
+          '& thead th:nth-of-type(2)': { textAlign: 'right' },
           '& tbody th': { textAlign: 'left', fontWeight: 'normal' },
           '& td': { textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
         }}
@@ -59,32 +45,33 @@ export function AiProgressBarTooltip({ steps }: { steps: AiProgressBarSteps }) {
         <thead>
           <tr>
             <th scope="col">{aiText.status}</th>
-            <th scope="col">{aiText.unmodified}</th>
-            <th scope="col">{aiText.humanModified}</th>
+            <th scope="col">{aiText.count}</th>
+            <th scope="col">{aiText.explanation}</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.label}>
-              <th scope="row">{row.label}</th>
-              {[row.unmodified, row.modified].map((key) => (
-                <td key={key}>
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'flex-end',
-                      gap: Sizing.Tiny,
-                    }}
-                  >
-                    <CircleIcon
-                      fontSize="inherit"
-                      sx={{ color: steps[key].color, flexShrink: 0 }}
-                    />
-                    <span>{formatCount(steps[key].count)}</span>
-                  </Box>
-                </td>
-              ))}
+          {rows.map(([key, step]) => (
+            <tr key={key}>
+              <th scope="row">{text.aiAttributionStates.labels[key]}</th>
+              <td>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    gap: Sizing.Tiny,
+                  }}
+                >
+                  <CircleIcon
+                    fontSize="inherit"
+                    sx={{ color: step.color, flexShrink: 0 }}
+                  />
+                  <span>{formatCount(step.count)}</span>
+                </Box>
+              </td>
+              <td style={{ textAlign: 'left' }}>
+                {text.aiAttributionStates.descriptions[key]}
+              </td>
             </tr>
           ))}
         </tbody>
