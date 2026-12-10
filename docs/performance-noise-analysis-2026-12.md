@@ -116,8 +116,9 @@ scenarios in the same run (link-signal ~0.9s vs ~1.4s, open-dense-signal-list
 ~0.87s vs ~1.39s, load-file ~39s vs ~60s). The modes correlate only partially
 (29/43 runs agree on link-signal and dense-list mode), so this is partly a
 run-level effect (suspected runner hardware variance) and partly
-scenario-specific. Worth investigating separately; recording runner CPU info
-in the summary `environment` block would settle it.
+scenario-specific. Worth investigating separately; runner CPU model and
+count are now recorded in the summary `environment` block, which should
+settle it.
 
 ## 3. Pre/post-#3505 comparison (runs before vs on/after 2026-11-23)
 
@@ -152,35 +153,39 @@ and open-report-view.merged only have 9–10 post runs).
 **Fix:** discard the warmup repeat for application-startup (or run one
 untimed launch before measuring) and report the median of the remaining
 samples. That alone would drop its CV below the noise threshold and make the
-baseline chain usable again for this scenario.
+baseline chain usable again for this scenario. (Implemented in this change:
+the warmup repeat is excluded from the statistics while remaining part of
+the completeness validation.)
 
-## 5. Release gate and durable history (implemented December 2026)
+## 5. Proposed follow-up: release gating (sketch, not implemented)
 
-The findings above drove a pre-publish performance gate:
+The ticket's long-term goal is to gate release publication behind the
+performance tests. The findings above suggest a design for a follow-up PR
+(nothing below is implemented yet):
 
-- `performance.yml` now runs **before publishing** (called from
-  `publish-release.yml` while the platform builds run in parallel) and
-  blocks `publish` unless the gate passes. Re-running the workflow recovers
-  the draft, and a `force_publish` dispatch input is the escape hatch.
-- The gate (`tools/perf-gate.mjs`) compares the candidate against a
-  baseline derived from the history on the `performance-data` branch
-  (`tools/perf-baseline.mjs`): per scenario, the median of the last 7
-  successful runs' medians, with the regression margin taken from the
-  spread actually observed in those runs. This absorbs the recurring
-  ~1.5× runner bimodality (section 2) instead of blocking on it.
-- Blocking rules: ≥3 scenarios beyond their margin, or any single scenario
-  beyond twice its margin, confirmed by one automatic second measurement
-  attempt. A crashed measurement (twice) blocks too — infrastructure
-  failures cannot silently publish.
-- Every run archives its summary (wrapped with run/changelog metadata) to
-  the `performance-data` branch, replacing the fragile artifact chain.
+- **Durable history:** archive successful run summaries (wrapped with
+  run/changelog metadata) to a dedicated branch such as `performance-data`,
+  replacing the fragile last-success-artifact chain (30-day retention).
+- **Baseline:** per scenario, the median of the last 7 successful runs'
+  medians, with the regression margin taken from the spread actually
+  observed in those runs. This absorbs the recurring ~1.5× runner
+  bimodality (section 2) instead of blocking on it.
+- **Blocking rules:** e.g. ≥3 scenarios beyond their margin, or any single
+  scenario beyond twice its margin, confirmed by one automatic second
+  measurement attempt; a crashed measurement blocks too — infrastructure
+  failures must not silently publish.
+- **Integration:** run the performance workflow before publishing (in
+  parallel to the platform builds) and block `publish` unless it passes,
+  with a dispatch input as the escape hatch.
 
-## 6. Recommendations (as shipped in the December 2026 work)
+## 6. Recommendations (December 2026)
 
-Items 1-4 are implemented in the same change: scenario-boundary save
-settling, warmup-waived startup statistics, durable history + release gate
-(above), and per-scenario noise budgets (`noise-budgets.json`). Item 5
-remains open.
+Items 1, 3 and 5 are implemented in the same change: scenario-boundary save
+settling, warmup-waived startup statistics, and runner CPU/autosave-interval
+recording in the summary `environment` block. The flat 10% noise threshold
+(item 6) is replaced by per-scenario budgets derived from CI history
+(`noise-budgets.json`). Items 2 and 4 (durable baseline storage and baseline
+resetting) remain open; section 5 sketches how gating could build on them.
 
 1. **Failure storm:** make inter-scenario phases resilient to background
    save activity — wait for save-worker idle (or a short quiet period)
