@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import type { AiReviewFilter } from '../../../../shared/ai-review';
+import type { AttributionFilterKey } from '../../../../shared/attribution-filters';
 import {
   attributionFixture,
   initializeAiAttributionFixture,
@@ -197,6 +198,39 @@ describe('AI review counts and filtering', () => {
         navigationScope: 'all',
       });
       expect(navigation.result).toEqual({ found: false });
+    },
+  );
+
+  it.each([
+    {
+      filters: ['aiReviewed'],
+      expectedIds: ['reviewed', 'reviewedFollowUp'],
+    },
+    {
+      filters: ['aiDeferred', 'aiHumanModified'],
+      expectedIds: ['allStatuses'],
+    },
+    {
+      filters: ['aiReviewed', 'aiDeferred'],
+      expectedIds: [],
+    },
+    {
+      filters: ['aiGenerated', 'aiHumanModified'],
+      expectedIds: ['allStatuses', 'modified'],
+    },
+    {
+      filters: ['aiReviewed', 'needsFollowUp'],
+      expectedIds: ['reviewedFollowUp'],
+    },
+  ] satisfies Array<{
+    filters: Array<AttributionFilterKey>;
+    expectedIds: Array<string>;
+  }>)(
+    'combines attribution filters $filters',
+    async ({ filters, expectedIds }) => {
+      const page = await allPage({ ...criteria, aiOnly: false, filters });
+
+      expect(Object.keys(page.result.attributions)).toEqual(expectedIds);
     },
   );
 

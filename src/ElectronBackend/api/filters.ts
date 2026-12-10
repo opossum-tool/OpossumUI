@@ -20,9 +20,8 @@ import {
 } from '../../shared/attribution-filters';
 import { normalizeLicenseSearch } from '../../shared/text-search';
 import {
-  isAiDeferred,
+  getAiReviewFilterExpression,
   isAiGenerated,
-  isAiHumanModified,
 } from '../db/attribution-ai';
 import type { DB } from '../db/generated/databaseTypes';
 
@@ -47,9 +46,10 @@ function getFilters(): Record<
 > {
   const eb = expressionBuilder<DB, 'attribution'>();
   const filters = {
-    aiDeferred: isAiDeferred(eb),
+    aiDeferred: getAiReviewFilterExpression(eb, 'deferred'),
     aiGenerated: isAiGenerated(eb),
-    aiHumanModified: isAiHumanModified(eb),
+    aiHumanModified: getAiReviewFilterExpression(eb, 'humanModified'),
+    aiReviewed: getAiReviewFilterExpression(eb, 'reviewed'),
     currentlyPreferred: eb('preferred', '=', 1),
     excludedFromNotice: eb('exclude_from_notice', '=', 1),
     firstParty: eb('first_party', '=', 1),

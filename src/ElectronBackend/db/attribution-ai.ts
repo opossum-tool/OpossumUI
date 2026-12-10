@@ -189,13 +189,13 @@ export function getAiHumanModifiedExpression(
   );
 }
 
-export function isAiDeferred(
+function isAiDeferred(
   eb: ExpressionBuilder<DB, 'attribution'>,
 ): AliasableExpression<SqlBool> {
   return eb.exists(getAttributionAiQuery(eb).where(getAiDeferredExpression));
 }
 
-export function isAiHumanModified(
+function isAiHumanModified(
   eb: ExpressionBuilder<DB, 'attribution'>,
 ): AliasableExpression<SqlBool> {
   return eb.exists(

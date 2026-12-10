@@ -203,7 +203,7 @@ export const text = {
       noReviewNeeded: 'No human review needed',
     },
     descriptions: {
-      needsReview: 'Some fields flagged by AI still need human review.',
+      needsReview: 'AI flagged some fields as needing human review.',
       reviewed: 'All fields flagged by AI have been marked as reviewed.',
       humanModified:
         'Changed by a human without being flagged for review by AI.',
@@ -487,7 +487,8 @@ export const text = {
   filters: {
     aiDeferred: 'Needs human review',
     aiGenerated: 'AI-generated',
-    aiHumanModified: 'AI human-modified',
+    aiHumanModified: 'Human-modified',
+    aiReviewed: 'Human-reviewed',
     any: 'Any',
     classification: 'Classification',
     criticality: 'Criticality',

@@ -8,6 +8,7 @@ export const ATTRIBUTION_FILTER_KEYS = [
   'aiDeferred',
   'aiGenerated',
   'aiHumanModified',
+  'aiReviewed',
   'currentlyPreferred',
   'excludedFromNotice',
   'firstParty',
