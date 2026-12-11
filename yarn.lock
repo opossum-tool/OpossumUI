@@ -2430,9 +2430,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/eslint-plugin-query@npm:5.108.5":
-  version: 5.108.5
-  resolution: "@tanstack/eslint-plugin-query@npm:5.108.5"
+"@tanstack/eslint-plugin-query@npm:5.108.7":
+  version: 5.108.7
+  resolution: "@tanstack/eslint-plugin-query@npm:5.108.7"
   dependencies:
     "@typescript-eslint/utils": "npm:^8.71.0"
   peerDependencies:
@@ -2441,29 +2441,29 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10/c6b2225e0e44bec3e01654f43ec923095e8ed14e4aaefbd883293b64396ed7a888a19a523eecb7d2ba1b9a25c5eb2f927a102aea9890256b490f259e06a9a32b
+  checksum: 10/4f693371c89927f6602ecf6d21bd77595c2fa227e2fbf20912215c02cfb0d68aae13efee50d7acd35a94991fd11c934f04d52c5b701df1b1f11dfbbd8dea1991
   languageName: node
   linkType: hard
 
-"@tanstack/query-core@npm:5.108.5":
-  version: 5.108.5
-  resolution: "@tanstack/query-core@npm:5.108.5"
-  checksum: 10/79a3d2b4dee444759e05ff2d41717174fedbf21179ca5a08ae9be6bdae7a1a81c6346fc971a392108097490705e82673f5e5c146209c2cee36edb1639af2ed70
+"@tanstack/query-core@npm:5.108.7":
+  version: 5.108.7
+  resolution: "@tanstack/query-core@npm:5.108.7"
+  checksum: 10/55f3f50af732deb3737763e5e5aca336f4d51f522a07ab251cdd90e31c7579f7d2d5a1084f4d7a61f6556cb0723e5aebb1de112c6a5dd42b562677e507f5f5ad
   languageName: node
   linkType: hard
 
-"@tanstack/react-query@npm:5.108.5":
-  version: 5.108.5
-  resolution: "@tanstack/react-query@npm:5.108.5"
+"@tanstack/react-query@npm:5.108.7":
+  version: 5.108.7
+  resolution: "@tanstack/react-query@npm:5.108.7"
   dependencies:
-    "@tanstack/query-core": "npm:5.108.5"
+    "@tanstack/query-core": "npm:5.108.7"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10/c49812a2309b56f3dceb97568c6143d977bf60bf44e130486e97a1aebb261f4a80bf1cdc9bf297d80539d59e3f8046d1df4c27cbeee0a3199512df6606a43308
+  checksum: 10/916ddcfd07a90f0471a8a5a455b8982f15e2a503d2889fa9b6d0e86aff2c2311a1038bfccc9507efd43b161e2a96afef31a5ec8b1db9332350c5f41fa55369ce
   languageName: node
   linkType: hard
 
@@ -7386,8 +7386,8 @@ __metadata:
     "@playwright/test": "npm:1.65.2"
     "@reduxjs/toolkit": "npm:2.16.0"
     "@rolldown/plugin-babel": "npm:0.3.2"
-    "@tanstack/eslint-plugin-query": "npm:5.108.5"
-    "@tanstack/react-query": "npm:5.108.5"
+    "@tanstack/eslint-plugin-query": "npm:5.108.7"
+    "@tanstack/react-query": "npm:5.108.7"
     "@testing-library/dom": "npm:10.4.2"
     "@testing-library/jest-dom": "npm:8.0.0"
     "@testing-library/react": "npm:16.3.3"
