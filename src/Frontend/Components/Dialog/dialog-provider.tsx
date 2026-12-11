@@ -22,10 +22,16 @@ interface DialogRegistry {
 
 export type DialogClassification = 'workflow' | 'reference';
 
+interface OpenDialog {
+  id: string;
+  classification: DialogClassification;
+}
+
 export interface DialogRegistrySnapshot {
   referenceDialogOpen: boolean;
   anyDialogOpen: boolean;
   activityActive: boolean;
+  openDialogs: ReadonlyArray<OpenDialog>;
 }
 
 const DialogRegistryContext = createContext<DialogRegistry | null>(null);
@@ -38,11 +44,13 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
     anyDialogOpen: false,
     activityActive: false,
     referenceDialogOpen: false,
+    openDialogs: [],
   });
   const snapshotRef = useRef<DialogRegistrySnapshot>({
     referenceDialogOpen: false,
     activityActive: false,
     anyDialogOpen: false,
+    openDialogs: [],
   });
   const subscribersRef = useRef(new Set<() => void>());
 
@@ -76,22 +84,26 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   function getCurrentSnapshot(): DialogRegistrySnapshot {
+    const openDialogs = Array.from(
+      openDialogsRef.current,
+      ([id, classification]) => ({
+        id,
+        classification,
+      }),
+    );
     return {
-      anyDialogOpen: openDialogsRef.current.size > 0,
+      anyDialogOpen: openDialogs.length > 0,
       activityActive: activitiesRef.current.size > 0,
-      referenceDialogOpen: [...openDialogsRef.current.values()].some(
-        (classification) => classification === 'reference',
+      referenceDialogOpen: openDialogs.some(
+        (openDialog) => openDialog.classification === 'reference',
       ),
+      openDialogs,
     };
   }
   const notifySnapshotChanged = useCallback(() => {
     const nextSnapshot = getCurrentSnapshot();
     const previousSnapshot = snapshotRef.current;
-    if (
-      nextSnapshot.anyDialogOpen === previousSnapshot.anyDialogOpen &&
-      nextSnapshot.activityActive === previousSnapshot.activityActive &&
-      nextSnapshot.referenceDialogOpen === previousSnapshot.referenceDialogOpen
-    ) {
+    if (isSameSnapshot(nextSnapshot, previousSnapshot)) {
       return;
     }
     snapshotRef.current = nextSnapshot;
@@ -178,5 +190,31 @@ export function useDialogRegistrySnapshot() {
     registry.subscribe,
     registry.getSnapshot,
     registry.getSnapshot,
+  );
+}
+
+function isSameSnapshot(
+  snapshot: DialogRegistrySnapshot,
+  otherSnapshot: DialogRegistrySnapshot,
+): boolean {
+  return (
+    snapshot.anyDialogOpen === otherSnapshot.anyDialogOpen &&
+    snapshot.activityActive === otherSnapshot.activityActive &&
+    snapshot.referenceDialogOpen === otherSnapshot.referenceDialogOpen &&
+    isSameOpenDialogs(snapshot.openDialogs, otherSnapshot.openDialogs)
+  );
+}
+
+function isSameOpenDialogs(
+  openDialogs: ReadonlyArray<OpenDialog>,
+  otherOpenDialogs: ReadonlyArray<OpenDialog>,
+): boolean {
+  if (openDialogs.length !== otherOpenDialogs.length) {
+    return false;
+  }
+  return openDialogs.every(
+    (openDialog, index) =>
+      openDialog.id === otherOpenDialogs[index].id &&
+      openDialog.classification === otherOpenDialogs[index].classification,
   );
 }

@@ -13,11 +13,19 @@ import {
 interface RegisteredDialogProps extends DialogProps {
   ref?: Ref<HTMLDivElement>;
   classification?: DialogClassification;
+  dialogId?: string;
 }
 
 export function Dialog(props: RegisteredDialogProps) {
-  const { open, ref, classification = 'workflow', ...dialogProps } = props;
-  const id = useId();
+  const {
+    open,
+    ref,
+    classification = 'workflow',
+    dialogId,
+    ...dialogProps
+  } = props;
+  const generatedId = useId();
+  const id = dialogId ?? generatedId;
   const { register, unregister } = useDialogRegistration();
 
   useEffect(() => {
