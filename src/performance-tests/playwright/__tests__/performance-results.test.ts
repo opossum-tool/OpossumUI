@@ -1,0 +1,131 @@
+// SPDX-FileCopyrightText: Meta Platforms, Inc. and its affiliates
+// SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+import { describe, expect, it } from 'vitest';
+
+import {
+  aggregatePerformanceResults,
+  type PerformanceResult,
+  renderPerformanceMarkdown,
+} from '../performance-results';
+
+function createResult(overrides: {
+  scenario: string;
+  repeatIndex: number;
+  durationMs: number;
+}): PerformanceResult {
+  return {
+    scenario: overrides.scenario,
+    operation: overrides.scenario,
+    variant: 'baseline',
+    profile: 'test',
+    seed: 1,
+    repeatIndex: overrides.repeatIndex,
+    durationMs: overrides.durationMs,
+    measuredAt: '2026-12-08T00:00:00.000Z',
+    environment: {},
+  };
+}
+
+function createRun(
+  scenario: string,
+  durations: Array<number>,
+): Array<PerformanceResult> {
+  return durations.map((durationMs, repeatIndex) =>
+    createResult({ scenario, repeatIndex, durationMs }),
+  );
+}
+
+describe('aggregatePerformanceResults warmup exclusion', () => {
+  it('excludes the warmup repeat from application-startup statistics', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('application-startup', [5000, 500, 520]),
+      3,
+    );
+
+    const result = summary.results[0];
+    expect(result.samples).toHaveLength(3);
+    expect(result.statistics.meanMs).toBe(510);
+    expect(result.statistics.minimumMs).toBe(500);
+    expect(result.statistics.maximumMs).toBe(520);
+    expect(result.warmupStatistics?.meanMs).toBe(5000);
+    expect(result.warmupStatistics?.maximumMs).toBe(5000);
+  });
+
+  it('exposes no warmup statistics for non-exempt scenarios', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('load-file', [5000, 500, 520]),
+      3,
+    );
+
+    expect(summary.results[0].warmupStatistics).toBeNull();
+  });
+
+  it('keeps all samples for non-exempt scenarios', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('load-file', [5000, 500, 520]),
+      3,
+    );
+
+    const result = summary.results[0];
+    expect(result.statistics.meanMs).toBeCloseTo((5000 + 500 + 520) / 3);
+  });
+
+  it('falls back to all samples when only the warmup exists', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('application-startup', [900]),
+      1,
+    );
+
+    expect(summary.results[0].statistics.meanMs).toBe(900);
+  });
+});
+
+describe('warmup reporting', () => {
+  it('renders quarantined warmup samples as a separate column', () => {
+    const summary = aggregatePerformanceResults(
+      [
+        ...createRun('application-startup', [5000, 500, 520]),
+        ...createRun('load-file', [300, 320, 340]),
+      ],
+      3,
+    );
+
+    const view = renderPerformanceMarkdown(summary);
+    expect(view).toContain('Cold (ms)');
+    expect(view).toContain('| 5000.00 |');
+    expect(view).toContain('| — ');
+  });
+
+  it('omits the cold column when no quarantined sample exists', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('load-file', [300, 320, 340]),
+      3,
+    );
+
+    const view = renderPerformanceMarkdown(summary);
+    expect(view).not.toContain('Cold (ms)');
+  });
+});
+
+describe('aggregatePerformanceResults noisy flag', () => {
+  it('does not flag scenarios within the flat noise threshold', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('filter-attributions', [1000, 1050, 1100]),
+      3,
+    );
+
+    expect(summary.results[0].noisy).toBe(false);
+  });
+
+  it('flags scenarios above the flat noise threshold', () => {
+    const summary = aggregatePerformanceResults(
+      createRun('load-file', [1000, 1400, 1050]),
+      3,
+    );
+
+    // CV ~20% > 10% threshold.
+    expect(summary.results[0].noisy).toBe(true);
+  });
+});

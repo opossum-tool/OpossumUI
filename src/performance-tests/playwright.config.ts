@@ -27,6 +27,9 @@ if (!Number.isInteger(repeatEach) || repeatEach < 1) {
 const config: PlaywrightTestConfig = {
   ...e2eConfig,
   testDir: 'playwright',
+  // The vitest unit tests under playwright/__tests__ are not Playwright
+  // tests; loading them fails on their vitest import.
+  testIgnore: '**/__tests__/**',
   outputDir: path.join(PERFORMANCE_ARTIFACTS_ROOT, 'current'),
   globalSetup: path.resolve(__dirname, 'performance-global-setup.ts'),
   preserveOutput: 'always',
