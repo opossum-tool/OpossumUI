@@ -100,13 +100,11 @@ async function getEnvironment(
 
 /**
  * Waits for the save worker to settle: tracked operations conclude and
- * dirty edits are written. Mutations of the previous scenario otherwise
- * trigger a background autosave whose multi-second project-file rewrite
- * starves the UI during the following teardown and setup phases and has
- * repeatedly timed out CI runs. Any failure is thrown: unsettled saves
- * make subsequent measurements unpredictable. Flushes never race app
- * shutdown because they are ordered before scenario teardown and fixture
- * teardown closes the app last.
+ * dirty edits are written, so the next teardown and setup phases do not
+ * compete with a background autosave. 
+ * Throws on any failure: unsettled saves make subsequent
+ * measurements unpredictable. Flushes always reach a live app: they run
+ * before scenario teardown, and the fixture teardown closes the app last.
  */
 async function waitForSavesSettled(window: Page): Promise<void> {
   const result: SaveResult = await window.evaluate(async () => {
