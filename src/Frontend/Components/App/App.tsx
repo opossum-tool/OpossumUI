@@ -10,7 +10,6 @@ import { useAppSelector } from '../../state/hooks';
 import { getSelectedView } from '../../state/selectors/view-selector';
 import { useInitUserSettings } from '../../state/variables/use-user-setting';
 import { useDatabaseInitialized } from '../../util/backendClient';
-import { isAiReviewEnabled } from '../../util/environment';
 import {
   ProjectSaveContext,
   useProjectSave,
@@ -77,7 +76,7 @@ function AppView(): React.ReactNode {
     <ProjectSaveContext value={saveDraft}>
       {selectedView === View.Audit ? (
         <AuditView />
-      ) : selectedView === View.AiReview && isAiReviewEnabled() ? (
+      ) : selectedView === View.AiReview ? (
         <AiReviewView />
       ) : (
         <ReportView />

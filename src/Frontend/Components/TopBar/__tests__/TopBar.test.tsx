@@ -58,6 +58,7 @@ describe('TopBar', () => {
   it.each([
     { production: false, automated: false },
     { production: false, automated: true },
+    { production: true, automated: false },
     { production: true, automated: true },
   ])(
     'shows the AI Review tab when production=$production and automated=$automated',
@@ -69,14 +70,4 @@ describe('TopBar', () => {
       expect(screen.getByText('AI Review')).toBeVisible();
     },
   );
-
-  it('hides the AI Review tab in non-automated production runs', async () => {
-    using webdriver = vi.spyOn(navigator, 'webdriver', 'get');
-    webdriver.mockReturnValue(false);
-    vi.stubEnv('PROD', true);
-
-    await renderComponent(<TopBar />);
-
-    expect(screen.queryByText('AI Review')).not.toBeInTheDocument();
-  });
 });

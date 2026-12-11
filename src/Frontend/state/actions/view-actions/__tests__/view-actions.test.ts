@@ -26,19 +26,10 @@ describe('view actions', () => {
     vi.unstubAllEnvs();
   });
 
-  it('blocks AI Review navigation in non-automated production runs', () => {
-    using webdriver = vi.spyOn(navigator, 'webdriver', 'get');
-    webdriver.mockReturnValue(false);
-    vi.stubEnv('PROD', true);
-    const testStore = createAppStore();
-
-    testStore.dispatch(navigateToView(View.AiReview));
-
-    expect(getSelectedView(testStore.getState())).toBe(View.Audit);
-  });
-
   it.each([
     { production: false, automated: false },
+    { production: false, automated: true },
+    { production: true, automated: false },
     { production: true, automated: true },
   ])(
     'allows AI Review navigation when production=$production and automated=$automated',
