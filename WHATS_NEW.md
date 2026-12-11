@@ -10,42 +10,46 @@ Users who have seen a lower revision are shown these notes on their next start.
 When adding notes for the first new feature after a release, increment the revision
 and delete the previous notes and screenshots.
 -->
-<!-- whats-new-revision: 2 -->
+<!-- whats-new-revision: 3 -->
 
-## Quickfilters: save and reuse your filters
+## AI Review
 
-The filter menus for attributions, signals, and the resources tree now include
-a **Quickfilters** section. Any combination of filters — including the search
-field — can be saved under a name and reapplied with one click, so you do not
-have to set up the same filters each time you start a review.
+Open the new **AI Review** tab next to Audit and Report to work through
+AI-generated attributions. Select an attribution on the left to inspect its
+fields in the center, with linked resources on the right for checking the
+underlying files.
 
-Set up the filters you want, open the filter menu, and choose **Save current
-filters…**. Give your quickfilter a name, and it appears in the menu for future re-use. Quickfilters are part of your personal user settings,
-so they stay available across sessions and projects, and they are offered on
-all filter menus wherever they make sense.
+Use **Needs human review** to focus on attributions with fields flagged by AI.
+The other status filters help you find reviewed attributions, human-modified
+values, and items needing follow-up. You can also search the attribution list.
 
-![Filter menu with the Quickfilters submenu open and Save current filters… highlighted](docs/whats_new_screenshots/safe-flow.png 'Save the selected filters as a quickfilter.')
+Here, the unedited upstream address is flagged **Needs human review**.
+Expanding the field reveals why AI flagged it and the supporting details.
 
-## Apply, combine, and override
+![AI Review workspace with an expanded, unedited upstream address flagged Needs human review, its reason, and linked resources](docs/whats_new_screenshots/ai-review-overview.png 'See why a field needs human review before making changes.')
 
-Click a quickfilter to apply it and click it again to remove it. You can apply
-several quickfilters at once, and they combine where they fit together.
-Applying a quickfilter that clashes with an active one still works: a warning
-icon explains which filters it will replace, and applying overwrites those
-conflicting filters.
+## Inspect and edit individual fields
 
-Filters remain fully editable while quickfilters are active. Add filters
-manually on top of an applied quickfilter — and **Clear all** in the
-quickfilters menu removes only the quickfilters' own conditions while keeping
-the filters you set by hand.
+Expand a field to see its full value and any explanation or supporting details
+supplied with the AI data. Click a value to edit it. Human modifications remain
+distinguishable from AI-generated values, and the **Original AI suggestion**
+stays available for comparison. Choose **Restore AI value** to return to it.
 
-![Quickfilters panel with two quickfilters applied](docs/whats_new_screenshots/active-combined-state.png 'Apply several quickfilters together.')
+In this example, the upstream address has been changed from a package registry
+page to the project's documentation. The original suggestion and its explanation
+are still visible below the edited value.
 
-![Conflicting quickfilter with a warning icon and a tooltip explaining that applying it replaces the filters of another quickfilter](docs/whats_new_screenshots/conflict-warning.png 'Applying a conflicting quickfilter replaces the clashing filters.')
+![Expanded upstream address field showing an edited value, the original AI suggestion, its explanation, and the review button](docs/whats_new_screenshots/ai-review-field.png 'Compare your changes with the original AI suggestion.')
 
-## Manage your quickfilters
+## Record your review and track progress
 
-Click on the pencil icon in the quickfilters menu to rename, delete, and reorder
-quickfilters by dragging them into the order that suits your workflow.
+Editing a value does not automatically mark it as reviewed. Once you have
+checked a flagged field, choose **Mark as reviewed**, then save your changes.
+The field shows **Reviewed** while retaining its original AI suggestion.
+You can use **Undo review** if it needs another look.
 
-![Quickfilters edit mode with drag handles, rename, and delete controls](docs/whats_new_screenshots/edit-mode.png 'Rename, delete, and reorder quickfilters.')
+Select **AI Review** in the progress-bar dropdown to track outstanding review
+work across the project. As you save your reviews, the progress bar and status
+counts update to reflect the remaining work.
+
+![Reviewed upstream address with Undo review available, updated status counts, and the AI Review progress bar](docs/whats_new_screenshots/ai-review-reviewed.png 'Save your review and see what remains.')
