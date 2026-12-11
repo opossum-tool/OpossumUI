@@ -5,10 +5,10 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import MuiIconButton from '@mui/material/IconButton';
 import MuiTooltip from '@mui/material/Tooltip';
-import { useIsMutating } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { text } from '../../../../../shared/text';
+import { useAreAttributionMutationsPending } from '../../../../util/use-attribution-mutations-pending';
 import { ConfirmDeletePopup } from '../../../ConfirmDeletePopup/ConfirmDeletePopup';
 import type { PackagesPanelChildrenProps } from '../../PackagesPanel/PackagesPanel';
 
@@ -23,7 +23,7 @@ export const DeleteButton: React.FC<PackagesPanelChildrenProps> = ({
   const [isConfirmDeletionPopupOpen, setIsConfirmDeletionPopupOpen] =
     useState(false);
 
-  const mutationsPending = useIsMutating() > 0;
+  const mutationsPending = useAreAttributionMutationsPending();
   const selectedCount =
     selection.mode === 'allMatching'
       ? (selectionSummary?.selectedCount ?? 0)

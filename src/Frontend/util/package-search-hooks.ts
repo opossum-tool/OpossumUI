@@ -138,6 +138,7 @@ interface EnrichOptions {
 
 function useEnrichPackageInfo({ showToasts }: { showToasts?: boolean } = {}) {
   const { mutateAsync, error, isPending } = useMutation({
+    mutationKey: ['packageSearch', 'enrichPackageInfo'],
     onError: showToasts
       ? () => toast.error(text.attributionColumn.enrichFailure)
       : undefined,

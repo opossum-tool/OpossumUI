@@ -5,7 +5,6 @@
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import MuiIconButton from '@mui/material/IconButton';
 import MuiTooltip from '@mui/material/Tooltip';
-import { useIsMutating } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
 import type { PackageInfo } from '../../../../../shared/shared-types';
@@ -16,6 +15,7 @@ import {
   getTemporaryDisplayPackageInfo,
 } from '../../../../state/selectors/resource-selectors';
 import { backend } from '../../../../util/backendClient';
+import { useAreAttributionMutationsPending } from '../../../../util/use-attribution-mutations-pending';
 import { useFocusedAttributionOutcomeBeforeInvalidation } from '../../../../util/use-focused-attribution-outcome';
 import {
   ExcludeFromNoticeIcon,
@@ -75,7 +75,7 @@ export const MoreActionsButton: React.FC<PackagesPanelChildrenProps> = ({
       onBeforeInvalidation: handleFocusedAttributionOutcome,
       onSuccess: clearBulkSelection,
     });
-  const mutationsPending = useIsMutating() > 0;
+  const mutationsPending = useAreAttributionMutationsPending();
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);

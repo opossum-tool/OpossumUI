@@ -5,10 +5,10 @@
 import ChangeCircleIcon from '@mui/icons-material/ChangeCircle';
 import MuiIconButton from '@mui/material/IconButton';
 import MuiTooltip from '@mui/material/Tooltip';
-import { useIsMutating } from '@tanstack/react-query';
 
 import { text } from '../../../../../shared/text';
 import { useAttributionSelectionForReplacement } from '../../../../state/variables/use-attribution-selection-for-replacement';
+import { useAreAttributionMutationsPending } from '../../../../util/use-attribution-mutations-pending';
 import type { PackagesPanelChildrenProps } from '../../PackagesPanel/PackagesPanel';
 
 export const ReplaceButton: React.FC<PackagesPanelChildrenProps> = ({
@@ -26,7 +26,7 @@ export const ReplaceButton: React.FC<PackagesPanelChildrenProps> = ({
     ? text.packageLists.cancelReplace
     : text.packageLists.replace;
 
-  const mutationsPending = useIsMutating() > 0;
+  const mutationsPending = useAreAttributionMutationsPending();
   const isQueryWide = selection.mode === 'allMatching';
   const selectedCount = isQueryWide
     ? (selectionSummary?.selectedCount ?? 0)

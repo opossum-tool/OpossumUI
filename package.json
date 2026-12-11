@@ -116,7 +116,7 @@
     "start:win32": "tools/start_windows.bat",
     "build": "yarn generate-notice && vite build",
     "circular-import-check": "git ls-files -z --cached --others --exclude-standard -- src/ | xargs -0 dpdm --circular -T --tree false --warning false --exit-code circular:1",
-    "db:generate": "npx tsx ./src/ElectronBackend/db/generate.ts",
+    "db:generate": "tsx ./src/ElectronBackend/db/generate.ts",
     "typecheck": "yarn db:generate && tsc -p ./ && tsc --noEmit -p src/ElectronBackend",
     "test:unit": "vitest run --project FE --project BE --project SH --project TOOLING",
     "test:changed": "vitest --changed",

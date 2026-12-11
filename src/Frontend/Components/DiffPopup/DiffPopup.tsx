@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { useIsMutating } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import type { Attributions } from '../../../shared/shared-types';
@@ -10,6 +9,7 @@ import { text } from '../../../shared/text';
 import { OpossumColors } from '../../shared-styles';
 import { useAppSelector } from '../../state/hooks';
 import { getSelectedResourceId } from '../../state/selectors/resource-selectors';
+import { useAreAttributionMutationsPending } from '../../util/use-attribution-mutations-pending';
 import { useAttributionSaveReveal } from '../../util/use-attribution-save-reveal';
 import { useConfirmAttributionEdit } from '../AttributionDetails/use-confirm-attribution-edit';
 import { ConfirmSavePopup } from '../ConfirmSavePopup/ConfirmSavePopup';
@@ -65,7 +65,7 @@ function DiffPopupSession({
 }: DiffPopupProps) {
   const resourcePath = useAppSelector(getSelectedResourceId);
   const { publishSaveCompletion } = useAttributionSaveReveal();
-  const isBusy = useIsMutating() > 0;
+  const isBusy = useAreAttributionMutationsPending();
   const [saveRequest, setSaveRequest] = useState<{
     acceptedAttributions: Attributions;
     mutationCandidates: Attributions;

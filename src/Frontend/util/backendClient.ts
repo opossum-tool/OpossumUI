@@ -127,6 +127,17 @@ function queryKeyForCommand(command: CommandName, params: unknown): QueryKey {
   return ['backend', command, params];
 }
 
+export const MUTATION_KEY_PREFIX = 'backend';
+
+/**
+ * The mutationKey TanStack Query assigns to every backend mutation hook.
+ * Guards on pending mutations (e.g. useAreAttributionMutationsPending)
+ * filter on this key, so keep both places in sync via this helper.
+ */
+export function backendMutationKey(command: CommandName): QueryKey {
+  return [MUTATION_KEY_PREFIX, command];
+}
+
 /**
  * Access the backend api commands as queries and mutations.
  * Mutations automatically invalidate the appropriate queries.
@@ -211,7 +222,7 @@ export const backend = new Proxy({} as BackendClient, {
         const mutationQueryClient = useQueryClient();
         const { onBeforeInvalidation, ...mutationOptions } = options ?? {};
         return useMutation<unknown, unknown, MutationParams<MutationName>>({
-          mutationKey: ['backend', command],
+          mutationKey: backendMutationKey(command),
           mutationFn: (params) =>
             mutate(params, onBeforeInvalidation, mutationQueryClient),
           ...mutationOptions,

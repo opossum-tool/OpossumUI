@@ -5,12 +5,12 @@
 import RestoreFromTrashIcon from '@mui/icons-material/RestoreFromTrash';
 import MuiIconButton from '@mui/material/IconButton';
 import MuiTooltip from '@mui/material/Tooltip';
-import { useIsMutating } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { text } from '../../../../../shared/text';
 import { useUserSettings } from '../../../../state/variables/use-user-setting';
 import { backend } from '../../../../util/backendClient';
+import { useAreAttributionMutationsPending } from '../../../../util/use-attribution-mutations-pending';
 import type { PackagesPanelChildrenProps } from '../../PackagesPanel/PackagesPanel';
 
 export const RestoreButton: React.FC<PackagesPanelChildrenProps> = ({
@@ -24,7 +24,7 @@ export const RestoreButton: React.FC<PackagesPanelChildrenProps> = ({
   const unresolveAttributions = backend.unresolveAttributions.useMutation({
     scope: { id: 'signalsPanel' },
   });
-  const mutationsPending = useIsMutating() > 0;
+  const mutationsPending = useAreAttributionMutationsPending();
   const selectedCount =
     selection.mode === 'allMatching'
       ? (selectionSummary?.selectedCount ?? 0)
