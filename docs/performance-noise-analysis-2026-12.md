@@ -225,3 +225,55 @@ gating could build on them.
 6. **Gating rule:** gate on medians across ≥3 recent same-era runs, exclude
    structurally noisy scenarios (startup until fixed), and treat CV > 10%
    within-era as the noise threshold.
+
+## 7. Pre-existing noise inventory and stabilization plan
+
+The changes in this PR (warmup quarantine, scenario-boundary save settling,
+corrected noise accounting) are measurement hygiene; the ticket's goal is to
+stabilize the scenarios that were regularly noisy before autosave existed
+(landed on main 2026-11-19). Slicing the same dataset by era confirms
+substantial pre-autosave noise. Per-scenario noisy rates (own CV > 10%)
+over the 2026-09-11 → 2026-11-18 runs:
+
+| Scenario                              | Runs | Noisy % | Median CV | p90 CV |
+| ------------------------------------- | ---- | ------- | --------- | ------ |
+| open-report-view.merged               | 66   | 59%     | 11.6%     | 35.3%  |
+| filter-dense-signal-list              | 69   | 23%     | 6.3%      | 13.5%  |
+| open-high-fanout-attribution-details  | 71   | 23%     | 5.3%      | 12.0%  |
+| sort-dense-signals-by-occurrence      | 69   | 23%     | 3.7%      | 19.9%  |
+| filter-attributions                   | 69   | 22%     | 2.7%      | 33.1%  |
+| sort-signals                          | 69   | 20%     | 3.1%      | 28.6%  |
+| open-project-statistics               | 69   | 19%     | 3.4%      | 15.0%  |
+| edit-mixed-high-fanout…two-partitions | 69   | 14%     | 2.5%      | 14.7%  |
+| search-dense-signal-list              | 69   | 14%     | 4.3%      | 11.6%  |
+
+(application-startup, 96% noisy in the same era, is addressed by the warmup
+quarantine in this change.)
+
+Two signatures:
+
+- **Spike-dominated:** sort-dense-signals-by-occurrence, sort-signals,
+  filter-attributions, and expand-high-fanout-linked-resources have median
+  CVs of only 2–4% but p90 CVs of 20–33% — occasional runs in which a
+  single repeat blows up, consistent with the bimodal ~1.5–1.6× pattern
+  from section 2.
+- **Systematically noisy:** open-report-view.merged has a median CV of
+  ~11.6% in every era (59% noisy pre-autosave, 80% in the 5-run
+  autosave-before-merge window, 50% post-merge) — this needs a dedicated
+  cause investigation, not a statistics change.
+
+Stabilization plan (follow-ups, tracked as issues; none are part of this
+change):
+
+1. **Median-based statistics** for reporting and baseline comparisons, so
+   single-sample spikes stop dominating the noisy flag and comparison
+   deltas; requires resetting stored baselines (section 6, item 4).
+2. **Bimodal runner pattern:** confirm it with the `cpuModel`/`cpuCount`
+   now recorded in the summary `environment` block (a manually dispatched
+   run on this branch starts collecting them), then either normalize
+   comparisons within a runner class or set margins accordingly.
+3. **open-report-view.merged investigation:** capture a trace of a flagged
+   run and compare fast vs slow repeats.
+4. **Spike attribution** for the sort-_/filter-_ scenarios via
+   `PERFORMANCE_TRACING` on flagged runs; if the spikes turn out to be the
+   run-level pattern from item 2, close as a duplicate of it.
