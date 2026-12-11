@@ -7567,7 +7567,7 @@ __metadata:
     re-resizable: "npm:6.11.3"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
-    react-error-boundary: "npm:6.1.6"
+    react-error-boundary: "npm:6.1.7"
     react-hot-toast: "npm:2.6.1"
     react-hotkeys-hook: "npm:5.4.0"
     react-is: "npm:19.3.1"
@@ -8246,16 +8246,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-error-boundary@npm:6.1.6":
-  version: 6.1.6
-  resolution: "react-error-boundary@npm:6.1.6"
+"react-error-boundary@npm:6.1.7":
+  version: 6.1.7
+  resolution: "react-error-boundary@npm:6.1.7"
   peerDependencies:
     "@types/react": ^18.0.0 || ^19.0.0
     react: ^18.0.0 || ^19.0.0
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10/e6a9aa97b9c4eeaa04fdc787eb640bc7bdb12caaef4803c3138793b3c53543cbec6a796fcfbdf9361633dba16531197a3934b639d10f74d6125047bec2cfe651
+  checksum: 10/e52f8985c1ac806dbd73bbb31d91eebde3e6910d22bb0a261613587f433694bb4e08175f0d2ecb647ad1c2f3899f201ea72324b770a809f1ee5cc697ee66431b
   languageName: node
   linkType: hard
 

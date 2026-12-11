@@ -37,7 +37,7 @@
     "re-resizable": "6.11.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-error-boundary": "6.1.6",
+    "react-error-boundary": "6.1.7",
     "react-hot-toast": "2.6.1",
     "react-hotkeys-hook": "5.4.0",
     "react-is": "19.3.1",
