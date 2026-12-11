@@ -49,7 +49,6 @@ describe('aggregatePerformanceResults warmup exclusion', () => {
     expect(result.statistics.meanMs).toBe(510);
     expect(result.statistics.minimumMs).toBe(500);
     expect(result.statistics.maximumMs).toBe(520);
-    // The warmup sample is quarantined, not discarded.
     expect(result.warmupStatistics?.meanMs).toBe(5000);
     expect(result.warmupStatistics?.maximumMs).toBe(5000);
   });
@@ -126,7 +125,7 @@ describe('aggregatePerformanceResults noisy flag', () => {
       3,
     );
 
-    // ~20% CV exceeds the flat threshold of 10%.
+    // CV ~20% > 10% threshold.
     expect(summary.results[0].noisy).toBe(true);
   });
 });

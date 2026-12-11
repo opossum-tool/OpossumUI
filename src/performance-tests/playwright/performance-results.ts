@@ -2,22 +2,13 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-/**
- * Coefficient of variation (in percent) above which a scenario's samples
- * are considered noisy. This is the acceptable noise level we aim to keep
- * scenarios within; exceedances are findings to investigate, not budgets
- * to codify.
- */
 const NOISY_CV_THRESHOLD_PERCENT = 10;
 
 /**
- * The first repeat of a measured app run starts with cold caches (fresh
- * Electron launch on a clean runner), which dominates the variance of
- * startup-like scenarios. Their warmup sample is quarantined rather than
- * discarded: it is excluded from the steady-state statistics (one
- * structurally different sample would make the coefficient of variation
- * meaningless) while remaining part of the completeness validation and
- * being reported separately as `warmupStatistics`.
+ * The first application-startup repeat is cold (fresh Electron launch on a
+ * clean runner, 2-12x slower) and would make the CV meaningless, so it is
+ * excluded from the statistics but kept for completeness validation and
+ * reported as `warmupStatistics`.
  */
 const WARMUP_REPEAT_INDEX = 0;
 const WARMUP_EXEMPT_SCENARIOS = new Set(['application-startup']);

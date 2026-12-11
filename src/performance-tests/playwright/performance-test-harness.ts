@@ -99,12 +99,10 @@ async function getEnvironment(
 }
 
 /**
- * Waits for the save worker to settle: tracked operations conclude and
- * dirty edits are written, so the next teardown and setup phases do not
- * compete with a background autosave.
- * Throws on any failure: unsettled saves make subsequent
- * measurements unpredictable. Flushes always reach a live app: they run
- * before scenario teardown, and the fixture teardown closes the app last.
+ * Waits for the save worker to settle so the next teardown and setup
+ * phases do not compete with a background autosave. Throws on failure.
+ * Flushes always reach a live app: they run before scenario teardown, and
+ * the fixture teardown closes the app last.
  */
 async function waitForSavesSettled(window: Page): Promise<void> {
   const result: SaveResult = await window.evaluate(async () => {
@@ -231,9 +229,8 @@ export const test = baseTest.extend<PerformanceFixtures>({
       try {
         await provide(diagnostics);
       } finally {
-        // Settles saves from the last scenario while the app is still
-        // alive: this fixture teardown runs before the window fixture
-        // closes the app, so shutdown cannot race this flush.
+        // Flush while the app is alive: this teardown runs before the
+        // window fixture closes the app.
         await waitForSavesSettled(window);
         await diagnostics.dispose();
       }
@@ -343,8 +340,8 @@ export const test = baseTest.extend<PerformanceFixtures>({
             });
           }, [
             async () => {
-              // Settle the saves triggered by this scenario's mutations
-              // before teardown and the next scenario interact with the UI.
+              // Settle this scenario's saves before teardown and the next
+              // scenario.
               await waitForSavesSettled(window);
             },
             async () => {
