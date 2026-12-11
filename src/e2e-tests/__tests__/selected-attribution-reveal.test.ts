@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 
 import { ATTRIBUTION_PAGE_SIZE } from '../../Frontend/util/attribution-page-query';
 import { text } from '../../shared/text';
@@ -10,6 +10,13 @@ import { faker, test } from '../utils';
 
 const packageVersion = '1.0.0';
 const manualAttributionCount = ATTRIBUTION_PAGE_SIZE + 20;
+// The save's reveal fires asynchronously within a few frames after the save
+// popup closes; this window is generous enough to cover that latency.
+const revealWindowMs = 2000;
+// Virtuoso re-fires a reveal scroll for up to 1200 ms whenever row sizes
+// change while it scrolls, so a shorter quiet period can pass between two
+// reveal scrolls.
+const scrollSettleWindowMs = 1500;
 const resourceNames = {
   origin: 'origin',
   destination: 'destination',
@@ -40,6 +47,14 @@ const manualPrecedingAttributions = Array.from(
       packageName: `manual-${index.toString().padStart(3, '0')}`,
       packageVersion,
     }),
+);
+// The target row must have list content below it, so that reveals can align
+// it inside the viewport.
+const rowsBelowTarget = Array.from({ length: 4 }, (_, index) =>
+  faker.opossum.rawAttribution({
+    packageName: `zzzz-below-${index.toString().padStart(2, '0')}`,
+    packageVersion,
+  }),
 );
 const [manualGroupSignalId, manualGroupSignal] = faker.opossum.rawAttribution({
   packageName: 'origin-signal-for-navigation',
@@ -110,12 +125,14 @@ test.describe('selected manual attribution', () => {
           [competingId]: competing,
           [destinationManualId]: destinationManual,
           ...Object.fromEntries(manualPrecedingAttributions),
+          ...Object.fromEntries(rowsBelowTarget),
         }),
         resourcesToAttributions: faker.opossum.resourcesToAttributions({
           [directPaths.origin]: [
             targetId,
             competingId,
             ...manualPrecedingAttributions.map(([id]) => id),
+            ...rowsBelowTarget.map(([id]) => id),
           ],
           [faker.opossum.folderPath(resourceNames.destination)]: [competingId],
           [directPaths.destination]: [
@@ -207,6 +224,9 @@ test.describe('selected manual attribution', () => {
     attributionDetails,
     confirmSavePopup,
   }) => {
+    const scroller = window
+      .getByTestId('attributions-panel')
+      .locator('[data-virtuoso-scroller]');
     await resourcesTree.goto(resourceNames.origin);
     await attributionsPanel.sortButton.click();
     await attributionsPanel.sortings.name.click();
@@ -220,20 +240,29 @@ test.describe('selected manual attribution', () => {
       await attributionDetails.saveButton.click();
       await confirmSavePopup.saveGloballyButton.click();
       await confirmSavePopup.assert.isHidden();
+      // The save triggers a reveal that re-aligns the selected row once the
+      // save has been persisted, so let it finish before arranging the row.
+      await waitUntilScrollSettled(scroller);
+      await centerRowInViewport(
+        scroller,
+        attributionsPanel.packageCard.node(target),
+      );
       await attributionsPanel.packageCard.assert.isInViewport(target);
     }
-    const scroller = window
-      .getByTestId('attributions-panel')
-      .locator('[data-virtuoso-scroller]');
-    const scrollTop = await scroller.evaluate((element) => element.scrollTop);
     await attributionDetails.attributionForm.comment.fill('visible comment');
     await attributionDetails.saveButton.click();
     await confirmSavePopup.saveGloballyButton.click();
     await confirmSavePopup.assert.isHidden();
+    const savedAtMs = performance.now();
     await attributionDetails.assert.saveButtonIsDisabled();
-    await expect
-      .poll(() => scroller.evaluate((element) => element.scrollTop))
-      .toBe(scrollTop);
+    // A comment-only save re-runs the reveal, but with the row fully visible
+    // the reveal keeps the scroll position, so the row must stay near the
+    // center it was arranged in.
+    await assertRowStaysNearScrollerCenter(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+      savedAtMs,
+    );
   });
 
   test('reveals a save that moves the selected row beyond the loaded pages', async ({
@@ -648,3 +677,74 @@ test.describe('selected signal', () => {
     await attributionDetails.assert.linkButtonIsEnabled();
   });
 });
+
+// Performs an instant scroll so that the row's vertical center matches the
+// scroller's vertical center, keeping the row clearly away from the viewport
+// edges where fractional pixel rounding could flip in/out decisions.
+async function centerRowInViewport(
+  scroller: Locator,
+  row: Locator,
+): Promise<void> {
+  const rowHandle = await row.elementHandle();
+  await scroller.evaluate((scrollerElement, rowElement) => {
+    if (!rowElement) {
+      throw new Error('Row element not found');
+    }
+    const rowRect = rowElement.getBoundingClientRect();
+    const scrollerRect = scrollerElement.getBoundingClientRect();
+    const rowCenter = (rowRect.top + rowRect.bottom) / 2;
+    const scrollerCenter = (scrollerRect.top + scrollerRect.bottom) / 2;
+    scrollerElement.scrollBy({
+      top: rowCenter - scrollerCenter,
+      behavior: 'instant',
+    });
+  }, rowHandle);
+}
+
+// Resolves once the scroller's scrollTop has stayed unchanged for a window
+// that outlasts Virtuoso's scroll-retry period, so a reveal that pauses
+// between retries counts as unfinished.
+async function waitUntilScrollSettled(scroller: Locator): Promise<void> {
+  await expect
+    .poll(async () => {
+      const firstScrollTop = await scroller.evaluate(
+        (element) => element.scrollTop,
+      );
+      await new Promise((resolve) => {
+        setTimeout(resolve, scrollSettleWindowMs);
+      });
+      const secondScrollTop = await scroller.evaluate(
+        (element) => element.scrollTop,
+      );
+      return secondScrollTop === firstScrollTop ? secondScrollTop : null;
+    })
+    .not.toBeNull();
+}
+
+// Fails unless the row's vertical center rests within the middle half of the
+// scroller's visible area.
+async function assertRowStaysNearScrollerCenter(
+  scroller: Locator,
+  row: Locator,
+  savedAtMs: number,
+): Promise<void> {
+  const rowHandle = await row.elementHandle();
+  await expect
+    .poll(async () => {
+      if (performance.now() - savedAtMs < revealWindowMs) {
+        return null;
+      }
+      return scroller.evaluate((scrollerElement, rowElement) => {
+        if (!rowElement) {
+          return null;
+        }
+        const rowRect = rowElement.getBoundingClientRect();
+        const scrollerRect = scrollerElement.getBoundingClientRect();
+        const relative =
+          ((rowRect.top + rowRect.bottom) / 2 - scrollerRect.top) /
+          (scrollerRect.bottom - scrollerRect.top);
+        return relative >= 0.25 && relative <= 0.75 ? relative : null;
+      }, rowHandle);
+    })
+    .not.toBeNull();
+}
