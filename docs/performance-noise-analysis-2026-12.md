@@ -75,25 +75,27 @@ time.
 
 ## 2. Per-scenario noise ranking
 
-"Noisy" = CV > 10% in a run (matches the existing report convention).
+"Noisy" = the run's own CV > 10% (matches the existing report convention).
 Ranked by share of runs flagged noisy (91 runs with data, 2026-09-11 →
-12-08):
+12-08; row-level flag only):
 
 | Scenario                              | Kind      | Runs | Noisy % | Median CV | p90 CV |
 | ------------------------------------- | --------- | ---- | ------- | --------- | ------ |
-| application-startup                   | read-only | 91   | 100%    | 50.1%     | 104.6% |
-| open-report-view.merged               | read-only | 82   | 87%     | 11.6%     | 35.3%  |
-| search-signals                        | read-only | 89   | 53%     | 4.2%      | 10.8%  |
-| link-signal                           | mutation  | 89   | 40%     | 1.2%      | 3.9%   |
-| sort-dense-signals-by-occurrence      | read-only | 89   | 38%     | 3.7%      | 22.8%  |
-| edit-mixed-high-fanout…two-partitions | mutation  | 84   | 35%     | 2.5%      | 15.1%  |
-| filter-dense-signal-list              | read-only | 89   | 31%     | 6.5%      | 12.3%  |
-| filter-attributions                   | read-only | 89   | 30%     | 3.4%      | 31.8%  |
-| open-high-fanout-attribution-details  | read-only | 91   | 30%     | 5.2%      | 12.0%  |
-| open-project-statistics               | read-only | 89   | 29%     | 3.2%      | 17.8%  |
-| sort-signals                          | read-only | 89   | 28%     | 3.1%      | 26.9%  |
+| application-startup                   | read-only | 91   | 97%     | 50.1%     | 104.6% |
+| open-report-view.merged               | read-only | 82   | 57%     | 11.6%     | 35.3%  |
+| sort-dense-signals-by-occurrence      | read-only | 89   | 27%     | 3.7%      | 22.8%  |
+| filter-dense-signal-list              | read-only | 89   | 20%     | 6.5%      | 12.3%  |
+| open-high-fanout-attribution-details  | read-only | 91   | 20%     | 5.2%      | 12.0%  |
+| open-project-statistics               | read-only | 89   | 19%     | 3.2%      | 17.8%  |
+| filter-attributions                   | read-only | 89   | 18%     | 3.4%      | 31.8%  |
+| sort-signals                          | read-only | 89   | 17%     | 3.1%      | 26.9%  |
+| edit-mixed-high-fanout…two-partitions | mutation  | 84   | 15%     | 2.6%      | 15.1%  |
+| search-signals                        | read-only | 89   | 12%     | 4.2%      | 10.8%  |
+| link-signal                           | mutation  | 89   | 7%      | 1.2%      | 3.9%   |
 
-All other scenarios are noisy in <25% of runs; the most stable are
+All other scenarios are noisy in <15% of runs (replace-high-fanout-attribution
+shows 22%, but from only 9 runs — post-merge failures stop reporting after
+the failing scenario, see section 3); the most stable are
 search-high-fanout-linked-resources (0%), select-all-filtered-signals (0%),
 merge-partitions (0%), load-file (1%), create-split.one-partition (1%).
 
@@ -122,12 +124,13 @@ settle it.
 
 ## 3. Pre/post-#3505 comparison (runs before vs on/after 2026-11-23)
 
-Aggregates (median per-run CV across scenarios of that kind):
+Aggregates (median per-run CV across scenarios of that kind; "noisy" counts
+only the row-level flag, i.e. the row's own CV > 10%):
 
 | Kind      | Pre (n=2617 rows)                 | Post (n=496 rows)                 |
 | --------- | --------------------------------- | --------------------------------- |
-| mutation  | median 1.7%, p90 6.3%, 14% noisy  | median 1.7%, p90 15.3%, 13% noisy |
-| read-only | median 2.2%, p90 15.5%, 26% noisy | median 2.3%, p90 12.9%, 13% noisy |
+| mutation  | median 1.7%, p90 6.3%, 6% noisy   | median 1.7%, p90 14.8%, 13% noisy |
+| read-only | median 2.2%, p90 15.5%, 17% noisy | median 2.3%, p90 12.8%, 13% noisy |
 
 Measured means did not get slower post-merge — the largest apparent deltas
 are explained by scenario-definition changes and level shifts, not by
@@ -140,7 +143,9 @@ and open-report-view.merged only have 9–10 post runs).
 
 ## 4. application-startup: structurally noisy on CI — yes
 
-- Flagged noisy (CV > 10%) in **100% of 91 runs**; median CV 50%, p90 105%.
+- Flagged noisy (CV > 10%) in **97% of 91 runs** (88 runs; the three
+  exceptions are days without a cold-start outlier, CV 5–10%); median CV
+  50%, p90 105%.
 - Raw samples from the 33 artifact-backed runs show the cause precisely:
   **repeat 0 is the outlier in every single run** — 2–12× slower than
   repeats 1 and 2 (e.g. [5038, 490, 492] ms, [3162, 712, 716] ms). Repeats
