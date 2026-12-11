@@ -17,8 +17,7 @@ const NOISY_CV_THRESHOLD_PERCENT = 10;
  * discarded: it is excluded from the steady-state statistics (one
  * structurally different sample would make the coefficient of variation
  * meaningless) while remaining part of the completeness validation and
- * being reported separately as `warmupStatistics`. The attribution of the
- * cold sample's excess time is recorded per repeat as `startupPhases`.
+ * being reported separately as `warmupStatistics`.
  */
 const WARMUP_REPEAT_INDEX = 0;
 const WARMUP_EXEMPT_SCENARIOS = new Set(['application-startup']);
@@ -33,12 +32,6 @@ export interface PerformanceResult {
   durationMs: number;
   measuredAt: string;
   environment: Record<string, unknown>;
-  /**
-   * Launch-phase decomposition of application-startup repeats, aimed at
-   * attributing the cold-start excess. Not validated; older artifacts do
-   * not carry it and comparisons ignore it.
-   */
-  startupPhases?: Record<string, number>;
 }
 
 interface PerformanceSample {

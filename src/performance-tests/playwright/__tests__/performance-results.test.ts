@@ -110,33 +110,6 @@ describe('warmup reporting', () => {
   });
 });
 
-describe('startup phase attribution', () => {
-  it('accepts startup phase decomposition in results', () => {
-    const results = createRun('application-startup', [5000, 500, 520]);
-    for (const result of results) {
-      result.startupPhases = {
-        mainBootMs: 100,
-        playwrightOverheadMs: 4000,
-        rendererToDomMs: 200,
-        domToReadyMs: 700,
-      };
-    }
-    const summary = aggregatePerformanceResults(results, 3);
-
-    expect(summary.complete).toBe(true);
-    expect(summary.results[0].statistics.meanMs).toBe(510);
-  });
-
-  it('stays complete without startup phases', () => {
-    const summary = aggregatePerformanceResults(
-      createRun('application-startup', [5000, 500, 520]),
-      3,
-    );
-
-    expect(summary.complete).toBe(true);
-  });
-});
-
 describe('aggregatePerformanceResults noisy flag', () => {
   it('does not flag scenarios within the flat noise threshold', () => {
     const summary = aggregatePerformanceResults(

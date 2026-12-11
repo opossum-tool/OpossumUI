@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 
-import { test as baseTest, type StartupPhases } from '../../e2e-tests/utils';
+import { test as baseTest } from '../../e2e-tests/utils';
 import type { ElectronAPI, SaveResult } from '../../shared/shared-types';
 import {
   getSyntheticFileProfile,
@@ -101,7 +101,7 @@ async function getEnvironment(
 /**
  * Waits for the save worker to settle: tracked operations conclude and
  * dirty edits are written, so the next teardown and setup phases do not
- * compete with a background autosave. 
+ * compete with a background autosave.
  * Throws on any failure: unsettled saves make subsequent
  * measurements unpredictable. Flushes always reach a live app: they run
  * before scenario teardown, and the fixture teardown closes the app last.
@@ -147,20 +147,17 @@ async function writeResult({
   scenario,
   testInfo,
   metadata,
-  startupPhases,
 }: {
   durationMs: number;
   scenario: string;
   testInfo: TestInfo;
   metadata: ArtifactMetadata;
-  startupPhases?: StartupPhases;
 }): Promise<void> {
   const result = {
     ...metadata,
     repeatIndex: testInfo.repeatEachIndex,
     durationMs,
     measuredAt: new Date().toISOString(),
-    ...(startupPhases ? { startupPhases } : {}),
   };
 
   const serializedResult = JSON.stringify(result, null, 2);
@@ -261,7 +258,6 @@ export const test = baseTest.extend<PerformanceFixtures>({
       scenario: 'application-startup',
       testInfo,
       metadata,
-      startupPhases: window.startupPhases,
     });
 
     const runFilePath = testInfo.outputPath(`synthetic-${profile}.opossum`);

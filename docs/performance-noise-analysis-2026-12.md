@@ -158,14 +158,12 @@ and open-report-view.merged only have 9–10 post runs).
 **Fix:** quarantine the warmup sample rather than discard it: exclude the
 warmup repeat from the statistics (implemented in this change; the sample
 remains part of the completeness validation and is reported separately as a
-"Cold (ms)" column), and attribute its excess time. The root cause of the
-2–12× delta was so far only hypothesized to be cold caches — it is not yet
-established whether the cost is Playwright spawn overhead, Electron boot, or
-first renderer work. Each startup result therefore now also records a
-launch-phase decomposition (`mainBootMs` from the main process' uptime,
-`playwrightOverheadMs` as the residual outer launch wall time,
-`rendererToDomMs` and `domToReadyMs`), which lets the next runs attribute
-the delta with data.
+"Cold (ms)" column). Attributing its excess time was prototyped as an ad-hoc
+launch-phase decomposition in the launch fixture and dropped in review —
+hand-rolled profiling is too crude to attribute the delta reliably. The root
+cause of the 2–12× delta is still only hypothesized to be cold caches;
+settling it should rely on existing tooling (e.g. a Chrome trace of a cold
+launch) instead of custom phase timing.
 
 ## 5. Proposed follow-up: release gating (sketch, not implemented)
 
@@ -213,9 +211,8 @@ gating could build on them.
    release runs) plus fallback logic, and only gate on eras with compatible
    scenario definitions (the reporter already computes compatibility).
 3. **Startup:** implement the warmup/waived-first-repeat fix (done: the
-   warmup sample is quarantined from the statistics, reported separately,
-   and its excess is attributed via launch-phase instrumentation);
-   consider reporting median instead of mean for all scenarios (robust
+   warmup sample is quarantined from the statistics and reported
+   separately); consider reporting median instead of mean for all scenarios (robust
    against the occasional single-sample spikes that drive most noisy
    flags).
 4. **Level shifts:** when a scenario definition or relevant app change
