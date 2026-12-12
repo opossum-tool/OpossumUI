@@ -5485,12 +5485,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"get-tsconfig@npm:4.14.3":
-  version: 4.14.3
-  resolution: "get-tsconfig@npm:4.14.3"
+"get-tsconfig@npm:4.14.6":
+  version: 4.14.6
+  resolution: "get-tsconfig@npm:4.14.6"
   dependencies:
     resolve-pkg-maps: "npm:^1.0.0"
-  checksum: 10/ac18243ffd5c2e7c0cbecc11d053599c73a4c534a626988fe545b686695bf2fa789ba47bc2af87e30d85c657dbcadc26b4e3e328096894fde6a9229615c67253
+  checksum: 10/574390f5f2a56e38812a75e739886c9f24916d511bd39955fd389209ea66fc744644cffa4ba813dbd26d76905c4483162bbb0f120c096b9334aeb4dc9215e38a
   languageName: node
   linkType: hard
 
@@ -6217,12 +6217,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:6.53.0":
-  version: 6.53.0
-  resolution: "knip@npm:6.53.0"
+"knip@npm:6.54.0":
+  version: 6.54.0
+  resolution: "knip@npm:6.54.0"
   dependencies:
     formatly: "npm:^0.12.3"
-    get-tsconfig: "npm:4.14.3"
+    get-tsconfig: "npm:4.14.6"
     globster: "npm:^1.0.1"
     jiti: "npm:^2.7.0"
     oxc-parser: "npm:^0.161.0"
@@ -6235,7 +6235,7 @@ __metadata:
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10/16f230e6e73efc03d4d014a79e5999d409193e9f8bd079fa8e2fa214ed25ae55b549b4f6a742891e179ebe2535dc0374d53959c4e492a6c9a29cfe3866183b0d
+  checksum: 10/460070b86cab454df12a37b5682dccd0f0cb7d61605f322c6550cdb8b7f6f3f8cf717bc74afff734527adcb96eeb442b674adb74d7135d794f8c5650c42c0f20
   languageName: node
   linkType: hard
 
@@ -7428,7 +7428,7 @@ __metadata:
     happy-dom: "npm:21.0.4"
     husky: "npm:9.1.7"
     js-yaml: "npm:5.5.1"
-    knip: "npm:6.53.0"
+    knip: "npm:6.54.0"
     kysely: "npm:0.29.9"
     kysely-codegen: "npm:0.20.0"
     lint-staged: "npm:17.6.3"
