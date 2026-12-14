@@ -86,7 +86,12 @@ export function useVirtuosoRefs<
   );
 
   const revealIndex = useCallback(
-    (index: number, behavior: 'auto' | 'smooth', align?: 'center') => {
+    (
+      index: number,
+      behavior: 'auto' | 'smooth',
+      align?: 'center',
+      revealKey?: string,
+    ) => {
       const scroller = listRef.current;
       if (scroller) {
         const isWindow = 'scrollX' in scroller;
@@ -99,6 +104,23 @@ export function useVirtuosoRefs<
         ...(align ? { align } : {}),
         behavior: getScrollBehavior(behavior),
         calculateViewLocation,
+        // Virtuoso invokes done only once its scroll has fully settled,
+        // including its internal retries after list refreshes. Stamp the
+        // settled reveal key onto the scroller so tests can await the
+        // settle point instead of polling the scroll position.
+        ...(revealKey
+          ? {
+              done: () => {
+                const settledScroller = listRef.current;
+                if (settledScroller instanceof Element) {
+                  settledScroller.setAttribute(
+                    'data-selection-reveal-settled',
+                    revealKey,
+                  );
+                }
+              },
+            }
+          : {}),
       });
     },
     [calculateViewLocation],
@@ -106,7 +128,7 @@ export function useVirtuosoRefs<
 
   const scrollToSelection = useEffectEvent(() => {
     if (selectedIndex !== undefined && selectedIndex >= 0) {
-      revealIndex(selectedIndex, scrollBehavior, 'center');
+      revealIndex(selectedIndex, scrollBehavior, 'center', selectionRevealKey);
     }
   });
 
