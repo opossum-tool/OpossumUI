@@ -8,15 +8,9 @@ import MuiTypography from '@mui/material/Typography';
 import type { SxProps } from '@mui/system';
 
 import { borderThin, OpossumColors } from '../../shared-styles';
+import { ReportTableIconsColumnSizer } from '../ReportTableItem/ReportTableItem';
 import { tableConfigs } from '../ReportView/TableConfig';
 import { TableFilterButton } from '../ReportView/TableFilterButton';
-
-// The icons column's final width: 9 icon slots of 23px each (15px glyph,
-// 2px padding, 2px border at theme spacing 4) wrap into 2 columns within
-// the 150px row height, plus one 4px gap and 8px cell padding on each side.
-// Reserved upfront as min and max width so the column cannot shrink or grow
-// once rows render, which would shift the rest of the table.
-const ICONS_COLUMN_WIDTH = 66;
 
 const classes = {
   headerRow: {
@@ -49,21 +43,22 @@ export function ReportTableHeader({ empty = false }: { empty?: boolean }) {
           scope={'col'}
           sx={{
             minWidth: ({ spacing }) => spacing(config.width),
+            // the icons column grows with its content, so no maxWidth here
             ...(config.attributionProperty !== 'id' && {
               maxWidth: ({ spacing }) => spacing(config.width),
             }),
-            ...(config.attributionProperty === 'id' && {
-              ...classes.iconsCell,
-              minWidth: ICONS_COLUMN_WIDTH,
-              maxWidth: ICONS_COLUMN_WIDTH,
-              width: ICONS_COLUMN_WIDTH,
-            }),
+            ...(config.attributionProperty === 'id' && classes.iconsCell),
             ...classes.headerCell,
           }}
           key={`table-header-${config.attributionProperty}`}
         >
           {config.attributionProperty === 'id' ? (
-            <TableFilterButton empty={empty} />
+            <>
+              <TableFilterButton empty={empty} />
+              {/* Reserves the icons column width so the table layout does
+                  not shift once rows with icons are rendered. */}
+              <ReportTableIconsColumnSizer />
+            </>
           ) : typeof config.displayName === 'string' ? (
             <MuiTypography sx={classes.headerText}>
               {config.displayName}
