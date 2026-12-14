@@ -7450,7 +7450,7 @@ __metadata:
     react-is: "npm:19.3.1"
     react-markdown: "npm:10.1.0"
     react-redux: "npm:9.3.1"
-    react-virtuoso: "npm:4.18.25"
+    react-virtuoso: "npm:4.18.26"
     recharts: "npm:3.11.3"
     rolldown: "npm:1.4.0"
     spdx-license-ids: "npm:3.0.24"
@@ -8243,13 +8243,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-virtuoso@npm:4.18.25":
-  version: 4.18.25
-  resolution: "react-virtuoso@npm:4.18.25"
+"react-virtuoso@npm:4.18.26":
+  version: 4.18.26
+  resolution: "react-virtuoso@npm:4.18.26"
   peerDependencies:
     react: ">=16 || >=17 || >= 18 || >= 19"
     react-dom: ">=16 || >=17 || >= 18 || >=19"
-  checksum: 10/1ede9afc8a09abc8d1d187dcd21efea355c797d3303a0077ea3cc5bd8ebe8504f00acf1904e32e9e74499992ad1467f22a51e34a22240097a5e9f52c270d2869
+  checksum: 10/509aeba90504272744ed7c40de23b60f888654c5465dcc500e4f1452981d9596b575cdea8440838e25197af3db9c44079412b49dca8fe8740d0511ea1ccd122e
   languageName: node
   linkType: hard
 
