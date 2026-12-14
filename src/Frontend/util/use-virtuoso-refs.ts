@@ -13,6 +13,9 @@ import {
 } from 'react';
 import type { CalculateViewLocation, VirtuosoHandle } from 'react-virtuoso';
 
+export const SELECTION_REVEAL_SETTLED_ATTRIBUTE =
+  'data-selection-reveal-settled';
+
 export function useVirtuosoRefs<
   ItemType extends { id: unknown },
   T extends VirtuosoHandle,
@@ -114,7 +117,7 @@ export function useVirtuosoRefs<
                 const settledScroller = listRef.current;
                 if (settledScroller instanceof Element) {
                   settledScroller.setAttribute(
-                    'data-selection-reveal-settled',
+                    SELECTION_REVEAL_SETTLED_ATTRIBUTE,
                     revealKey,
                   );
                 }
