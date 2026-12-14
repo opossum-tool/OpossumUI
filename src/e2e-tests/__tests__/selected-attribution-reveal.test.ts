@@ -233,36 +233,46 @@ test.describe('selected manual attribution', () => {
     await attributionsPanel.scrollToBottomUntilVisible(target);
     await attributionsPanel.packageCard.click(target);
     await attributionDetails.assert.loadingIndicatorIsHidden();
-    for (const comment of ['first comment', 'second comment']) {
-      await attributionsPanel.scrollToTop();
-      await attributionsPanel.packageCard.assert.isNotInViewport(target);
+
+    // First save: the row is arranged unambiguously outside the viewport,
+    // so the reveal must bring it back in.
+    await attributionsPanel.scrollToTop();
+    await attributionsPanel.packageCard.assert.isNotInViewport(target);
+    await attributionDetails.attributionForm.comment.fill('first comment');
+    await attributionDetails.saveButton.click();
+    await confirmSavePopup.saveGloballyButton.click();
+    await confirmSavePopup.assert.isHidden();
+    // The save triggers a reveal that re-aligns the selected row once the
+    // save has been persisted, so let it finish before asserting or arranging.
+    await waitUntilScrollSettled(scroller);
+    await attributionsPanel.packageCard.assert.isInViewport(target);
+
+    // Arrangement only: park the row at the scroller center so the following
+    // saves start from an unambiguously visible position.
+    await centerRowInViewport(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+    );
+
+    // Repeated saves: the row is arranged unambiguously inside the viewport,
+    // so the reveal must keep it at its arranged position.
+    for (const comment of ['second comment', 'visible comment']) {
+      const savedAtMs = performance.now();
       await attributionDetails.attributionForm.comment.fill(comment);
       await attributionDetails.saveButton.click();
       await confirmSavePopup.saveGloballyButton.click();
       await confirmSavePopup.assert.isHidden();
-      // The save triggers a reveal that re-aligns the selected row once the
-      // save has been persisted, so let it finish before arranging the row.
-      await waitUntilScrollSettled(scroller);
-      await centerRowInViewport(
+      await attributionDetails.assert.saveButtonIsDisabled();
+      // A comment-only save re-runs the reveal, but with the row fully
+      // visible the reveal keeps the scroll position, so the row must stay
+      // near the center it was arranged in; a re-reveal revisiting the row
+      // would align it with a viewport edge.
+      await assertRowStaysNearScrollerCenter(
         scroller,
         attributionsPanel.packageCard.node(target),
+        savedAtMs,
       );
-      await attributionsPanel.packageCard.assert.isInViewport(target);
     }
-    await attributionDetails.attributionForm.comment.fill('visible comment');
-    await attributionDetails.saveButton.click();
-    await confirmSavePopup.saveGloballyButton.click();
-    await confirmSavePopup.assert.isHidden();
-    const savedAtMs = performance.now();
-    await attributionDetails.assert.saveButtonIsDisabled();
-    // A comment-only save re-runs the reveal, but with the row fully visible
-    // the reveal keeps the scroll position, so the row must stay near the
-    // center it was arranged in.
-    await assertRowStaysNearScrollerCenter(
-      scroller,
-      attributionsPanel.packageCard.node(target),
-      savedAtMs,
-    );
   });
 
   test('reveals a save that moves the selected row beyond the loaded pages', async ({
