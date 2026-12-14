@@ -212,9 +212,7 @@ function statisticsSplits(
   };
 }
 
-function aggregateGroup(
-  group: PerformanceResult[],
-): {
+function aggregateGroup(group: PerformanceResult[]): {
   result: AggregatedPerformanceResult;
   warmup: PerformanceSample[];
 } {

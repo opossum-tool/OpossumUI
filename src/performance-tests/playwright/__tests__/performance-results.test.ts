@@ -118,10 +118,7 @@ describe('cold-startup reporting', () => {
     const cold = current.results.find(({ variant }) => variant === 'cold')!;
 
     expect(cold).toBeDefined();
-    const comparisonResult = findPerformanceComparisonResult(
-      comparison,
-      cold,
-    )!;
+    const comparisonResult = findPerformanceComparisonResult(comparison, cold)!;
     expect(comparisonResult.baselineMeanMs).toBe(4000);
     expect(comparisonResult.currentMeanMs).toBe(5000);
     expect(comparisonResult.percentageChange).toBeCloseTo(25);
