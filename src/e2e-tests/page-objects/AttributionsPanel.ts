@@ -14,7 +14,7 @@ export class AttributionsPanel {
   private readonly node: Locator;
   private readonly header: Locator;
   private readonly loadingIndicator: Locator;
-  private readonly scroller: Locator;
+  readonly scroller: Locator;
   readonly packageCard: PackageCard;
   readonly selectAllCheckbox: Locator;
   readonly createButton: Locator;

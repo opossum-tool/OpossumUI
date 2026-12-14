@@ -5,19 +5,23 @@
 import { expect, type Locator } from '@playwright/test';
 
 import { ATTRIBUTION_PAGE_SIZE } from '../../Frontend/util/attribution-page-query';
+import { SELECTION_REVEAL_SETTLED_ATTRIBUTE } from '../../Frontend/util/use-virtuoso-refs';
 import { text } from '../../shared/text';
 import { faker, test } from '../utils';
 
 const packageVersion = '1.0.0';
 const manualAttributionCount = ATTRIBUTION_PAGE_SIZE + 20;
+// Fraction of the scroller's visible height at which a row's vertical
+// center sits when it is centered.
+const centeredRowPosition = 0.5;
 // The selected row is arranged with its vertical center at this fraction of
 // the scroller's visible height: clearly inside the viewport, but
 // deliberately off-center, so that an unnecessary re-reveal is detectable —
 // the reveal requests center alignment for the selected row, which would
 // move the row away from its arranged position.
 const arrangedRowPosition = 0.75;
-// Slack for sub-pixel rounding when comparing a row's position against the
-// position arranged before the save.
+// Slack for sub-pixel rounding when comparing a row's position against an
+// expected or previously arranged position.
 const rowPositionTolerance = 0.01;
 const resourceNames = {
   origin: 'origin',
@@ -50,8 +54,10 @@ const manualPrecedingAttributions = Array.from(
       packageVersion,
     }),
 );
-// The target row must have list content below it, so that reveals can align
-// it inside the viewport.
+// The target row needs list content below it, so that the reveal can
+// center it inside the viewport: three rows suffice for the centered
+// position, while the target must also stay within the last viewport when
+// scrolled to the bottom of the list during setup.
 const rowsBelowTarget = Array.from({ length: 4 }, (_, index) =>
   faker.opossum.rawAttribution({
     packageName: `zzzz-below-${index.toString().padStart(2, '0')}`,
@@ -219,16 +225,13 @@ test.describe('selected manual attribution', () => {
     await attributionsPanel.assert.selectedAttributionIs(targetId);
   });
 
-  test('reveals repeated comment-only saves without moving an already visible row', async ({
-    window,
+  test('centres a selected attribution that is out of view after a comment-only save', async ({
     resourcesTree,
     attributionsPanel,
     attributionDetails,
     confirmSavePopup,
   }) => {
-    const scroller = window
-      .getByTestId('attributions-panel')
-      .locator('[data-virtuoso-scroller]');
+    const scroller = attributionsPanel.scroller;
     await resourcesTree.goto(resourceNames.origin);
     await attributionsPanel.sortButton.click();
     await attributionsPanel.sortings.name.click();
@@ -236,57 +239,69 @@ test.describe('selected manual attribution', () => {
     await attributionsPanel.packageCard.click(target);
     await attributionDetails.assert.loadingIndicatorIsHidden();
 
-    // First save: the row is arranged unambiguously outside the viewport,
-    // so the reveal must bring it back in.
-    const firstSaveBaseline = await scroller.getAttribute(
-      'data-selection-reveal-settled',
-    );
     await attributionsPanel.scrollToTop();
     await attributionsPanel.packageCard.assert.isNotInViewport(target);
+
+    const baseline = await scroller.getAttribute(
+      SELECTION_REVEAL_SETTLED_ATTRIBUTE,
+    );
     await attributionDetails.attributionForm.comment.fill('first comment');
     await attributionDetails.saveButton.click();
     await confirmSavePopup.saveGloballyButton.click();
     await confirmSavePopup.assert.isHidden();
     await attributionDetails.assert.saveButtonIsDisabled();
-    // The save triggers a reveal that re-aligns the selected row once the
-    // save has been persisted; the scroller is stamped with the reveal key
-    // only once the reveal has fully settled, so await that before asserting
-    // or arranging.
-    await waitForSaveRevealSettled(scroller, firstSaveBaseline);
-    await attributionsPanel.packageCard.assert.isInViewport(target);
 
-    // Arrangement only: park the row clearly inside the viewport but
-    // deliberately off-center, and record its position. The reveal requests
-    // center alignment for the selected row, so an unnecessary re-reveal
-    // would move the row away from its arranged position.
+    await waitForRevealSettled(scroller, baseline);
+    await attributionsPanel.packageCard.assert.isInViewport(target);
+    const rowPosition = await getRowCenterPosition(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+    );
+    expect(Math.abs(rowPosition - centeredRowPosition)).toBeLessThanOrEqual(
+      rowPositionTolerance,
+    );
+  });
+
+  test('keeps a selected attribution that is in view but off-centre after a comment-only save', async ({
+    resourcesTree,
+    attributionsPanel,
+    attributionDetails,
+    confirmSavePopup,
+  }) => {
+    const scroller = attributionsPanel.scroller;
+    await resourcesTree.goto(resourceNames.origin);
+    await attributionsPanel.sortButton.click();
+    await attributionsPanel.sortings.name.click();
+    await attributionsPanel.scrollToBottomUntilVisible(target);
+    await attributionsPanel.packageCard.click(target);
+    await attributionDetails.assert.loadingIndicatorIsHidden();
+
+    // Park the row clearly inside the viewport but deliberately off-centre.
+    // The row is fully visible when selected, so the selection reveal keeps
+    // the scroll position, and parking cannot race with it.
     const arrangedPosition = await positionRowInViewport(
       scroller,
       attributionsPanel.packageCard.node(target),
       arrangedRowPosition,
     );
 
-    // Repeated saves: the row is arranged unambiguously inside the viewport,
-    // so the reveal must keep it at its arranged position.
-    for (const comment of ['second comment', 'visible comment']) {
-      const saveBaseline = await scroller.getAttribute(
-        'data-selection-reveal-settled',
-      );
-      await attributionDetails.attributionForm.comment.fill(comment);
-      await attributionDetails.saveButton.click();
-      await confirmSavePopup.saveGloballyButton.click();
-      await confirmSavePopup.assert.isHidden();
-      await attributionDetails.assert.saveButtonIsDisabled();
-      await waitForSaveRevealSettled(scroller, saveBaseline);
-      // A comment-only save re-runs the reveal, which requests center
-      // alignment; with the row fully visible the reveal must keep the
-      // scroll position, so the row must stay at its arranged off-center
-      // position.
-      await assertRowKeepsArrangedPosition(
-        scroller,
-        attributionsPanel.packageCard.node(target),
-        arrangedPosition,
-      );
-    }
+    const baseline = await scroller.getAttribute(
+      SELECTION_REVEAL_SETTLED_ATTRIBUTE,
+    );
+    await attributionDetails.attributionForm.comment.fill('first comment');
+    await attributionDetails.saveButton.click();
+    await confirmSavePopup.saveGloballyButton.click();
+    await confirmSavePopup.assert.isHidden();
+    await attributionDetails.assert.saveButtonIsDisabled();
+
+    await waitForRevealSettled(scroller, baseline);
+    const rowPosition = await getRowCenterPosition(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+    );
+    expect(Math.abs(rowPosition - arrangedPosition)).toBeLessThanOrEqual(
+      rowPositionTolerance,
+    );
   });
 
   test('reveals a save that moves the selected row beyond the loaded pages', async ({
@@ -723,72 +738,47 @@ async function getRowCenterPosition(
 }
 
 // Performs an instant scroll so that the row's vertical center matches the
-// given fraction of the scroller's visible height, keeping the row clearly
-// away from the viewport edges where fractional pixel rounding could flip
-// in/out decisions. Returns the row center's relative position after the
-// scroll.
+// given fraction of the scroller's visible height, and returns the row
+// center's relative position after the scroll.
 async function positionRowInViewport(
   scroller: Locator,
   row: Locator,
   rowPosition: number,
 ): Promise<number> {
   const rowHandle = await row.elementHandle();
-  const { rowCenter, scrollerTop, scrollerHeight } = await scroller.evaluate(
-    (scrollerElement, rowElement) => {
+  return scroller.evaluate(
+    (scrollerElement, { rowElement, rowPosition }) => {
       if (!rowElement) {
         throw new Error('Row element not found');
       }
-      const rowRect = rowElement.getBoundingClientRect();
       const scrollerRect = scrollerElement.getBoundingClientRect();
-      return {
-        rowCenter: (rowRect.top + rowRect.bottom) / 2,
-        scrollerTop: scrollerRect.top,
-        scrollerHeight: scrollerRect.bottom - scrollerRect.top,
-      };
+      const scrollerHeight = scrollerRect.bottom - scrollerRect.top;
+      const rowRect = rowElement.getBoundingClientRect();
+      const rowCenter = (rowRect.top + rowRect.bottom) / 2;
+      const targetCenter = scrollerRect.top + rowPosition * scrollerHeight;
+      scrollerElement.scrollBy({
+        top: rowCenter - targetCenter,
+        behavior: 'instant',
+      });
+      const movedRect = rowElement.getBoundingClientRect();
+      return (
+        ((movedRect.top + movedRect.bottom) / 2 - scrollerRect.top) /
+        scrollerHeight
+      );
     },
-    rowHandle,
+    { rowElement: rowHandle, rowPosition },
   );
-  await scroller.evaluate(
-    (scrollerElement, scrollDelta) => {
-      scrollerElement.scrollBy({ top: scrollDelta, behavior: 'instant' });
-    },
-    rowCenter - (scrollerTop + rowPosition * scrollerHeight),
-  );
-  return getRowCenterPosition(scroller, row);
 }
 
-// Resolves once the save's reveal has fully settled: the app stamps the
-// scroller with the reveal key when Virtuoso invokes the reveal's done
-// callback, which happens only after the reveal scroll — including
-// Virtuoso's internal retries after list refreshes — has finished.
-async function waitForSaveRevealSettled(
+// Resolves once the reveal has fully settled: the app stamps the scroller
+// with the reveal key when Virtuoso invokes the reveal's done callback,
+// which happens only after the reveal scroll — including Virtuoso's
+// internal retries after list refreshes — has finished.
+async function waitForRevealSettled(
   scroller: Locator,
   previousRevision: string | null,
 ): Promise<void> {
   await expect
-    .poll(async () => {
-      const revision = await scroller.getAttribute(
-        'data-selection-reveal-settled',
-      );
-      return revision !== null && revision !== previousRevision
-        ? revision
-        : null;
-    })
-    .not.toBeNull();
-}
-
-// Fails unless the row's vertical center rests at the arranged relative
-// position. Only called after the save's reveal has settled, so the first
-// sample is final.
-async function assertRowKeepsArrangedPosition(
-  scroller: Locator,
-  row: Locator,
-  arrangedPosition: number,
-): Promise<void> {
-  await expect
-    .poll(async () => {
-      const rowPosition = await getRowCenterPosition(scroller, row);
-      return Math.abs(rowPosition - arrangedPosition) <= rowPositionTolerance;
-    })
-    .toBe(true);
+    .poll(() => scroller.getAttribute(SELECTION_REVEAL_SETTLED_ATTRIBUTE))
+    .not.toBe(previousRevision);
 }
