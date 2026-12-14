@@ -99,10 +99,7 @@ async function getEnvironment(
 }
 
 /**
- * Waits for the save worker to settle so the next teardown and setup
- * phases do not compete with a background autosave. Throws on failure.
- * Flushes always reach a live app: they run before scenario teardown, and
- * the fixture teardown closes the app last.
+ * Flushes the app's pending saves and throws if any of them failed.
  */
 async function waitForSavesSettled(window: Page): Promise<void> {
   const result: SaveResult = await window.evaluate(async () => {

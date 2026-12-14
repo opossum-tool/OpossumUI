@@ -16,6 +16,7 @@ import {
   aggregatePerformanceResults,
   comparePerformanceSummaries,
   findPerformanceComparisonResult,
+  getScenarioDisplayName,
   type PerformanceResult,
   type PerformanceSummary,
   renderPerformanceMarkdown,
@@ -68,7 +69,7 @@ function printTerminalSummary(
       return `${comparisonResult.baselineMeanMs.toFixed(2)} (${formattedPercentageChange})${comparisonResult.noisy ? ' !' : ''}`;
     });
     return [
-      result.scenario,
+      getScenarioDisplayName(result),
       result.statistics.meanMs.toFixed(2),
       result.statistics.medianMs.toFixed(2),
       cv,

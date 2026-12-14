@@ -7,10 +7,12 @@ const NOISY_CV_THRESHOLD_PERCENT = 10;
 /**
  * The first application-startup repeat is cold (fresh Electron launch on a
  * clean runner, 2-12x slower) and would make the CV meaningless, so it is
- * excluded from the statistics but kept for completeness validation and
- * reported as `warmupStatistics`.
+ * aggregated as a separate benchmark result (same scenario, variant
+ * `COLD_VARIANT`) that participates in baseline comparisons like any other
+ * scenario.
  */
 const WARMUP_REPEAT_INDEX = 0;
+const WARMUP_VARIANT = 'cold';
 const WARMUP_EXEMPT_SCENARIOS = new Set(['application-startup']);
 
 export interface PerformanceResult {
@@ -46,7 +48,6 @@ interface AggregatedPerformanceResult {
   profile: string;
   samples: PerformanceSample[];
   statistics: PerformanceStatistics;
-  warmupStatistics: PerformanceStatistics | null;
   noisy: boolean | null;
 }
 
@@ -211,33 +212,42 @@ function statisticsSplits(
   };
 }
 
-function aggregateSamples(
+function aggregateGroup(
   group: PerformanceResult[],
-): AggregatedPerformanceResult {
+): {
+  result: AggregatedPerformanceResult;
+  warmup: PerformanceSample[];
+} {
   const first = group[0];
   const samples = group
     .sort((left, right) => left.repeatIndex - right.repeatIndex)
     .map(({ repeatIndex, durationMs }) => ({ repeatIndex, durationMs }));
   const statisticsSamples = statisticsSplits(first.scenario, samples);
   const summaryStatistics = statistics(statisticsSamples.steadyState);
-  const warmupStatistics =
-    statisticsSamples.warmup === null || statisticsSamples.warmup.length === 0
-      ? null
-      : statistics(statisticsSamples.warmup);
   return {
-    scenario: first.scenario,
-    operation: first.operation,
-    variant: first.variant,
-    profile: first.profile,
-    samples,
-    statistics: summaryStatistics,
-    warmupStatistics,
-    noisy:
-      summaryStatistics.coefficientOfVariationPercent === null
-        ? null
-        : summaryStatistics.coefficientOfVariationPercent >
-          NOISY_CV_THRESHOLD_PERCENT,
+    result: {
+      scenario: first.scenario,
+      operation: first.operation,
+      variant: first.variant,
+      profile: first.profile,
+      samples,
+      statistics: summaryStatistics,
+      noisy:
+        summaryStatistics.coefficientOfVariationPercent === null
+          ? null
+          : summaryStatistics.coefficientOfVariationPercent >
+            NOISY_CV_THRESHOLD_PERCENT,
+    },
+    warmup: statisticsSamples.warmup ?? [],
   };
+}
+
+export function getScenarioDisplayName(
+  result: Pick<AggregatedPerformanceResult, 'scenario' | 'variant'>,
+): string {
+  return result.variant === 'baseline'
+    ? result.scenario
+    : `${result.scenario} (${result.variant})`;
 }
 
 export function aggregatePerformanceResults(
@@ -326,6 +336,29 @@ export function aggregatePerformanceResults(
   }
 
   const complete = validationErrors.length === 0 && groups.size > 0;
+  const aggregatedResults = [...groups.values()]
+    .filter((group) => group.length > 0)
+    .map(aggregateGroup);
+  const coldResults: AggregatedPerformanceResult[] = [];
+  for (const { result, warmup } of aggregatedResults) {
+    if (warmup.length === 0) {
+      continue;
+    }
+    const coldStatistics = statistics(warmup);
+    coldResults.push({
+      scenario: result.scenario,
+      operation: result.operation,
+      variant: WARMUP_VARIANT,
+      profile: result.profile,
+      samples: warmup,
+      statistics: coldStatistics,
+      noisy:
+        coldStatistics.coefficientOfVariationPercent === null
+          ? null
+          : coldStatistics.coefficientOfVariationPercent >
+            NOISY_CV_THRESHOLD_PERCENT,
+    });
+  }
   return {
     generatedAt: new Date().toISOString(),
     testStatus,
@@ -335,14 +368,13 @@ export function aggregatePerformanceResults(
     validationErrors: [...new Set(validationErrors)],
     environment,
     seed,
-    results: [...groups.values()]
-      .filter((group) => group.length > 0)
-      .map(aggregateSamples)
-      .sort((left, right) => left.scenario.localeCompare(right.scenario)),
+    results: [
+      ...aggregatedResults.map(({ result }) => result),
+      ...coldResults,
+    ].sort((left, right) => left.scenario.localeCompare(right.scenario)),
     comparisons: [],
   };
 }
-
 export function comparePerformanceSummaries(
   current: PerformanceSummary,
   baseline: PerformanceSummary,
@@ -456,9 +488,6 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
   const comparisonHeaders = summary.comparisons.map(
     ({ baselineLabel }) => `${baselineLabel} (mean / change)`,
   );
-  const hasWarmupSample = summary.results.some(
-    (result) => result.warmupStatistics !== null,
-  );
   const headers = [
     'Scenario',
     'Mean (ms)',
@@ -466,7 +495,6 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
     'CV',
     'Min (ms)',
     'Max (ms)',
-    ...(hasWarmupSample ? ['Cold (ms)'] : []),
     ...comparisonHeaders,
   ];
   lines.push(
@@ -478,10 +506,6 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
     const cv = formatStatistic(stats.coefficientOfVariationPercent);
     const cvSuffix = result.noisy === null ? '' : '%';
     const noisySuffix = result.noisy === true ? ' (noisy)' : '';
-    const warmupCell =
-      hasWarmupSample && result.warmupStatistics !== null
-        ? formatStatistic(result.warmupStatistics.meanMs)
-        : '—';
     const comparisonCells = summary.comparisons.map((comparison) => {
       const comparisonResult = findPerformanceComparisonResult(
         comparison,
@@ -499,13 +523,12 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
     });
     lines.push(
       `| ${[
-        result.scenario,
+        getScenarioDisplayName(result),
         formatStatistic(stats.meanMs),
         formatStatistic(stats.medianMs),
         `${cv}${cvSuffix}${noisySuffix}`,
         formatStatistic(stats.minimumMs),
         formatStatistic(stats.maximumMs),
-        ...(hasWarmupSample ? [warmupCell] : []),
         ...comparisonCells,
       ].join(' | ')} |`,
     );

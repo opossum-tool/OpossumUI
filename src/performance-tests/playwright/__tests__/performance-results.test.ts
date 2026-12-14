@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   aggregatePerformanceResults,
+  comparePerformanceSummaries,
+  findPerformanceComparisonResult,
   type PerformanceResult,
   renderPerformanceMarkdown,
 } from '../performance-results';
@@ -37,36 +39,40 @@ function createRun(
   );
 }
 
-describe('aggregatePerformanceResults warmup exclusion', () => {
-  it('excludes the warmup repeat from application-startup statistics', () => {
+describe('aggregatePerformanceResults cold-startup separation', () => {
+  it('separates the cold repeat into its own benchmark result', () => {
     const summary = aggregatePerformanceResults(
       createRun('application-startup', [5000, 500, 520]),
       3,
     );
 
-    const result = summary.results[0];
-    expect(result.samples).toHaveLength(3);
-    expect(result.statistics.meanMs).toBe(510);
-    expect(result.statistics.minimumMs).toBe(500);
-    expect(result.statistics.maximumMs).toBe(520);
-    expect(result.warmupStatistics?.meanMs).toBe(5000);
-    expect(result.warmupStatistics?.maximumMs).toBe(5000);
+    expect(summary.results).toHaveLength(2);
+    const warm = summary.results[0];
+    expect(warm).toMatchObject({
+      scenario: 'application-startup',
+      variant: 'baseline',
+    });
+    expect(warm.samples).toHaveLength(3);
+    expect(warm.statistics.meanMs).toBe(510);
+    expect(warm.statistics.minimumMs).toBe(500);
+    expect(warm.statistics.maximumMs).toBe(520);
+    const cold = summary.results[1];
+    expect(cold).toMatchObject({
+      scenario: 'application-startup',
+      variant: 'cold',
+    });
+    expect(cold.samples).toHaveLength(1);
+    expect(cold.statistics.meanMs).toBe(5000);
   });
 
-  it('exposes no warmup statistics for non-exempt scenarios', () => {
+  it('emits no separate result for non-exempt scenarios', () => {
     const summary = aggregatePerformanceResults(
       createRun('load-file', [5000, 500, 520]),
       3,
     );
 
-    expect(summary.results[0].warmupStatistics).toBeNull();
-  });
-
-  it('keeps all samples for non-exempt scenarios', () => {
-    const summary = aggregatePerformanceResults(
-      createRun('load-file', [5000, 500, 520]),
-      3,
-    );
+    expect(summary.results).toHaveLength(1);
+    expect(summary.results[0].variant).toBe('baseline');
 
     const result = summary.results[0];
     expect(result.statistics.meanMs).toBeCloseTo((5000 + 500 + 520) / 3);
@@ -78,12 +84,13 @@ describe('aggregatePerformanceResults warmup exclusion', () => {
       1,
     );
 
+    expect(summary.results).toHaveLength(1);
     expect(summary.results[0].statistics.meanMs).toBe(900);
   });
 });
 
-describe('warmup reporting', () => {
-  it('renders quarantined warmup samples as a separate column', () => {
+describe('cold-startup reporting', () => {
+  it('renders the cold sample as a separate benchmark result row', () => {
     const summary = aggregatePerformanceResults(
       [
         ...createRun('application-startup', [5000, 500, 520]),
@@ -93,19 +100,31 @@ describe('warmup reporting', () => {
     );
 
     const view = renderPerformanceMarkdown(summary);
-    expect(view).toContain('Cold (ms)');
+    expect(view).not.toContain('Cold (ms)');
+    expect(view).toContain('| application-startup (cold) |');
     expect(view).toContain('| 5000.00 |');
-    expect(view).toContain('| — ');
   });
 
-  it('omits the cold column when no quarantined sample exists', () => {
-    const summary = aggregatePerformanceResults(
-      createRun('load-file', [300, 320, 340]),
+  it('compares the cold result against its own baseline entry', () => {
+    const baseline = aggregatePerformanceResults(
+      createRun('application-startup', [4000, 480, 520]),
       3,
     );
+    const current = aggregatePerformanceResults(
+      createRun('application-startup', [5000, 500, 520]),
+      3,
+    );
+    const comparison = comparePerformanceSummaries(current, baseline);
+    const cold = current.results.find(({ variant }) => variant === 'cold')!;
 
-    const view = renderPerformanceMarkdown(summary);
-    expect(view).not.toContain('Cold (ms)');
+    expect(cold).toBeDefined();
+    const comparisonResult = findPerformanceComparisonResult(
+      comparison,
+      cold,
+    )!;
+    expect(comparisonResult.baselineMeanMs).toBe(4000);
+    expect(comparisonResult.currentMeanMs).toBe(5000);
+    expect(comparisonResult.percentageChange).toBeCloseTo(25);
   });
 });
 
