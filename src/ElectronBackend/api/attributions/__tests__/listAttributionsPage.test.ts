@@ -506,7 +506,7 @@ describe('listAttributionsPage', () => {
           id: 'otherAi',
           criticality: Criticality.None,
           packageName: 'c-ai-not-deferred',
-          aiAttributes: { humanModified: false },
+          aiAttributes: {},
         },
         other: {
           id: 'other',
@@ -525,7 +525,7 @@ describe('listAttributionsPage', () => {
           id: 'selected',
           criticality: Criticality.None,
           packageName: 'a-ai-generated-human-modified',
-          aiAttributes: { humanModified: true },
+          aiAttributes: { fields: { packageName: { value: 'original' } } },
         },
         notModified: {
           id: 'notModified',

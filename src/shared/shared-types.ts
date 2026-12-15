@@ -90,7 +90,6 @@ export interface AiAttributes {
     string,
     unknown
   >;
-  humanModified?: boolean;
   deferredFields?: Record<string, unknown>;
   [key: string]: unknown;
 }

@@ -188,13 +188,12 @@ function addSyntheticAiMetadata(
     }
   }
 
-  info.aiAttributes = { humanModified: false, fields };
+  info.aiAttributes = { fields };
   const modifiedField = info.firstParty ? 'packageVersion' : 'licenseName';
   const originalValue = info[modifiedField];
   if (!isHighFanout && index % 5 === 4 && originalValue) {
     fields[modifiedField] = { ...fields[modifiedField], value: originalValue };
     info[modifiedField] = `${originalValue}-human-edited`;
-    info.aiAttributes.humanModified = true;
   }
 }
 

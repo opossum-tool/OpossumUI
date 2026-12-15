@@ -74,7 +74,6 @@ describe('derived AI field modification', () => {
       for (const id of ['ai', copy]) {
         expect(saved.manualAttributions[id].aiAttributes).toEqual({
           deferredFields,
-          humanModified: false,
         });
         expect(saved.manualAttributions[id].aiAttributes).not.toHaveProperty(
           'fields',
@@ -123,10 +122,7 @@ describe('derived AI field modification', () => {
         .packageInfo.aiStatus?.humanModified,
     ).toBe(true);
     const { result: saved } = await getSaveFileArgs();
-    expect(saved.manualAttributions.ai.aiAttributes).toEqual({
-      ...aiAttributes,
-      humanModified: true,
-    });
+    expect(saved.manualAttributions.ai.aiAttributes).toEqual(aiAttributes);
     await initializeAiAttributionFixture({
       resourcePaths: ['/a'],
       attributions: saved.manualAttributions,
@@ -186,8 +182,6 @@ describe('derived AI field modification', () => {
           'fields',
           {},
         );
-        // Reload must reconstruct the status without the legacy aggregate flag.
-        delete saved.manualAttributions[id].aiAttributes!.humanModified;
       }
       await initializeAiAttributionFixture({
         resourcePaths: ['/a', '/copy'],
@@ -272,7 +266,6 @@ describe('derived AI field modification', () => {
         const { result: saved } = await getSaveFileArgs();
         expect(saved.manualAttributions.ai.aiAttributes).toEqual({
           fields: { firstParty: field },
-          humanModified: modified,
         });
         await initializeAiAttributionFixture({
           resourcePaths: ['/a'],
@@ -320,7 +313,6 @@ describe('derived AI field modification', () => {
         packageName: 'original',
         [key]: 'changed',
         aiAttributes: {
-          humanModified: true,
           fields: {
             [key]: { value: 'original', reason: 'AI evidence' },
             packageName: { value: 'original' },
@@ -359,9 +351,6 @@ describe('derived AI field modification', () => {
       }
 
       const { result: saved } = await getSaveFileArgs();
-      expect(saved.manualAttributions.ai.aiAttributes?.humanModified).toBe(
-        false,
-      );
       expect(saved.manualAttributions.ai[key]).toBeUndefined();
       // Saving omits inactive values without deleting the working-session copy.
       expect(
@@ -438,7 +427,6 @@ describe('derived AI field modification', () => {
         });
         const { result: saved } = await getSaveFileArgs();
         expect(saved.manualAttributions.ai.aiAttributes).toEqual({
-          humanModified: value !== original,
           fields: { [key]: aiField },
         });
       }
@@ -479,10 +467,6 @@ describe('derived AI field modification', () => {
           expect.objectContaining({ field_name: 'url', modified: 0 }),
         ]),
       );
-      const { result: saved } = await getSaveFileArgs();
-      expect(saved.manualAttributions.ai.aiAttributes?.humanModified).toBe(
-        true,
-      );
     },
   );
 
@@ -491,7 +475,6 @@ describe('derived AI field modification', () => {
       packageName: 'edited',
       url: 'https://example.org',
       aiAttributes: {
-        humanModified: false,
         fields: { packageName: { value: 'original' }, url: { value: '' } },
       },
     });
@@ -502,7 +485,6 @@ describe('derived AI field modification', () => {
     });
     expect((await fieldRows()).map((row) => row.modified)).toEqual([1, 1]);
     const { result: saved } = await getSaveFileArgs();
-    expect(saved.manualAttributions.ai.aiAttributes?.humanModified).toBe(true);
     expect(
       saved.manualAttributions.ai.aiAttributes?.fields?.packageName,
     ).not.toHaveProperty('modified');

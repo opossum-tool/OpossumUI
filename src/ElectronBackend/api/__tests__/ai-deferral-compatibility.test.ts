@@ -65,10 +65,9 @@ describe('legacy files without fields', () => {
     await loadMetadata(metadata);
 
     const { result: saved } = await getSaveFileArgs();
-    expect(saved.manualAttributions.source.aiAttributes).toStrictEqual({
-      ...metadata,
-      humanModified: false,
-    });
+    expect(saved.manualAttributions.source.aiAttributes).toStrictEqual(
+      metadata,
+    );
     await loadMetadata(saved.manualAttributions.source.aiAttributes!);
 
     const { result } = await queries.getAttributionData({

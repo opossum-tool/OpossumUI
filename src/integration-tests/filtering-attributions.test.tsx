@@ -438,7 +438,7 @@ describe('filtering attributions', () => {
     });
     const [plainId, plainAttribution] = faker.opossum.rawAttribution();
     const [aiId, aiAttribution] = faker.opossum.rawAttribution({
-      aiAttributes: { humanModified: false },
+      aiAttributes: {},
     });
     const [deferredFileName, plainFileName] = faker.opossum.resourceNames({
       count: 2,
@@ -550,7 +550,7 @@ describe('filtering attributions', () => {
       aiAttributes: { fields: { packageName: { value: 'original' } } },
     });
     const [unmodifiedId, unmodifiedAttribution] = faker.opossum.rawAttribution({
-      aiAttributes: { humanModified: false },
+      aiAttributes: {},
     });
     unmodifiedAttribution.aiAttributes!.fields = getAiOriginalFields(
       unmodifiedAttribution,

@@ -132,16 +132,6 @@ export async function getSaveFileArgs(): Promise<{ result: SaveFileArgs }> {
         .execute();
 
       return {
-        modifiedAttributionUuids: new Set(
-          (
-            await trx
-              .selectFrom('attribution_ai_field')
-              .select('attribution_uuid')
-              .where('modified', '=', 1)
-              .distinct()
-              .execute()
-          ).map((row) => row.attribution_uuid),
-        ),
         aiFields: await getAiFieldsByAttribution(trx),
         manualAttributionsResult,
         preferredOver,
@@ -157,9 +147,6 @@ export async function getSaveFileArgs(): Promise<{ result: SaveFileArgs }> {
         return [row.uuid, packageInfo];
       }
       const aiAttributes = JSON.parse(row.ai_additional_data) as AiAttributes;
-      aiAttributes.humanModified = queryResults.modifiedAttributionUuids.has(
-        row.uuid,
-      );
       if (row.deferred_fields !== null) {
         aiAttributes.deferredFields = JSON.parse(row.deferred_fields);
       }

@@ -334,7 +334,7 @@ describe('resource tree AI-deferred filter', () => {
         id: AI_NOT_DEFERRED_UUID,
         criticality: Criticality.None,
         packageName: 'ai-not-deferred-package',
-        aiAttributes: { humanModified: false },
+        aiAttributes: {},
       },
       [PLAIN_UUID]: {
         id: PLAIN_UUID,

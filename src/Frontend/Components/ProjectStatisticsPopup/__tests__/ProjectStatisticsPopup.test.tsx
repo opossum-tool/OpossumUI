@@ -358,7 +358,7 @@ describe('The ProjectStatisticsPopup', () => {
         },
         criticality: Criticality.None,
         id: 'uuid_2',
-        aiAttributes: { humanModified: true },
+        aiAttributes: {},
       },
       uuid_3: {
         source: {

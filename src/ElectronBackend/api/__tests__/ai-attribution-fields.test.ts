@@ -49,14 +49,8 @@ describe('AI attribution fields', () => {
     });
     const [copy] = await linkedAttributionIds('/copy');
     const { result: saved } = await getSaveFileArgs();
-    expect(saved.manualAttributions.source.aiAttributes).toEqual({
-      ...metadata,
-      humanModified: false,
-    });
-    expect(saved.manualAttributions[copy].aiAttributes).toEqual({
-      ...metadata,
-      humanModified: true,
-    });
+    expect(saved.manualAttributions.source.aiAttributes).toEqual(metadata);
+    expect(saved.manualAttributions[copy].aiAttributes).toEqual(metadata);
     await initializeAiAttributionFixture({
       resourcePaths: ['/source', '/copy'],
       attributions: saved.manualAttributions,
@@ -205,10 +199,7 @@ describe('AI attribution fields', () => {
       original_first_party: 0,
     });
     const { result } = await getSaveFileArgs();
-    expect(result.manualAttributions.source.aiAttributes).toEqual({
-      ...metadata,
-      humanModified: true,
-    });
+    expect(result.manualAttributions.source.aiAttributes).toEqual(metadata);
     expect(result.manualAttributions.source.packageName).toBe('Human name');
 
     await getDb()
@@ -285,10 +276,7 @@ describe('AI attribution fields', () => {
       rows.every((row) => row.metadata_present === 0 && row.modified === 0),
     ).toBe(true);
     const { result } = await getSaveFileArgs();
-    expect(result.manualAttributions.source.aiAttributes).toEqual({
-      ...metadata,
-      humanModified: false,
-    });
+    expect(result.manualAttributions.source.aiAttributes).toEqual(metadata);
     const { result: details } = await queries.getAttributionData({
       attributionUuid: 'source',
     });
@@ -366,10 +354,9 @@ describe('AI attribution fields', () => {
         resourceLinks: { '/source': ['source'] },
       });
       const { result } = await getSaveFileArgs();
-      expect(result.manualAttributions.source.aiAttributes).toEqual({
-        ...(fields === undefined ? {} : { fields }),
-        humanModified: false,
-      });
+      expect(result.manualAttributions.source.aiAttributes).toEqual(
+        fields === undefined ? {} : { fields },
+      );
     },
   );
 
@@ -436,7 +423,6 @@ describe('AI attribution fields', () => {
       packageName: 'target',
       aiAttributes: {
         fields: { packageName: { value: 'guess' } },
-        humanModified: true,
       },
     });
   });

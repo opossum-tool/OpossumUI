@@ -241,7 +241,6 @@ const aiReviewMetadata = {
 };
 const reviewedAiMetadata = {
   ...aiReviewMetadata,
-  humanModified: true,
   fields: {
     ...aiReviewMetadata.fields,
     url: { ...aiReviewUrlField, reviewed: true },

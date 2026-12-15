@@ -89,7 +89,6 @@ describe('AI deferral file compatibility', () => {
     expect(restored.manualAttributions.ai).toMatchObject({
       licenseName: 'MIT',
       aiAttributes: {
-        humanModified: false,
         fields: { licenseName: { value: 'MIT', deferred: true } },
       },
     });
