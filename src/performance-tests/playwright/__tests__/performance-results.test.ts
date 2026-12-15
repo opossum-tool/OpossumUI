@@ -5,10 +5,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  type AggregatedPerformanceResult,
   aggregatePerformanceResults,
   comparePerformanceSummaries,
   findPerformanceComparisonResult,
   type PerformanceResult,
+  type PerformanceSummary,
   renderPerformanceMarkdown,
 } from '../performance-results';
 
@@ -143,5 +145,109 @@ describe('aggregatePerformanceResults noisy flag', () => {
 
     // CV ~20% > 10% threshold.
     expect(summary.results[0].noisy).toBe(true);
+  });
+});
+
+function createAggregatedResult(
+  overrides: Partial<AggregatedPerformanceResult> & { scenario: string },
+): AggregatedPerformanceResult {
+  return {
+    scenario: overrides.scenario,
+    operation: overrides.operation ?? overrides.scenario,
+    variant: overrides.variant ?? 'baseline',
+    profile: overrides.profile ?? 'test',
+    samples: overrides.samples ?? [],
+    statistics: overrides.statistics ?? {
+      meanMs: 100,
+      medianMs: 100,
+      sampleStandardDeviationMs: null,
+      coefficientOfVariationPercent: null,
+      minimumMs: 100,
+      maximumMs: 100,
+    },
+    noisy: overrides.noisy ?? null,
+  };
+}
+
+function createSummary(options: {
+  environment?: Record<string, unknown>;
+  results?: Array<AggregatedPerformanceResult>;
+}): PerformanceSummary {
+  return {
+    generatedAt: '2026-12-08T00:00:00.000Z',
+    testStatus: 'passed',
+    expectedSampleCount: 3,
+    complete: true,
+    validForBaseline: true,
+    validationErrors: [],
+    environment: options.environment ?? null,
+    seed: 1,
+    results: options.results ?? [],
+    comparisons: [],
+  };
+}
+
+describe('comparePerformanceSummaries environment compatibility', () => {
+  it('warns when a comparable environment field changed', () => {
+    const baseline = createSummary({
+      environment: { buildType: 'release', platform: 'linux' },
+    });
+    const current = createSummary({
+      environment: { buildType: 'release', platform: 'darwin' },
+    });
+
+    const comparison = comparePerformanceSummaries(current, baseline);
+
+    expect(comparison.compatible).toBe(false);
+    expect(comparison.compatibilityWarnings).toHaveLength(1);
+    expect(comparison.compatibilityWarnings[0]).toContain(
+      'Run environment changed: platform changed from "linux" to "darwin"',
+    );
+  });
+
+  it('treats runner hardware drift as informational only', () => {
+    const baseline = createSummary({
+      environment: { platform: 'linux', cpuModel: 'Model A', cpuCount: 4 },
+    });
+    const current = createSummary({
+      environment: { platform: 'linux', cpuModel: 'Model B', cpuCount: 8 },
+    });
+
+    const comparison = comparePerformanceSummaries(current, baseline);
+
+    expect(comparison.compatible).toBe(true);
+    expect(comparison.compatibilityWarnings).toHaveLength(0);
+    expect(comparison.informationalWarnings).toHaveLength(2);
+    expect(comparison.informationalWarnings[0]).toContain('cpuModel');
+  });
+
+  it('treats an absent autosave interval as equal to null', () => {
+    const baseline = createSummary({ environment: { platform: 'linux' } });
+    const current = createSummary({
+      environment: { platform: 'linux', autosaveIntervalMs: null },
+    });
+
+    const comparison = comparePerformanceSummaries(current, baseline);
+
+    expect(comparison.compatible).toBe(true);
+    expect(comparison.compatibilityWarnings).toHaveLength(0);
+    expect(comparison.informationalWarnings).toHaveLength(0);
+  });
+});
+
+describe('single-sample reporting', () => {
+  it('annotates single-sample results in the markdown table', () => {
+    const summary = createSummary({
+      results: [
+        createAggregatedResult({
+          scenario: 'load-file',
+          samples: [{ repeatIndex: 0, durationMs: 300 }],
+        }),
+      ],
+    });
+
+    const view = renderPerformanceMarkdown(summary);
+
+    expect(view).toContain('— (1 sample)');
   });
 });

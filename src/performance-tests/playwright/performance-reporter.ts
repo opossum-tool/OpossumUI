@@ -49,9 +49,10 @@ function printTerminalSummary(
     ...summary.comparisons.map(({ baselineLabel }) => baselineLabel),
   ];
   const rows = summary.results.map((result) => {
+    const singleSampleSuffix = result.samples.length === 1 ? ' (1 sample)' : '';
     const cv =
       result.statistics.coefficientOfVariationPercent === null
-        ? 'n/a'
+        ? `n/a${singleSampleSuffix}`
         : `${result.statistics.coefficientOfVariationPercent.toFixed(2)}%${result.noisy === true ? ' !' : ''}`;
     const comparisonCells = summary.comparisons.map((comparison) => {
       const comparisonResult = findPerformanceComparisonResult(
@@ -110,6 +111,9 @@ function printTerminalSummary(
     }
     for (const warning of comparison.compatibilityWarnings) {
       console.error(`Baseline compatibility warning: ${warning}`);
+    }
+    for (const warning of comparison.informationalWarnings) {
+      console.log(`Baseline note: ${warning}`);
     }
     if (comparison.unmatchedCurrentScenarios.length > 0) {
       console.log(
@@ -274,6 +278,7 @@ export default class PerformanceReporter implements Reporter {
             compatibilityWarnings: [
               `Unable to read baseline: ${error instanceof Error ? error.message : String(error)}`,
             ],
+            informationalWarnings: [],
             unmatchedCurrentScenarios: [],
             unmatchedBaselineScenarios: [],
             results: [],

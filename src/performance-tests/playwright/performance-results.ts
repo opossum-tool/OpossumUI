@@ -5,15 +5,30 @@
 const NOISY_CV_THRESHOLD_PERCENT = 10;
 
 /**
- * The first application-startup repeat is cold (fresh Electron launch on a
- * clean runner, 2-12x slower) and would make the CV meaningless, so it is
- * aggregated as a separate benchmark result (same scenario, variant
- * `COLD_VARIANT`) that participates in baseline comparisons like any other
- * scenario.
+ * The first application-startup repeat is cold (first Electron launch of the
+ * run: app boot and profile warm-up, environment-side rather than
+ * diff-driven) and would make the CV meaningless, so it is aggregated as a
+ * separate benchmark result (same scenario, variant `cold`) that
+ * participates in baseline comparisons like any other scenario.
  */
 const WARMUP_REPEAT_INDEX = 0;
 const WARMUP_VARIANT = 'cold';
-const WARMUP_EXEMPT_SCENARIOS = new Set(['application-startup']);
+const WARMUP_SPLIT_SCENARIOS = new Set(['application-startup']);
+const SINGLE_SAMPLE_CV_SUFFIX = ' (1 sample)';
+
+const COMPARABLE_ENVIRONMENT_FIELDS = [
+  'architecture',
+  'autosaveIntervalMs',
+  'buildType',
+  'chrome',
+  'electron',
+  'node',
+  'platform',
+  'viewport',
+  'workerCount',
+] as const;
+
+const HARDWARE_ENVIRONMENT_FIELDS = ['cpuModel', 'cpuCount'] as const;
 
 export interface PerformanceResult {
   scenario: string;
@@ -41,7 +56,7 @@ interface PerformanceStatistics {
   maximumMs: number;
 }
 
-interface AggregatedPerformanceResult {
+export interface AggregatedPerformanceResult {
   scenario: string;
   operation: string;
   variant: string;
@@ -68,6 +83,7 @@ export interface PerformanceComparison {
   baselineGeneratedAt: string | null;
   compatible: boolean;
   compatibilityWarnings: string[];
+  informationalWarnings: string[];
   unmatchedCurrentScenarios: string[];
   unmatchedBaselineScenarios: string[];
   results: PerformanceComparisonResult[];
@@ -198,7 +214,7 @@ function statisticsSplits(
   steadyState: PerformanceSample[];
   warmup: PerformanceSample[] | null;
 } {
-  if (!WARMUP_EXEMPT_SCENARIOS.has(scenario) || samples.length < 2) {
+  if (!WARMUP_SPLIT_SCENARIOS.has(scenario) || samples.length < 2) {
     return { steadyState: samples, warmup: null };
   }
   const steadyState = samples.filter(
@@ -373,12 +389,58 @@ export function aggregatePerformanceResults(
     comparisons: [],
   };
 }
+
+function formatEnvironmentValue(value: unknown): string {
+  return value === undefined || value === null
+    ? 'absent'
+    : JSON.stringify(value);
+}
+
+function environmentFieldChanged(
+  current: Record<string, unknown>,
+  baseline: Record<string, unknown>,
+  field: string,
+): boolean {
+  return (
+    JSON.stringify(current[field] ?? null) !==
+    JSON.stringify(baseline[field] ?? null)
+  );
+}
+
+/**
+ * Compares the environment fields that materially affect timings, and
+ * reports runner hardware drift separately: hardware changes carry noise,
+ * but they do not invalidate a comparison.
+ */
+function compareRunEnvironments(
+  current: Record<string, unknown> | null,
+  baseline: Record<string, unknown> | null,
+): { environmentChanges: string[]; hardwareDrift: string[] } {
+  if (current === null || baseline === null) {
+    return { environmentChanges: [], hardwareDrift: [] };
+  }
+  const environmentChanges = COMPARABLE_ENVIRONMENT_FIELDS.filter((field) =>
+    environmentFieldChanged(current, baseline, field),
+  ).map(
+    (field) =>
+      `${field} changed from ${formatEnvironmentValue(baseline[field])} to ${formatEnvironmentValue(current[field])}`,
+  );
+  const hardwareDrift = HARDWARE_ENVIRONMENT_FIELDS.filter((field) =>
+    environmentFieldChanged(current, baseline, field),
+  ).map(
+    (field) =>
+      `${field} changed from ${formatEnvironmentValue(baseline[field])} to ${formatEnvironmentValue(current[field])}`,
+  );
+  return { environmentChanges, hardwareDrift };
+}
+
 export function comparePerformanceSummaries(
   current: PerformanceSummary,
   baseline: PerformanceSummary,
   baselineLabel = 'Baseline',
 ): PerformanceComparison {
   const compatibilityWarnings: string[] = [];
+  const informationalWarnings: string[] = [];
   if (!baseline.validForBaseline) {
     compatibilityWarnings.push('The baseline is not valid for comparison.');
   }
@@ -392,11 +454,18 @@ export function comparePerformanceSummaries(
       `Synthetic-file seed changed from ${String(baseline.seed)} to ${String(current.seed)}.`,
     );
   }
-  if (
-    JSON.stringify(current.environment) !== JSON.stringify(baseline.environment)
-  ) {
-    compatibilityWarnings.push('Run environment changed.');
-  }
+  const { environmentChanges, hardwareDrift } = compareRunEnvironments(
+    current.environment,
+    baseline.environment,
+  );
+  compatibilityWarnings.push(
+    ...environmentChanges.map(
+      (change) => `Run environment changed: ${change}.`,
+    ),
+  );
+  informationalWarnings.push(
+    ...hardwareDrift.map((change) => `Runner hardware changed: ${change}.`),
+  );
 
   const currentByKey = new Map(
     current.results.map((result) => [getKey(result), result]),
@@ -447,6 +516,7 @@ export function comparePerformanceSummaries(
     baselineGeneratedAt: baseline.generatedAt,
     compatible: compatibilityWarnings.length === 0,
     compatibilityWarnings,
+    informationalWarnings,
     unmatchedCurrentScenarios,
     unmatchedBaselineScenarios,
     results: results.sort((left, right) =>
@@ -501,6 +571,8 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
   );
   for (const result of summary.results) {
     const stats = result.statistics;
+    const singleSampleSuffix =
+      result.samples.length === 1 ? SINGLE_SAMPLE_CV_SUFFIX : '';
     const cv = formatStatistic(stats.coefficientOfVariationPercent);
     const cvSuffix = result.noisy === null ? '' : '%';
     const noisySuffix = result.noisy === true ? ' (noisy)' : '';
@@ -524,7 +596,7 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
         getScenarioDisplayName(result),
         formatStatistic(stats.meanMs),
         formatStatistic(stats.medianMs),
-        `${cv}${cvSuffix}${noisySuffix}`,
+        `${cv}${cvSuffix}${singleSampleSuffix}${noisySuffix}`,
         formatStatistic(stats.minimumMs),
         formatStatistic(stats.maximumMs),
         ...comparisonCells,
@@ -543,11 +615,17 @@ export function renderPerformanceMarkdown(summary: PerformanceSummary): string {
       ];
       if (
         comparison.compatibilityWarnings.length > 0 ||
+        comparison.informationalWarnings.length > 0 ||
         unmatchedScenarios.length > 0
       ) {
         lines.push('', `#### ${comparison.baselineLabel} warnings`, '');
         lines.push(
           ...comparison.compatibilityWarnings.map((warning) => `- ${warning}`),
+        );
+        lines.push(
+          ...comparison.informationalWarnings.map(
+            (warning) => `- ${warning} (informational).`,
+          ),
         );
         if (comparison.unmatchedCurrentScenarios.length > 0) {
           lines.push(

@@ -243,7 +243,7 @@ export const test = baseTest.extend<PerformanceFixtures>({
     const metadata = await createArtifactMetadata({
       scenario: 'application-startup',
       operation: 'application-startup',
-      variant: 'startup',
+      variant: 'baseline',
       testInfo,
       window,
     });
