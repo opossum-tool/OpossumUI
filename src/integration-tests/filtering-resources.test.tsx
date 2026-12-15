@@ -56,7 +56,7 @@ const [deferredAttributionId, deferredPackageInfo] =
     aiAttributes: { deferredFields: { copyright: true } },
   });
 const [aiNotDeferredAttributionId, aiNotDeferredPackageInfo] =
-  faker.opossum.rawAttribution({ aiAttributes: { humanModified: false } });
+  faker.opossum.rawAttribution({ aiAttributes: {} });
 const [plainAttributionId, plainPackageInfo] = faker.opossum.rawAttribution();
 
 const data = getParsedInputFileEnrichedWithTestData({

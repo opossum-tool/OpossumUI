@@ -37,10 +37,10 @@ describe('attribution result-set consistency', () => {
   it('restricts AI-only pages, search, counts, and navigation before pagination', async () => {
     const aiMetadata: Array<AiAttributes> = [
       {},
-      { humanModified: false },
-      { humanModified: true },
-      { deferredFields: {}, humanModified: false },
-      { deferredFields: {}, humanModified: true },
+      {},
+      {},
+      { deferredFields: {} },
+      { deferredFields: {} },
     ];
     const aiIds = aiMetadata.map((_, index) => `ai-${index}`);
     await initializeAiAttributionFixture({

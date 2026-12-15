@@ -150,18 +150,17 @@ describe('loadFile', () => {
       fields: {
         packageName: { value: 'before', deferred: expectedDeferred },
       },
-      humanModified: false,
       deferredFields,
       opaque: { kept: true },
       deferred: { opaque: [true] },
     };
-    const expectedSavedMetadata = { ...metadata, humanModified: true };
     let path: string;
 
     beforeEach(async () => {
       path = await writeFileWithManualAttribution({
         packageName: 'before',
-        aiAttributes: metadata,
+        // Legacy flag is accepted on input, ignored, and not written back.
+        aiAttributes: { ...metadata, humanModified: false },
       });
     });
 
@@ -205,7 +204,7 @@ describe('loadFile', () => {
       ) as OpossumOutputFile;
       const attribution = saved.manualAttributions[manualAttributionUuid];
       expect(attribution.packageName).toBe('after');
-      expect(attribution.aiAttributes).toEqual(expectedSavedMetadata);
+      expect(attribution.aiAttributes).toEqual(metadata);
       expect(attribution).not.toHaveProperty('aiStatus');
     });
 
@@ -226,7 +225,7 @@ describe('loadFile', () => {
       const { result: saveArgs } = await getSaveFileArgs();
       expect(
         saveArgs.manualAttributions[manualAttributionUuid].aiAttributes,
-      ).toEqual(expectedSavedMetadata);
+      ).toEqual(metadata);
     });
   });
 

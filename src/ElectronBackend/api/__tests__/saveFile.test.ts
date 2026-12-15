@@ -97,22 +97,19 @@ describe('saveFile', () => {
             withAi: expect.objectContaining({
               aiAttributes: {
                 databaseValue: { preserved: true },
-                humanModified: false,
               },
             }),
             emptyAi: expect.objectContaining({
-              aiAttributes: { humanModified: false },
+              aiAttributes: {},
             }),
             missingFlagAi: expect.objectContaining({
               aiAttributes: {
                 model: 'missing flag',
-                humanModified: false,
               },
             }),
             falseAi: expect.objectContaining({
               aiAttributes: {
                 model: 'kept',
-                humanModified: false,
               },
             }),
             extraField: expect.objectContaining({

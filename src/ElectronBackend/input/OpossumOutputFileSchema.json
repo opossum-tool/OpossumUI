@@ -80,7 +80,6 @@
                 },
                 "additionalProperties": true
               },
-              "humanModified": { "type": "boolean" },
               "deferredFields": {
                 "type": "object",
                 "description": "Opaque metadata describing deferred fields.",

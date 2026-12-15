@@ -950,12 +950,9 @@ async function initializeAttributionAiTable(
   )) {
     if (attribution.aiAttributes !== undefined) {
       const aiAttributes = attribution.aiAttributes;
-      const {
-        humanModified: _humanModified,
-        deferredFields,
-        fields,
-        ...additionalData
-      } = aiAttributes;
+      const { deferredFields, fields, ...additionalData } = aiAttributes;
+      // Accepted for backward compatibility with older files, but ignored.
+      delete additionalData.humanModified;
       // Unknown field names stay opaque; only known fields become review rows.
       const unknownFields = Object.fromEntries(
         Object.entries(fields ?? {}).filter(

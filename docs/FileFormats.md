@@ -67,12 +67,12 @@ Entries in `manualAttributions` can contain an optional `aiAttributes` object wi
   - `details`: optional Markdown evidence and explanations.
   - `deferred`: an optional boolean indicating that the field requires human review.
   - `reviewed`: an optional boolean recording human review of a deferred field.
-- `humanModified`: a derived boolean written on export for compatibility. Its imported value is ignored.
+- `humanModified`: deprecated. Older files may still contain this flag; it is accepted on import and ignored. OpossumUI no longer writes it, since modification status is derived from the field values instead.
 - `deferredFields`: a legacy object, whose presence marks the attribution as deferred. Superseded by `fields`
 
 Modification status is derived by comparing the current top-level values with their original AI values. An omitted field entry or an omitted `value` establishes an empty original value (`false` for `firstParty`), so entering a value counts as a modification. Empty and missing current text values are equivalent. Legal fields are excluded from modification tracking for first-party attributions.
 
-AI attributions without `fields` have no known original values, so modification tracking is unavailable, regardless of whether `deferredFields` is present. Their imported `humanModified` flag is ignored, edits do not produce AI modification indicators, and `humanModified` is exported as `false`. Saving keeps `fields` absent. If `fields` is present, even as `{}`, the field-level modification rules apply regardless of whether `deferredFields` is also present.
+AI attributions without `fields` have no known original values, so modification tracking is unavailable, regardless of whether `deferredFields` is present. Their imported `humanModified` flag is ignored, and edits do not produce AI modification indicators. Saving keeps `fields` absent. If `fields` is present, even as `{}`, the field-level modification rules apply regardless of whether `deferredFields` is also present.
 
 Producers should initially write each nonempty AI value both at the top level and in its field metadata, including unconfirmed guesses marked as deferred. Subsequent differences represent human edits; reverting all differences clears modification status. Comments are not tracked as AI fields.
 

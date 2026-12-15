@@ -274,7 +274,6 @@ describe('AI review form rendering', () => {
           [packageInfo.id]: {
             ...packageInfo,
             aiAttributes: {
-              humanModified: true,
               fields: {
                 packageName: { deferred: true },
                 packageNamespace: {},

@@ -464,7 +464,6 @@ describe('deferred fields', () => {
             details: '**Sources**',
           },
         },
-        humanModified: false,
         opaque: { kept: true },
         deferred: { opaque: [true] },
       };
@@ -494,10 +493,9 @@ describe('deferred fields', () => {
       expect(await linkedAttributionIds('/other')).toEqual(['shared']);
       const { result } = await getSaveFileArgs();
       expect(result.manualAttributions.shared.aiAttributes).toEqual(metadata);
-      expect(result.manualAttributions[copyUuid].aiAttributes).toEqual({
-        ...metadata,
-        humanModified: true,
-      });
+      expect(result.manualAttributions[copyUuid].aiAttributes).toEqual(
+        metadata,
+      );
       const { result: details } = await queries.getAttributionData({
         attributionUuid: copyUuid,
       });

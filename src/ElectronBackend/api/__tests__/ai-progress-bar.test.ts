@@ -31,7 +31,7 @@ async function initializeAiData() {
         b: {
           id: 'b',
           criticality: 0,
-          aiAttributes: { deferredFields: {}, humanModified: false },
+          aiAttributes: { deferredFields: {} },
         },
         c: {
           id: 'c',

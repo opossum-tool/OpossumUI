@@ -7,6 +7,7 @@ import { sql } from 'kysely';
 import { getDb } from '../../db/db';
 import { getSaveFileArgs } from '../getSaveFileArgs';
 import { mutations } from '../mutations';
+import { queries } from '../queries';
 import {
   attributionFixture,
   initializeAiAttributionFixture,
@@ -40,13 +41,7 @@ describe('AI attribution matching', () => {
       });
       expect(await linkedAttributionIds('/destination')).toEqual(['target']);
       const { result: saved } = await getSaveFileArgs();
-      expect(saved.manualAttributions.target.aiAttributes).toEqual({
-        fields,
-        humanModified: true,
-      });
-      expect(saved.manualAttributions.source.aiAttributes?.humanModified).toBe(
-        false,
-      );
+      expect(saved.manualAttributions.target.aiAttributes).toEqual({ fields });
     },
   );
 
@@ -78,8 +73,8 @@ describe('AI attribution matching', () => {
       const [id] = await linkedAttributionIds('/destination');
       expect(id === 'target').toBe(targetOriginal === 'original');
       expect(
-        (await getSaveFileArgs()).result.manualAttributions[id].aiAttributes
-          ?.humanModified,
+        (await queries.getAttributionData({ attributionUuid: id })).result
+          .packageInfo.aiStatus?.humanModified,
       ).toBe(true);
     },
   );
