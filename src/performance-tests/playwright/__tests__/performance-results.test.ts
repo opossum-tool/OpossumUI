@@ -52,7 +52,7 @@ describe('aggregatePerformanceResults cold-startup separation', () => {
       scenario: 'application-startup',
       variant: 'baseline',
     });
-    expect(warm.samples).toHaveLength(3);
+    expect(warm.samples).toHaveLength(2);
     expect(warm.statistics.meanMs).toBe(510);
     expect(warm.statistics.minimumMs).toBe(500);
     expect(warm.statistics.maximumMs).toBe(520);

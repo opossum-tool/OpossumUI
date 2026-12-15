@@ -228,7 +228,7 @@ function aggregateGroup(group: PerformanceResult[]): {
       operation: first.operation,
       variant: first.variant,
       profile: first.profile,
-      samples,
+      samples: statisticsSamples.steadyState,
       statistics: summaryStatistics,
       noisy:
         summaryStatistics.coefficientOfVariationPercent === null
