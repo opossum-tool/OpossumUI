@@ -107,10 +107,9 @@ export function useVirtuosoRefs<
         ...(align ? { align } : {}),
         behavior: getScrollBehavior(behavior),
         calculateViewLocation,
-        // Virtuoso invokes done only once its scroll has fully settled,
-        // including its internal retries after list refreshes. Stamp the
-        // settled reveal key onto the scroller so tests can await the
-        // settle point instead of polling the scroll position.
+        // Stamps the scroller with the reveal key once the reveal has
+        // settled, so tests can await the settle point instead of polling
+        // the scroll position.
         ...(revealKey
           ? {
               done: () => {

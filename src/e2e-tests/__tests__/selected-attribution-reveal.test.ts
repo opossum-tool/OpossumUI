@@ -11,17 +11,10 @@ import { faker, test } from '../utils';
 
 const packageVersion = '1.0.0';
 const manualAttributionCount = ATTRIBUTION_PAGE_SIZE + 20;
-// Fraction of the scroller's visible height at which a row's vertical
-// center sits when it is centered.
+// Row center's relative position: fraction of the scroller's visible height,
+// where 0 is the top edge and 1 the bottom edge.
 const centeredRowPosition = 0.5;
-// The selected row is arranged with its vertical center at this fraction of
-// the scroller's visible height: clearly inside the viewport, but
-// deliberately off-center, so that an unnecessary re-reveal is detectable —
-// the reveal requests center alignment for the selected row, which would
-// move the row away from its arranged position.
 const arrangedRowPosition = 0.75;
-// Slack for sub-pixel rounding when comparing a row's position against an
-// expected or previously arranged position.
 const rowPositionTolerance = 0.01;
 const resourceNames = {
   origin: 'origin',
@@ -54,10 +47,8 @@ const manualPrecedingAttributions = Array.from(
       packageVersion,
     }),
 );
-// The target row needs list content below it, so that the reveal can
-// center it inside the viewport: three rows suffice for the centered
-// position, while the target must also stay within the last viewport when
-// scrolled to the bottom of the list during setup.
+// Enough rows below the target to center it while keeping it in the last
+// viewport during setup.
 const rowsBelowTarget = Array.from({ length: 4 }, (_, index) =>
   faker.opossum.rawAttribution({
     packageName: `zzzz-below-${index.toString().padStart(2, '0')}`,
@@ -276,9 +267,7 @@ test.describe('selected manual attribution', () => {
     await attributionsPanel.packageCard.click(target);
     await attributionDetails.assert.loadingIndicatorIsHidden();
 
-    // Park the row clearly inside the viewport but deliberately off-centre.
-    // The row is fully visible when selected, so the selection reveal keeps
-    // the scroll position, and parking cannot race with it.
+    // Park the row fully visible but deliberately off-centre.
     const arrangedPosition = await positionRowInViewport(
       scroller,
       attributionsPanel.packageCard.node(target),
@@ -717,8 +706,6 @@ test.describe('selected signal', () => {
   });
 });
 
-// Reads the row center's relative position within the scroller's visible
-// area, where 0 is the top edge and 1 the bottom edge.
 async function getRowCenterPosition(
   scroller: Locator,
   row: Locator,
@@ -737,9 +724,8 @@ async function getRowCenterPosition(
   }, rowHandle);
 }
 
-// Performs an instant scroll so that the row's vertical center matches the
-// given fraction of the scroller's visible height, and returns the row
-// center's relative position after the scroll.
+// Instantly scrolls so the row center sits at rowPosition, and returns the
+// achieved position.
 async function positionRowInViewport(
   scroller: Locator,
   row: Locator,
@@ -770,10 +756,7 @@ async function positionRowInViewport(
   );
 }
 
-// Resolves once the reveal has fully settled: the app stamps the scroller
-// with the reveal key when Virtuoso invokes the reveal's done callback,
-// which happens only after the reveal scroll — including Virtuoso's
-// internal retries after list refreshes — has finished.
+// Resolves once the scroller's reveal stamp changes from previousRevision.
 async function waitForRevealSettled(
   scroller: Locator,
   previousRevision: string | null,
