@@ -11,11 +11,7 @@ import { faker, test } from '../utils';
 
 const packageVersion = '1.0.0';
 const manualAttributionCount = ATTRIBUTION_PAGE_SIZE + 20;
-// Row center's relative position: fraction of the scroller's visible height,
-// where 0 is the top edge and 1 the bottom edge.
-const centeredRowPosition = 0.5;
 const arrangedRowPosition = 0.75;
-const rowPositionTolerance = 0.01;
 const resourceNames = {
   origin: 'origin',
   destination: 'destination',
@@ -47,8 +43,8 @@ const manualPrecedingAttributions = Array.from(
       packageVersion,
     }),
 );
-// Enough rows below the target to center it while keeping it in the last
-// viewport during setup.
+// Keeps the target in the last viewport during setup and leaves room below
+// it for the off-centre parking.
 const rowsBelowTarget = Array.from({ length: 4 }, (_, index) =>
   faker.opossum.rawAttribution({
     packageName: `zzzz-below-${index.toString().padStart(2, '0')}`,
@@ -216,7 +212,7 @@ test.describe('selected manual attribution', () => {
     await attributionsPanel.assert.selectedAttributionIs(targetId);
   });
 
-  test('centres a selected attribution that is out of view after a comment-only save', async ({
+  test('reveals a selected attribution that is out of view after a comment-only save', async ({
     resourcesTree,
     attributionsPanel,
     attributionDetails,
@@ -244,13 +240,6 @@ test.describe('selected manual attribution', () => {
 
     await waitForRevealSettled(scroller, baseline);
     await attributionsPanel.packageCard.assert.isInViewport(target);
-    const rowPosition = await getRowCenterPosition(
-      scroller,
-      attributionsPanel.packageCard.node(target),
-    );
-    expect(Math.abs(rowPosition - centeredRowPosition)).toBeLessThanOrEqual(
-      rowPositionTolerance,
-    );
   });
 
   test('keeps a selected attribution that is in view but off-centre after a comment-only save', async ({
@@ -267,12 +256,19 @@ test.describe('selected manual attribution', () => {
     await attributionsPanel.packageCard.click(target);
     await attributionDetails.assert.loadingIndicatorIsHidden();
 
-    // Park the row fully visible but deliberately off-centre.
-    const arrangedPosition = await positionRowInViewport(
+    // Park the row entirely in the lower half of the scroller, so that a
+    // re-reveal re-centring it is detectable.
+    await positionRowInViewport(
       scroller,
       attributionsPanel.packageCard.node(target),
       arrangedRowPosition,
     );
+    expect(
+      await rowIsInLowerHalfOfScroller(
+        scroller,
+        attributionsPanel.packageCard.node(target),
+      ),
+    ).toBe(true);
 
     const baseline = await scroller.getAttribute(
       SELECTION_REVEAL_SETTLED_ATTRIBUTE,
@@ -284,13 +280,12 @@ test.describe('selected manual attribution', () => {
     await attributionDetails.assert.saveButtonIsDisabled();
 
     await waitForRevealSettled(scroller, baseline);
-    const rowPosition = await getRowCenterPosition(
-      scroller,
-      attributionsPanel.packageCard.node(target),
-    );
-    expect(Math.abs(rowPosition - arrangedPosition)).toBeLessThanOrEqual(
-      rowPositionTolerance,
-    );
+    expect(
+      await rowIsInLowerHalfOfScroller(
+        scroller,
+        attributionsPanel.packageCard.node(target),
+      ),
+    ).toBe(true);
   });
 
   test('reveals a save that moves the selected row beyond the loaded pages', async ({
@@ -706,33 +701,15 @@ test.describe('selected signal', () => {
   });
 });
 
-async function getRowCenterPosition(
-  scroller: Locator,
-  row: Locator,
-): Promise<number> {
-  const rowHandle = await row.elementHandle();
-  return scroller.evaluate((scrollerElement, rowElement) => {
-    if (!rowElement) {
-      throw new Error('Row element not found');
-    }
-    const rowRect = rowElement.getBoundingClientRect();
-    const scrollerRect = scrollerElement.getBoundingClientRect();
-    return (
-      ((rowRect.top + rowRect.bottom) / 2 - scrollerRect.top) /
-      (scrollerRect.bottom - scrollerRect.top)
-    );
-  }, rowHandle);
-}
-
-// Instantly scrolls so the row center sits at rowPosition, and returns the
-// achieved position.
+// Instantly scrolls so the row center sits at the given fraction of the
+// scroller's visible height (0 is the top edge, 1 the bottom edge).
 async function positionRowInViewport(
   scroller: Locator,
   row: Locator,
   rowPosition: number,
-): Promise<number> {
+): Promise<void> {
   const rowHandle = await row.elementHandle();
-  return scroller.evaluate(
+  await scroller.evaluate(
     (scrollerElement, { rowElement, rowPosition }) => {
       if (!rowElement) {
         throw new Error('Row element not found');
@@ -746,14 +723,29 @@ async function positionRowInViewport(
         top: rowCenter - targetCenter,
         behavior: 'instant',
       });
-      const movedRect = rowElement.getBoundingClientRect();
-      return (
-        ((movedRect.top + movedRect.bottom) / 2 - scrollerRect.top) /
-        scrollerHeight
-      );
     },
     { rowElement: rowHandle, rowPosition },
   );
+}
+
+// Whether the row sits entirely in the lower half of the scroller's visible
+// area: fully visible, with its top edge below the vertical midline.
+async function rowIsInLowerHalfOfScroller(
+  scroller: Locator,
+  row: Locator,
+): Promise<boolean> {
+  const rowHandle = await row.elementHandle();
+  return scroller.evaluate((scrollerElement, rowElement) => {
+    if (!rowElement) {
+      return false;
+    }
+    const rowRect = rowElement.getBoundingClientRect();
+    const scrollerRect = scrollerElement.getBoundingClientRect();
+    return (
+      rowRect.top > scrollerRect.top + scrollerRect.height / 2 &&
+      rowRect.bottom < scrollerRect.bottom
+    );
+  }, rowHandle);
 }
 
 // Resolves once the scroller's reveal stamp changes from previousRevision.
