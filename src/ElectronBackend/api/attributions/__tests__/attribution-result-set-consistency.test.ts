@@ -2,10 +2,7 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import {
-  type AiAttributes,
-  Criticality,
-} from '../../../../shared/shared-types';
+import { Criticality } from '../../../../shared/shared-types';
 import {
   initializeDbWithTestData,
   pathsToResources,
@@ -35,15 +32,7 @@ describe('attribution result-set consistency', () => {
   });
 
   it('restricts AI-only pages, search, counts, and navigation before pagination', async () => {
-    // Three plain and two deferred AI attributions span three pages at limit 2.
-    const aiMetadata: Array<AiAttributes> = [
-      {},
-      {},
-      {},
-      { deferredFields: {} },
-      { deferredFields: {} },
-    ];
-    const aiIds = aiMetadata.map((_, index) => `ai-${index}`);
+    const aiIds = Array.from({ length: 5 }, (_, index) => `ai-${index}`);
     await initializeAiAttributionFixture({
       resourcePaths: ['/file'],
       attributions: {
@@ -51,11 +40,11 @@ describe('attribution result-set consistency', () => {
           packageName: 'A manual package',
         }),
         ...Object.fromEntries(
-          aiMetadata.map((aiAttributes, index) => [
-            aiIds[index],
-            attributionFixture(aiIds[index], {
+          aiIds.map((id, index) => [
+            id,
+            attributionFixture(id, {
               packageName: `B AI package ${index}`,
-              aiAttributes,
+              aiAttributes: {},
             }),
           ]),
         ),
