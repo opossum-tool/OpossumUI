@@ -263,12 +263,10 @@ test.describe('selected manual attribution', () => {
       attributionsPanel.packageCard.node(target),
       arrangedRowPosition,
     );
-    expect(
-      await rowIsInLowerHalfOfScroller(
-        scroller,
-        attributionsPanel.packageCard.node(target),
-      ),
-    ).toBe(true);
+    await expectRowIsInLowerHalfOfScroller(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+    );
 
     const baseline = await scroller.getAttribute(
       SELECTION_REVEAL_SETTLED_ATTRIBUTE,
@@ -280,12 +278,10 @@ test.describe('selected manual attribution', () => {
     await attributionDetails.assert.saveButtonIsDisabled();
 
     await waitForRevealSettled(scroller, baseline);
-    expect(
-      await rowIsInLowerHalfOfScroller(
-        scroller,
-        attributionsPanel.packageCard.node(target),
-      ),
-    ).toBe(true);
+    await expectRowIsInLowerHalfOfScroller(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+    );
   });
 
   test('reveals a save that moves the selected row beyond the loaded pages', async ({
@@ -715,10 +711,9 @@ async function positionRowInViewport(
         throw new Error('Row element not found');
       }
       const scrollerRect = scrollerElement.getBoundingClientRect();
-      const scrollerHeight = scrollerRect.bottom - scrollerRect.top;
       const rowRect = rowElement.getBoundingClientRect();
       const rowCenter = (rowRect.top + rowRect.bottom) / 2;
-      const targetCenter = scrollerRect.top + rowPosition * scrollerHeight;
+      const targetCenter = scrollerRect.top + rowPosition * scrollerRect.height;
       scrollerElement.scrollBy({
         top: rowCenter - targetCenter,
         behavior: 'instant',
@@ -728,24 +723,26 @@ async function positionRowInViewport(
   );
 }
 
-// Whether the row sits entirely in the lower half of the scroller's visible
+// Expects the row to sit entirely in the lower half of the scroller's visible
 // area: fully visible, with its top edge below the vertical midline.
-async function rowIsInLowerHalfOfScroller(
+async function expectRowIsInLowerHalfOfScroller(
   scroller: Locator,
   row: Locator,
-): Promise<boolean> {
+): Promise<void> {
   const rowHandle = await row.elementHandle();
-  return scroller.evaluate((scrollerElement, rowElement) => {
-    if (!rowElement) {
-      return false;
-    }
-    const rowRect = rowElement.getBoundingClientRect();
-    const scrollerRect = scrollerElement.getBoundingClientRect();
-    return (
-      rowRect.top > scrollerRect.top + scrollerRect.height / 2 &&
-      rowRect.bottom < scrollerRect.bottom
-    );
-  }, rowHandle);
+  expect(
+    await scroller.evaluate((scrollerElement, rowElement) => {
+      if (!rowElement) {
+        return false;
+      }
+      const rowRect = rowElement.getBoundingClientRect();
+      const scrollerRect = scrollerElement.getBoundingClientRect();
+      return (
+        rowRect.top > scrollerRect.top + scrollerRect.height / 2 &&
+        rowRect.bottom < scrollerRect.bottom
+      );
+    }, rowHandle),
+  ).toBe(true);
 }
 
 // Resolves once the scroller's reveal stamp changes from previousRevision.
