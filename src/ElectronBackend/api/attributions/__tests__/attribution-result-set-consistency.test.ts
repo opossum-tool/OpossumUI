@@ -35,6 +35,7 @@ describe('attribution result-set consistency', () => {
   });
 
   it('restricts AI-only pages, search, counts, and navigation before pagination', async () => {
+    // Three plain and two deferred AI attributions span three pages at limit 2.
     const aiMetadata: Array<AiAttributes> = [
       {},
       {},
