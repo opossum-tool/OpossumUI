@@ -205,6 +205,7 @@ describe('loadFile', () => {
       const attribution = saved.manualAttributions[manualAttributionUuid];
       expect(attribution.packageName).toBe('after');
       expect(attribution.aiAttributes).toEqual(metadata);
+      expect(attribution.aiAttributes).not.toHaveProperty('humanModified');
       expect(attribution).not.toHaveProperty('aiStatus');
     });
 
