@@ -62,7 +62,7 @@ export const ValueFilterAutocomplete: React.FC<Props> = ({
       startAdornment={startAdornment}
       hidePopupIndicator={!!selectedValue}
       inputRef={inputRef}
-      inputReadOnly={inputReadOnly}
+      inputReadOnly={inputReadOnly || !!selectedValue}
       onPopupOpenChange={
         onPopupOpenChange ?? embeddedActivation?.onPopupOpenChange
       }
