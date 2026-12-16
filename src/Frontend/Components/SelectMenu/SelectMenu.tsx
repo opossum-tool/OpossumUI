@@ -154,7 +154,13 @@ export function renderSelectMenuItems({
           };
           break;
         case 'embedded':
-          onClick = option.focusContent;
+          onClick = (event) => {
+            if (option.focusContent) {
+              option.focusContent();
+              return;
+            }
+            event.currentTarget.querySelector<HTMLElement>('input')?.focus();
+          };
           onKeyDownCapture = (event) => {
             if (event.target === event.currentTarget) {
               return;

@@ -157,6 +157,21 @@ describe('FilterButton', () => {
     expect(criticality).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('opens the embedded suggestions when the row is activated with Enter', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    expect(screen.getAllByRole('menuitem')[0]).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
   it('navigates from the embedded input to the next menu item once the suggestions are closed', async () => {
     await renderFilterButtonWithEmbeddedAutocomplete();
     await userEvent.click(
