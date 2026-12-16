@@ -2,14 +2,16 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 
 import { ATTRIBUTION_PAGE_SIZE } from '../../Frontend/util/attribution-page-query';
+import { SELECTION_REVEAL_SETTLED_ATTRIBUTE } from '../../Frontend/util/use-virtuoso-refs';
 import { text } from '../../shared/text';
 import { faker, test } from '../utils';
 
 const packageVersion = '1.0.0';
 const manualAttributionCount = ATTRIBUTION_PAGE_SIZE + 20;
+const arrangedRowPosition = 0.75;
 const resourceNames = {
   origin: 'origin',
   destination: 'destination',
@@ -40,6 +42,14 @@ const manualPrecedingAttributions = Array.from(
       packageName: `manual-${index.toString().padStart(3, '0')}`,
       packageVersion,
     }),
+);
+// Keeps the target in the last viewport during setup and leaves room below
+// it for the off-centre parking.
+const rowsBelowTarget = Array.from({ length: 4 }, (_, index) =>
+  faker.opossum.rawAttribution({
+    packageName: `zzzz-below-${index.toString().padStart(2, '0')}`,
+    packageVersion,
+  }),
 );
 const [manualGroupSignalId, manualGroupSignal] = faker.opossum.rawAttribution({
   packageName: 'origin-signal-for-navigation',
@@ -110,12 +120,14 @@ test.describe('selected manual attribution', () => {
           [competingId]: competing,
           [destinationManualId]: destinationManual,
           ...Object.fromEntries(manualPrecedingAttributions),
+          ...Object.fromEntries(rowsBelowTarget),
         }),
         resourcesToAttributions: faker.opossum.resourcesToAttributions({
           [directPaths.origin]: [
             targetId,
             competingId,
             ...manualPrecedingAttributions.map(([id]) => id),
+            ...rowsBelowTarget.map(([id]) => id),
           ],
           [faker.opossum.folderPath(resourceNames.destination)]: [competingId],
           [directPaths.destination]: [
@@ -200,40 +212,76 @@ test.describe('selected manual attribution', () => {
     await attributionsPanel.assert.selectedAttributionIs(targetId);
   });
 
-  test('reveals repeated comment-only saves without moving an already visible row', async ({
-    window,
+  test('reveals a selected attribution that is out of view after a comment-only save', async ({
     resourcesTree,
     attributionsPanel,
     attributionDetails,
     confirmSavePopup,
   }) => {
+    const scroller = attributionsPanel.scroller;
     await resourcesTree.goto(resourceNames.origin);
     await attributionsPanel.sortButton.click();
     await attributionsPanel.sortings.name.click();
     await attributionsPanel.scrollToBottomUntilVisible(target);
     await attributionsPanel.packageCard.click(target);
     await attributionDetails.assert.loadingIndicatorIsHidden();
-    for (const comment of ['first comment', 'second comment']) {
-      await attributionsPanel.scrollToTop();
-      await attributionsPanel.packageCard.assert.isNotInViewport(target);
-      await attributionDetails.attributionForm.comment.fill(comment);
-      await attributionDetails.saveButton.click();
-      await confirmSavePopup.saveGloballyButton.click();
-      await confirmSavePopup.assert.isHidden();
-      await attributionsPanel.packageCard.assert.isInViewport(target);
-    }
-    const scroller = window
-      .getByTestId('attributions-panel')
-      .locator('[data-virtuoso-scroller]');
-    const scrollTop = await scroller.evaluate((element) => element.scrollTop);
-    await attributionDetails.attributionForm.comment.fill('visible comment');
+
+    await attributionsPanel.scrollToTop();
+    await attributionsPanel.packageCard.assert.isNotInViewport(target);
+
+    const baseline = await scroller.getAttribute(
+      SELECTION_REVEAL_SETTLED_ATTRIBUTE,
+    );
+    await attributionDetails.attributionForm.comment.fill('first comment');
     await attributionDetails.saveButton.click();
     await confirmSavePopup.saveGloballyButton.click();
     await confirmSavePopup.assert.isHidden();
     await attributionDetails.assert.saveButtonIsDisabled();
-    await expect
-      .poll(() => scroller.evaluate((element) => element.scrollTop))
-      .toBe(scrollTop);
+
+    await waitForRevealSettled(scroller, baseline);
+    await attributionsPanel.packageCard.assert.isInViewport(target);
+  });
+
+  test('keeps a selected attribution that is in view but off-centre after a comment-only save', async ({
+    resourcesTree,
+    attributionsPanel,
+    attributionDetails,
+    confirmSavePopup,
+  }) => {
+    const scroller = attributionsPanel.scroller;
+    await resourcesTree.goto(resourceNames.origin);
+    await attributionsPanel.sortButton.click();
+    await attributionsPanel.sortings.name.click();
+    await attributionsPanel.scrollToBottomUntilVisible(target);
+    await attributionsPanel.packageCard.click(target);
+    await attributionDetails.assert.loadingIndicatorIsHidden();
+
+    // Park the row entirely in the lower half of the scroller, so that a
+    // re-reveal re-centring it is detectable.
+    await positionRowInViewport(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+      arrangedRowPosition,
+    );
+    await expectRowIsInLowerHalfOfScroller(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+    );
+
+    const baseline = await scroller.getAttribute(
+      SELECTION_REVEAL_SETTLED_ATTRIBUTE,
+    );
+    await attributionDetails.attributionForm.comment.fill('first comment');
+    await attributionDetails.saveButton.click();
+    await confirmSavePopup.saveGloballyButton.click();
+    await confirmSavePopup.assert.isHidden();
+    await attributionDetails.assert.saveButtonIsDisabled();
+
+    await waitForRevealSettled(scroller, baseline);
+    await expectRowIsInLowerHalfOfScroller(
+      scroller,
+      attributionsPanel.packageCard.node(target),
+    );
   });
 
   test('reveals a save that moves the selected row beyond the loaded pages', async ({
@@ -648,3 +696,61 @@ test.describe('selected signal', () => {
     await attributionDetails.assert.linkButtonIsEnabled();
   });
 });
+
+// Instantly scrolls so the row center sits at the given fraction of the
+// scroller's visible height (0 is the top edge, 1 the bottom edge).
+async function positionRowInViewport(
+  scroller: Locator,
+  row: Locator,
+  rowPosition: number,
+): Promise<void> {
+  const rowHandle = await row.elementHandle();
+  await scroller.evaluate(
+    (scrollerElement, { rowElement, rowPosition }) => {
+      if (!rowElement) {
+        throw new Error('Row element not found');
+      }
+      const scrollerRect = scrollerElement.getBoundingClientRect();
+      const rowRect = rowElement.getBoundingClientRect();
+      const rowCenter = (rowRect.top + rowRect.bottom) / 2;
+      const targetCenter = scrollerRect.top + rowPosition * scrollerRect.height;
+      scrollerElement.scrollBy({
+        top: rowCenter - targetCenter,
+        behavior: 'instant',
+      });
+    },
+    { rowElement: rowHandle, rowPosition },
+  );
+}
+
+// Expects the row to sit entirely in the lower half of the scroller's visible
+// area: fully visible, with its top edge below the vertical midline.
+async function expectRowIsInLowerHalfOfScroller(
+  scroller: Locator,
+  row: Locator,
+): Promise<void> {
+  const rowHandle = await row.elementHandle();
+  expect(
+    await scroller.evaluate((scrollerElement, rowElement) => {
+      if (!rowElement) {
+        return false;
+      }
+      const rowRect = rowElement.getBoundingClientRect();
+      const scrollerRect = scrollerElement.getBoundingClientRect();
+      return (
+        rowRect.top > scrollerRect.top + scrollerRect.height / 2 &&
+        rowRect.bottom < scrollerRect.bottom
+      );
+    }, rowHandle),
+  ).toBe(true);
+}
+
+// Resolves once the scroller's reveal stamp changes from previousRevision.
+async function waitForRevealSettled(
+  scroller: Locator,
+  previousRevision: string | null,
+): Promise<void> {
+  await expect
+    .poll(() => scroller.getAttribute(SELECTION_REVEAL_SETTLED_ATTRIBUTE))
+    .not.toBe(previousRevision);
+}

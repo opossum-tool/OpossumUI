@@ -485,6 +485,7 @@ describe('useVirtuosoRefs', () => {
       align: 'center',
       behavior: 'smooth',
       calculateViewLocation: expect.any(Function),
+      done: expect.any(Function),
     });
   });
 
