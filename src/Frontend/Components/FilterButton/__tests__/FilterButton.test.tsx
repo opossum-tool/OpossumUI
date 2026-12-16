@@ -121,7 +121,7 @@ describe('FilterButton', () => {
       screen.getByRole('button', { name: 'filter button' }),
     );
 
-    const classificationItem = screen.getAllByRole('menuitem')[0];
+    const classificationItem = menuItemByOptionId('classification');
     const input = screen.getByRole('combobox', { name: 'classification' });
     await userEvent.click(input);
     expect(input).toHaveAttribute('aria-expanded', 'true');
@@ -164,9 +164,29 @@ describe('FilterButton', () => {
     );
 
     const input = screen.getByRole('combobox', { name: 'classification' });
-    expect(screen.getAllByRole('menuitem')[0]).toHaveFocus();
+    expect(menuItemByOptionId('needs-review')).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(menuItemByOptionId('classification')).toHaveFocus();
 
     await userEvent.keyboard('{Enter}');
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('opens the embedded suggestions with Enter after another filter was toggled', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getAllByRole('menuitem')[1]).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+    const input = screen.getByRole('combobox', { name: 'classification' });
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
@@ -178,7 +198,7 @@ describe('FilterButton', () => {
       screen.getByRole('button', { name: 'filter button' }),
     );
 
-    const [, criticalityItem] = screen.getAllByRole('menuitem');
+    const criticalityItem = menuItemByOptionId('criticality');
     const input = screen.getByRole('combobox', { name: 'classification' });
     await userEvent.click(input);
     expect(input).toHaveAttribute('aria-expanded', 'true');
@@ -190,6 +210,16 @@ describe('FilterButton', () => {
     expect(criticalityItem).toHaveFocus();
   });
 });
+
+function menuItemByOptionId(optionId: string): HTMLElement {
+  const item = screen
+    .getAllByRole('menuitem')
+    .find((entry) => entry.getAttribute('data-option-id') === optionId);
+  if (!item) {
+    throw new Error(`No menu item with option id ${optionId}`);
+  }
+  return item;
+}
 
 async function renderFilterButton({
   selected = false,
@@ -228,9 +258,18 @@ async function renderFilterButton({
 function EmbeddedAutocompleteFixture() {
   const [classification, setClassification] = useState('');
   const [criticality, setCriticality] = useState('');
+  const [needsReview, setNeedsReview] = useState(false);
   return (
     <FilterButton
       options={[
+        {
+          kind: 'toggle',
+          id: 'needs-review',
+          label: 'Needs human review',
+          selected: needsReview,
+          onAdd: () => setNeedsReview(true),
+          onDelete: () => setNeedsReview(false),
+        },
         {
           kind: 'embedded',
           id: 'classification',
@@ -262,7 +301,8 @@ function EmbeddedAutocompleteFixture() {
           ),
         },
       ]}
-      isActive={false}
+      isActive={needsReview}
+      onClear={() => setNeedsReview(false)}
     />
   );
 }

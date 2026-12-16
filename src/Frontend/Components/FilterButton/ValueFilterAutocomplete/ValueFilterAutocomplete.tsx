@@ -69,7 +69,6 @@ export const ValueFilterAutocomplete: React.FC<Props> = ({
       }
       value={selectedValue || null}
       onChange={(_, value) => setSelectedValue(value)}
-      blurOnSelect
       filterSelectedOptions
       aria-label={ariaLabel}
     />

@@ -29,6 +29,33 @@ import { FilterButton } from '../FilterButton';
 import { useAttributionFilterOptions } from '../use-attribution-filter-options';
 
 describe('quickfilters in the filter menu', () => {
+  it('opens the criticality suggestions with Enter after another filter was toggled', async () => {
+    await renderQuickfilterButton([setUserSetting({ showCriticality: true })]);
+    await openFilterMenu();
+
+    const aiDeferred = screen.getByRole('menuitem', {
+      name: text.filters.aiDeferred,
+    });
+    aiDeferred.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(aiDeferred).toHaveFocus();
+
+    const items = screen.getAllByRole('menuitem');
+    const target = items.find(
+      (item) => item.getAttribute('data-option-id') === 'criticality',
+    );
+    const steps = items.indexOf(target!) - items.indexOf(aiDeferred);
+    for (let step = 0; step < steps; step++) {
+      await userEvent.keyboard('{ArrowDown}');
+    }
+    expect(target).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+    const input = screen.getByRole('combobox', { name: 'criticality' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('offers the quickfilters menu entry only when quickfilters exist or filters are active', async () => {
     const view = await renderQuickfilterButton();
     await openFilterMenu();

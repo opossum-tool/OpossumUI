@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: TNG Technology Consulting GmbH <https://www.tngtech.com>
 //
 // SPDX-License-Identifier: Apache-2.0
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { deserializeAttributions } from '../ElectronBackend/input/parseInputData';
@@ -881,5 +883,39 @@ describe('filtering attributions', () => {
       [packageInfo1],
       [packageInfo2, packageInfo3],
     );
+  });
+
+  it('opens the classification suggestions with Enter after toggling another filter', async () => {
+    await renderApp({
+      data: {
+        ...data,
+        config: { classifications: { 1: 'Low' } },
+      },
+      userSettings: { showClassifications: true },
+    });
+    await clickPanelFilterMenuButton(ATTRIBUTIONS_PANEL);
+
+    const aiDeferred = screen.getByRole('menuitem', {
+      name: new RegExp(`^${text.filters.aiDeferred}`),
+    });
+    aiDeferred.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(aiDeferred).toHaveFocus();
+
+    const items = screen.getAllByRole('menuitem');
+    const classificationRow = items.find(
+      (item) => item.getAttribute('data-option-id') === 'classification',
+    );
+    const steps = items.indexOf(classificationRow!) - items.indexOf(aiDeferred);
+    for (let step = 0; step < steps; step++) {
+      await userEvent.keyboard('{ArrowDown}');
+    }
+    expect(classificationRow).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 });
