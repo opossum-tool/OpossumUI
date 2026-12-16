@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { OpossumColors } from '../../../shared-styles';
 import { Autocomplete } from '../../Autocomplete/Autocomplete';
+import { useEmbeddedOptionActivation } from '../../SelectMenu/embedded-option-activation';
 
 const DISABLED_FILTER_OPACITY = 0.5;
 
@@ -16,6 +17,7 @@ interface Props {
   getSelectedValueLabel?: (value: string) => string;
   inputRef?: React.Ref<HTMLInputElement>;
   inputReadOnly?: boolean;
+  onPopupOpenChange?: (open: boolean) => void;
   selectedValue: string;
   setSelectedValue: (value: string | null) => void;
   startAdornment: React.ReactNode;
@@ -30,10 +32,12 @@ export const ValueFilterAutocomplete: React.FC<Props> = ({
   getSelectedValueLabel,
   inputRef,
   inputReadOnly,
+  onPopupOpenChange,
   selectedValue,
   setSelectedValue,
   startAdornment,
 }) => {
+  const embeddedActivation = useEmbeddedOptionActivation();
   return (
     <Autocomplete<string, false, false, false>
       sx={{
@@ -59,6 +63,9 @@ export const ValueFilterAutocomplete: React.FC<Props> = ({
       hidePopupIndicator={!!selectedValue}
       inputRef={inputRef}
       inputReadOnly={inputReadOnly}
+      onPopupOpenChange={
+        onPopupOpenChange ?? embeddedActivation?.onPopupOpenChange
+      }
       value={selectedValue || null}
       onChange={(_, value) => setSelectedValue(value)}
       blurOnSelect

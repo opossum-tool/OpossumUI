@@ -7,6 +7,7 @@ import MuiListItemText from '@mui/material/ListItemText';
 import MuiTooltip from '@mui/material/Tooltip';
 
 import { auditingOptionIconSize } from '../../shared-styles';
+import { EmbeddedOptionActivationContext } from './embedded-option-activation';
 import { MenuContainer } from './menu-container';
 import {
   MenuItemContainer,
@@ -20,6 +21,7 @@ export interface SelectMenuProps {
   anchorPosition?: 'left' | 'right' | 'center';
   hideSelected?: boolean;
   multiple?: boolean;
+  onOptionActivate?: (id: string) => void;
   options: Array<SelectMenuOption>;
   setAnchorEl: (anchorEl: HTMLElement | undefined) => void;
   width?: string | number;
@@ -59,12 +61,30 @@ export interface PanelMenuOption extends MenuOptionBase {
 export type SelectMenuOption =
   ToggleMenuOption | EmbeddedMenuOption | PanelMenuOption;
 
+function moveMenuFocus(item: HTMLElement, direction: 1 | -1) {
+  const menu = item.closest<HTMLElement>('[role="menu"]');
+  if (!menu) {
+    return;
+  }
+  const items = Array.from(
+    menu.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([aria-disabled="true"])',
+    ),
+  );
+  const index = items.indexOf(item);
+  if (index === -1) {
+    return;
+  }
+  items[(index + direction + items.length) % items.length]?.focus();
+}
+
 export const SelectMenu: React.FC<SelectMenuProps> = ({
   anchorArrow,
   anchorEl,
   anchorPosition = 'center',
   hideSelected,
   multiple,
+  onOptionActivate,
   options,
   setAnchorEl,
   width,
@@ -77,7 +97,13 @@ export const SelectMenu: React.FC<SelectMenuProps> = ({
       onClose={() => setAnchorEl(undefined)}
       width={width}
     >
-      {renderSelectMenuItems({ options, multiple, hideSelected, setAnchorEl })}
+      {renderSelectMenuItems({
+        options,
+        multiple,
+        hideSelected,
+        onOptionActivate,
+        setAnchorEl,
+      })}
     </MenuContainer>
   );
 };
@@ -108,6 +134,8 @@ export function renderSelectMenuItems({
       const submenu = kind === 'panel' ? option.submenu : undefined;
       let onClick: React.MouseEventHandler<HTMLLIElement> | undefined;
       let onKeyDown: React.KeyboardEventHandler<HTMLLIElement> | undefined;
+      let onKeyDownCapture:
+        React.KeyboardEventHandler<HTMLLIElement> | undefined;
       switch (option.kind) {
         case 'toggle':
           onClick = () => {
@@ -127,7 +155,37 @@ export function renderSelectMenuItems({
           break;
         case 'embedded':
           onClick = option.focusContent;
-          onKeyDown = (event) => event.stopPropagation();
+          onKeyDownCapture = (event) => {
+            if (event.target === event.currentTarget) {
+              return;
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              event.currentTarget.focus();
+              return;
+            }
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+              return;
+            }
+            if (
+              (event.target as HTMLElement).getAttribute('aria-expanded') ===
+              'true'
+            ) {
+              return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            moveMenuFocus(
+              event.currentTarget,
+              event.key === 'ArrowDown' ? 1 : -1,
+            );
+          };
+          onKeyDown = (event) => {
+            if (event.target !== event.currentTarget) {
+              event.stopPropagation();
+            }
+          };
           break;
         case 'panel':
           onClick = (event) =>
@@ -165,6 +223,7 @@ export function renderSelectMenuItems({
           faded={faded}
           tinted={tinted}
           onKeyDown={onKeyDown}
+          onKeyDownCapture={onKeyDownCapture}
         >
           {!embedded ? (
             <MenuItemContainer>
@@ -193,7 +252,17 @@ export function renderSelectMenuItems({
               )}
             </MenuItemContainer>
           ) : (
-            label
+            <EmbeddedOptionActivationContext
+              value={{
+                onPopupOpenChange: (open) => {
+                  if (open) {
+                    onOptionActivate?.(id);
+                  }
+                },
+              }}
+            >
+              {label}
+            </EmbeddedOptionActivationContext>
           )}
         </StyledMenuItem>
       );

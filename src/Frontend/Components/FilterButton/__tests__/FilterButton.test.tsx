@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 
 import { text } from '../../../../shared/text';
 import {
@@ -12,6 +13,7 @@ import {
 } from '../../../../testing/ui';
 import { renderComponent } from '../../../test-helpers/render';
 import { FilterButton } from '../FilterButton';
+import { ValueFilterAutocomplete } from '../ValueFilterAutocomplete/ValueFilterAutocomplete';
 
 describe('FilterButton', () => {
   it.each([false, true])(
@@ -99,6 +101,79 @@ describe('FilterButton', () => {
     );
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
+
+  it('does not leave the filter button focused when closing with Escape', async () => {
+    await renderFilterButton({});
+    const trigger = screen.getByRole('button', { name: 'filter button' });
+    await userEvent.click(trigger);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument(),
+    );
+
+    expect(trigger).not.toHaveFocus();
+  });
+
+  it('closes the embedded suggestions with Escape and the menu with the second Escape', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    const classificationItem = screen.getAllByRole('menuitem')[0];
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    await userEvent.click(input);
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(classificationItem).toHaveFocus();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('closes the open suggestions when another embedded filter is activated', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    const classification = screen.getByRole('combobox', {
+      name: 'classification',
+    });
+    const criticality = screen.getByRole('combobox', { name: 'criticality' });
+    await userEvent.click(classification);
+    expect(classification).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(criticality);
+
+    expect(classification).toHaveAttribute('aria-expanded', 'false');
+    expect(criticality).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('navigates from the embedded input to the next menu item once the suggestions are closed', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    const [, criticalityItem] = screen.getAllByRole('menuitem');
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    await userEvent.click(input);
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.keyboard('{Escape}');
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(criticalityItem).toHaveFocus();
+  });
 });
 
 async function renderFilterButton({
@@ -133,4 +208,50 @@ async function renderFilterButton({
       onOpenChange={onOpenChange}
     />,
   );
+}
+
+function EmbeddedAutocompleteFixture() {
+  const [classification, setClassification] = useState('');
+  const [criticality, setCriticality] = useState('');
+  return (
+    <FilterButton
+      options={[
+        {
+          kind: 'embedded',
+          id: 'classification',
+          selected: false,
+          label: (
+            <ValueFilterAutocomplete
+              ariaLabel={'classification'}
+              options={['1', '2']}
+              placeholder={'Classification'}
+              selectedValue={classification}
+              setSelectedValue={(value) => setClassification(value ?? '')}
+              startAdornment={null}
+            />
+          ),
+        },
+        {
+          kind: 'embedded',
+          id: 'criticality',
+          selected: false,
+          label: (
+            <ValueFilterAutocomplete
+              ariaLabel={'criticality'}
+              options={['3', '4']}
+              placeholder={'Criticality'}
+              selectedValue={criticality}
+              setSelectedValue={(value) => setCriticality(value ?? '')}
+              startAdornment={null}
+            />
+          ),
+        },
+      ]}
+      isActive={false}
+    />
+  );
+}
+
+async function renderFilterButtonWithEmbeddedAutocomplete() {
+  return renderComponent(<EmbeddedAutocompleteFixture />);
 }

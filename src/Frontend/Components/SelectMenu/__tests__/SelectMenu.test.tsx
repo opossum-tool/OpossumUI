@@ -4,9 +4,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef, useEffect, useRef } from 'react';
 
 import { faker } from '../../../../testing/Faker';
 import { renderComponent } from '../../../test-helpers/render';
+import { useEmbeddedOptionActivation } from '../embedded-option-activation';
 import { SelectMenu, type ToggleMenuOption } from '../SelectMenu';
 
 function createOption(props: Partial<ToggleMenuOption> = {}): ToggleMenuOption {
@@ -128,6 +130,77 @@ describe('SelectMenu', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it('navigates out of embedded content with ArrowDown', async () => {
+    const anchorEl = document.createElement('div');
+    const setAnchorEl = vi.fn();
+    const firstOption = createOption();
+    const lastOption = createOption();
+    const contentOption = createEmbeddedOption();
+    await renderComponent(
+      <SelectMenu
+        anchorEl={anchorEl}
+        setAnchorEl={setAnchorEl}
+        options={[firstOption, contentOption.option, lastOption]}
+      />,
+    );
+
+    const [firstItem, contentItem, lastItem] = screen.getAllByRole('menuitem');
+    firstItem.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(contentItem).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(lastItem).toHaveFocus();
+  });
+
+  it('returns to menu navigation when Escape is pressed in embedded content and closes the menu on the second Escape', async () => {
+    const anchorEl = document.createElement('div');
+    const setAnchorEl = vi.fn();
+    const contentOption = createEmbeddedOption();
+    await renderComponent(
+      <SelectMenu
+        anchorEl={anchorEl}
+        setAnchorEl={setAnchorEl}
+        options={[contentOption.option]}
+      />,
+    );
+
+    const contentItem = screen.getByRole('menuitem');
+    contentItem.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(contentOption.inputRef.current).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+    expect(contentItem).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+    expect(setAnchorEl).toHaveBeenCalledWith(undefined);
+  });
+
+  it('activates the option when embedded content reports an opened popup', async () => {
+    const anchorEl = document.createElement('div');
+    const setAnchorEl = vi.fn();
+    const onOptionActivate = vi.fn();
+    await renderComponent(
+      <SelectMenu
+        anchorEl={anchorEl}
+        setAnchorEl={setAnchorEl}
+        onOptionActivate={onOptionActivate}
+        options={[
+          {
+            kind: 'embedded',
+            id: 'content-option',
+            selected: false,
+            label: <PopupReporter />,
+          },
+        ]}
+      />,
+    );
+
+    expect(onOptionActivate).toHaveBeenCalledTimes(1);
+    expect(onOptionActivate).toHaveBeenCalledWith('content-option');
+  });
+
   it('does not display selected options in multiple mode when selected are hidden', async () => {
     const anchorEl = document.createElement('div');
     const setAnchorEl = vi.fn();
@@ -183,3 +256,30 @@ describe('SelectMenu', () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 });
+
+function createEmbeddedOption() {
+  const inputRef = createRef<HTMLInputElement>();
+  return {
+    inputRef,
+    option: {
+      kind: 'embedded' as const,
+      id: faker.string.uuid(),
+      selected: false,
+      focusContent: () => inputRef.current?.focus(),
+      label: <input ref={inputRef} aria-label={'content input'} />,
+    },
+  };
+}
+
+function PopupReporter() {
+  const activation = useEmbeddedOptionActivation();
+  const firedRef = useRef(false);
+  useEffect(() => {
+    if (firedRef.current) {
+      return;
+    }
+    firedRef.current = true;
+    activation?.onPopupOpenChange?.(true);
+  }, [activation]);
+  return null;
+}
