@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { MenuList, Popover } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { useEffect, useRef } from 'react';
 
 import { Sizing } from '../../shared-styles';
 import { getMenuPaperStyles } from './SelectMenu.style';
@@ -29,11 +30,29 @@ export function MenuContainer({
 }: Props) {
   const theme = useTheme();
   const menuOffset = theme.spacing(anchorArrow ? Sizing.SmallGap : Sizing.Tiny);
+  const lastAnchorRef = useRef<HTMLElement | undefined>(undefined);
+  const restoreFocusAfterCloseRef = useRef(false);
+  useEffect(() => {
+    if (anchorEl) {
+      lastAnchorRef.current = anchorEl;
+      return;
+    }
+    if (restoreFocusAfterCloseRef.current) {
+      restoreFocusAfterCloseRef.current = false;
+      lastAnchorRef.current?.focus();
+    }
+  }, [anchorEl]);
   return (
     <Popover
       open={!!anchorEl}
       anchorEl={anchorEl}
-      onClose={onClose}
+      onClose={(_event, reason) => {
+        if (reason === 'backdropClick') {
+          restoreFocusAfterCloseRef.current = true;
+        }
+        onClose();
+      }}
+      disableRestoreFocus
       marginThreshold={parseFloat(theme.spacing(Sizing.Large))}
       sx={{ mt: menuOffset }}
       anchorOrigin={{ horizontal: anchorPosition, vertical: 'bottom' }}
@@ -60,6 +79,12 @@ export function MenuContainer({
         onKeyDown={(event) => {
           if (event.key === 'Tab') {
             event.preventDefault();
+            restoreFocusAfterCloseRef.current = true;
+            onClose();
+            return;
+          }
+          if (event.key === 'Escape') {
+            event.stopPropagation();
             onClose();
           }
         }}

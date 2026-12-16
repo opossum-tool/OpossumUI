@@ -136,7 +136,7 @@ test('opens beside the menu and uses two-stage Escape without closing during nav
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(onOpenChange).toHaveBeenCalledTimes(1);
   await userEvent.keyboard('{Escape}');
-  expect(trigger).toHaveFocus();
+  expect(trigger).not.toHaveFocus();
   expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });
 
