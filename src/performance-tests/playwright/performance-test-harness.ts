@@ -4,10 +4,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { ElectronApplication, Page, TestInfo } from '@playwright/test';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 
 import { test as baseTest } from '../../e2e-tests/utils';
+import type { ElectronAPI, SaveResult } from '../../shared/shared-types';
 import {
   getSyntheticFileProfile,
   type SyntheticFileProfile,
@@ -79,7 +81,9 @@ async function getEnvironment(
     node: process.versions.node,
     electron: process.versions.electron,
     chrome: process.versions.chrome,
+    autosaveIntervalMs: process.env.OPOSSUM_AUTOSAVE_INTERVAL_MS ?? null,
   }));
+  const cpus = os.cpus();
 
   return {
     buildType:
@@ -87,9 +91,27 @@ async function getEnvironment(
     platform: process.platform,
     architecture: process.arch,
     workerCount: testInfo.config.workers,
+    cpuModel: cpus[0]?.model ?? 'unknown',
+    cpuCount: cpus.length,
     viewport: window.viewportSize(),
     ...versions,
   };
+}
+
+/**
+ * Flushes the app's pending saves and throws if any of them failed.
+ */
+async function waitForSavesSettled(window: Page): Promise<void> {
+  const result: SaveResult = await window.evaluate(async () => {
+    const electronAPI = (globalThis as unknown as { electronAPI: ElectronAPI })
+      .electronAPI;
+    return electronAPI.flushPendingSaves();
+  });
+  if (result.status === 'failed') {
+    throw new Error(
+      `Pending saves could not be written: ${result.failure.fileName}: ${result.failure.message}`,
+    );
+  }
 }
 
 async function createArtifactMetadata({
@@ -204,6 +226,9 @@ export const test = baseTest.extend<PerformanceFixtures>({
       try {
         await provide(diagnostics);
       } finally {
+        // Flush while the app is alive: this teardown runs before the
+        // window fixture closes the app.
+        await waitForSavesSettled(window);
         await diagnostics.dispose();
       }
     },
@@ -218,7 +243,7 @@ export const test = baseTest.extend<PerformanceFixtures>({
     const metadata = await createArtifactMetadata({
       scenario: 'application-startup',
       operation: 'application-startup',
-      variant: 'startup',
+      variant: 'baseline',
       testInfo,
       window,
     });
@@ -270,6 +295,8 @@ export const test = baseTest.extend<PerformanceFixtures>({
           };
 
           await runWithCleanup(id, async () => {
+            await waitForSavesSettled(window);
+
             await performanceDiagnostics.runPhase(id, 'setup', async () => {
               await setup?.();
             });
@@ -309,6 +336,11 @@ export const test = baseTest.extend<PerformanceFixtures>({
               }
             });
           }, [
+            async () => {
+              // Settle this scenario's saves before teardown and the next
+              // scenario.
+              await waitForSavesSettled(window);
+            },
             async () => {
               await performanceDiagnostics.runPhase(
                 id,
