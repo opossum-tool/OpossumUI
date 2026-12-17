@@ -27,8 +27,7 @@ function getProgressPopup(window: Page) {
  */
 export async function dismissFinishedProcessPopup(window: Page): Promise<void> {
   const popup = getFinishedPopup(window);
-  await popup.waitFor({
-    state: 'visible',
+  await expect(popup).toBeVisible({
     timeout: FINISHED_POPUP_TIMEOUT_MS,
   });
   await window.getByTestId('close-progress-dialog-button').click();
@@ -37,14 +36,13 @@ export async function dismissFinishedProcessPopup(window: Page): Promise<void> {
 
 /**
  * Asserts that processing finished without warnings or errors. Waits for
- * the progress popup to close (including its fade-out exit transition) and
- * then fails when the finished popup is open.
+ * the progress popup to close first, otherwise an unexpected finished popup
+ * could still be about to appear, and then fails when it is open.
  */
 export async function assertNoFinishedProcessPopup(
   window: Page,
 ): Promise<void> {
-  await getProgressPopup(window).waitFor({
-    state: 'hidden',
+  await expect(getProgressPopup(window)).toBeHidden({
     timeout: FINISHED_POPUP_TIMEOUT_MS,
   });
   await expect(getFinishedPopup(window)).toBeHidden({
