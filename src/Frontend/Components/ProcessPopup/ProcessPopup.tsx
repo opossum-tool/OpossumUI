@@ -85,14 +85,14 @@ export function ProcessPopup() {
           onClick={() => setShowCompleteLogs((show) => !show)}
           aria-label={
             showCompleteLogs
-              ? text.processPopup.showWarningsOnly
-              : text.processPopup.showCompleteLogs
+              ? text.processPopup.hideFullLog
+              : text.processPopup.showFullLog
           }
-          data-testid={'show-complete-logs-button'}
+          data-testid={'toggle-full-log-button'}
         >
           {showCompleteLogs
-            ? text.processPopup.showWarningsOnly
-            : text.processPopup.showCompleteLogs}
+            ? text.processPopup.hideFullLog
+            : text.processPopup.showFullLog}
         </MuiButton>
         <MuiButton
           onClick={() => setDismissed(true)}

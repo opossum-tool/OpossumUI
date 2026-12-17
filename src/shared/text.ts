@@ -278,8 +278,8 @@ export const text = {
     title: 'Processing…',
     finishedTitle: 'Processing finished with errors',
     close: 'Close',
-    showCompleteLogs: 'Show complete logs',
-    showWarningsOnly: 'Show warnings only',
+    showFullLog: 'Show full log',
+    hideFullLog: 'Hide full log',
   },
   projectStatisticsPopup: {
     title: 'Project Statistics',
