@@ -11,6 +11,10 @@ import {
 
 import { menuItemIds } from '../../ElectronBackend/main/menu/menuItemIds';
 import { stubOpenDialogSync } from '../utils/dialog';
+import {
+  assertNoFinishedProcessPopup,
+  dismissFinishedProcessPopup,
+} from '../utils/process-popup';
 import { ResourcesTree } from './ResourcesTree';
 
 const initiallyDisabledMenuItems = [
@@ -200,6 +204,7 @@ export class MenuBar {
   async openFileAndWaitForLoad(
     filePath: string,
     timeout = 30000,
+    { warningsExpected = false }: { warningsExpected?: boolean } = {},
   ): Promise<void> {
     const previousResourcesTree = await this.resourcesTree.getElementHandle();
 
@@ -209,6 +214,13 @@ export class MenuBar {
       timeout,
     });
     await this.resourcesTree.assert.isVisible(timeout);
+    // A file loaded with warnings keeps the finished popup open, which
+    // would block the tests behind its modal backdrop.
+    if (warningsExpected) {
+      await dismissFinishedProcessPopup(this.window);
+    } else {
+      await assertNoFinishedProcessPopup(this.window);
+    }
   }
 
   async createSplit(): Promise<void> {

@@ -276,6 +276,11 @@ export const text = {
   },
   processPopup: {
     title: 'Processing…',
+    finishedWithErrorsTitle: 'Processing finished with errors',
+    finishedWithWarningsTitle: 'Processing finished with warnings',
+    close: 'Close',
+    showFullLog: 'Show full log',
+    hideFullLog: 'Hide full log',
   },
   projectStatisticsPopup: {
     title: 'Project Statistics',

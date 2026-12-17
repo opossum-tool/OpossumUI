@@ -48,13 +48,7 @@ export async function loadInputAndOutputFromFilePath(
   const globalState = getGlobalBackendState();
   const result = await getMainDbClient().loadFile(
     filePath,
-    (message, level) => {
-      if (level === 'warn') {
-        processingStatusUpdater.warn(message);
-      } else {
-        processingStatusUpdater.info(message);
-      }
-    },
+    processingStatusUpdater,
   );
 
   if (!result.ok) {
