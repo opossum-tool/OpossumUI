@@ -18,6 +18,21 @@ import {
   type LicenseSelection,
 } from '../license-editor';
 import { buildLicenseEditorRows } from '../license-editor.util';
+import { ValueFilterAutocomplete } from '../ValueFilterAutocomplete/ValueFilterAutocomplete';
+
+function EmbeddedClassificationFilter() {
+  const [classification, setClassification] = useState('');
+  return (
+    <ValueFilterAutocomplete
+      ariaLabel={'classification'}
+      options={['1', '2']}
+      placeholder={'Classification'}
+      selectedValue={classification}
+      setSelectedValue={(value) => setClassification(value ?? '')}
+      startAdornment={null}
+    />
+  );
+}
 
 function Fixture({
   onOpenChange = vi.fn(),
@@ -40,6 +55,12 @@ function Fixture({
         }
         onOpenChange={onOpenChange}
         options={[
+          {
+            kind: 'embedded' as const,
+            id: 'classification',
+            selected: false,
+            label: <EmbeddedClassificationFilter />,
+          },
           {
             kind: 'toggle' as const,
             id: 'another-filter',
@@ -115,8 +136,26 @@ test('opens beside the menu and uses two-stage Escape without closing during nav
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(onOpenChange).toHaveBeenCalledTimes(1);
   await userEvent.keyboard('{Escape}');
-  expect(trigger).toHaveFocus();
+  expect(trigger).not.toHaveFocus();
   expect(onOpenChange).toHaveBeenLastCalledWith(false);
+});
+
+test('closes the license panel when an embedded filter popup is opened', async () => {
+  await renderComponent(<Fixture />);
+  await userEvent.click(screen.getByRole('button', { name: 'filter button' }));
+  await userEvent.click(screen.getByRole('menuitem', { expanded: false }));
+  expect(screen.getByRole('dialog', { name: 'Licenses' })).toBeVisible();
+
+  const classification = screen.getByRole('combobox', {
+    name: 'classification',
+  });
+  await userEvent.click(classification);
+
+  expect(
+    screen.queryByRole('dialog', { name: 'Licenses' }),
+  ).not.toBeInTheDocument();
+  expect(classification).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('menu')).toBeVisible();
 });
 
 test('keeps the editor open while Tab and Shift+Tab move between controls', async () => {

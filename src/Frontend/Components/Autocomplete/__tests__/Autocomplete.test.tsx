@@ -134,6 +134,26 @@ describe('Autocomplete', () => {
     expect(screen.queryByLabelText('popup indicator')).not.toBeInTheDocument();
   });
 
+  it('reports popup open state changes', async () => {
+    const onPopupOpenChange = vi.fn();
+    await renderComponent(
+      <Autocomplete
+        title="Test picker"
+        options={['alpha', 'beta']}
+        optionText={{ primary: (option) => option }}
+        onPopupOpenChange={onPopupOpenChange}
+      />,
+    );
+
+    const input = screen.getByRole('combobox', { name: 'Test picker' });
+    await userEvent.click(input);
+    expect(onPopupOpenChange).toHaveBeenLastCalledWith(true);
+
+    await userEvent.keyboard('{Escape}');
+    expect(onPopupOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onPopupOpenChange).toHaveBeenCalledTimes(2);
+  });
+
   it('renders custom end adornment even when free solo and not clearable', async () => {
     const title = faker.string.alpha({ length: 8 });
     const options = faker.helpers.multiple(() =>
