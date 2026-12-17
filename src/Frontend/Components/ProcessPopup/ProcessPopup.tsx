@@ -22,10 +22,12 @@ export function ProcessPopup() {
     (event) => event.level !== 'info',
   );
   const [dismissed, setDismissed] = useState(false);
+  const [showCompleteLogs, setShowCompleteLogs] = useState(false);
 
   useEffect(() => {
     if (processing) {
       setDismissed(false);
+      setShowCompleteLogs(false);
     }
   }, [processing]);
 
@@ -53,9 +55,12 @@ export function ProcessPopup() {
   );
 
   function renderDialogContent() {
-    const presentedEvents = processing
-      ? processingStatusUpdatedEvents
-      : processingStatusUpdatedEvents.filter((event) => event.level !== 'info');
+    const presentedEvents =
+      processing || showCompleteLogs
+        ? processingStatusUpdatedEvents
+        : processingStatusUpdatedEvents.filter(
+            (event) => event.level !== 'info',
+          );
     return (
       <DialogContent>
         {presentedEvents.map((log, index) => (
@@ -63,7 +68,7 @@ export function ProcessPopup() {
             key={index}
             log={log}
             isInProgress={processing && index === presentedEvents.length - 1}
-            showDate={true}
+            showDate={!processing && showCompleteLogs}
           />
         ))}
       </DialogContent>
@@ -76,6 +81,19 @@ export function ProcessPopup() {
     }
     return (
       <MuiDialogActions>
+        <MuiButton
+          onClick={() => setShowCompleteLogs((show) => !show)}
+          aria-label={
+            showCompleteLogs
+              ? text.processPopup.showWarningsOnly
+              : text.processPopup.showCompleteLogs
+          }
+          data-testid={'show-complete-logs-button'}
+        >
+          {showCompleteLogs
+            ? text.processPopup.showWarningsOnly
+            : text.processPopup.showCompleteLogs}
+        </MuiButton>
         <MuiButton
           onClick={() => setDismissed(true)}
           aria-label={text.processPopup.close}

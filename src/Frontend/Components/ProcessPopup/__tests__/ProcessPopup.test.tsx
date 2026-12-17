@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import dayjs from 'dayjs';
 import type { IpcRendererEvent } from 'electron';
 import { noop } from 'lodash-es';
 import { useState } from 'react';
@@ -49,11 +50,12 @@ const electronAPI: {
 function simulateMessageFromBackend(
   message: string,
   level: 'info' | 'warn' | 'error' = 'info',
+  date: Date = faker.date.recent(),
 ) {
   act(() =>
     electronAPI.send(AllowedFrontendChannels.ProcessingStateChanged, {
       type: 'ProcessingStateUpdated',
-      date: faker.date.recent(),
+      date,
       message,
       level,
     }),
@@ -384,6 +386,76 @@ describe('ProcessPopup', () => {
     expect(screen.getByText(warningMessage)).toBeVisible();
     expect(screen.getByText(errorMessage)).toBeVisible();
     expect(screen.queryByText(infoMessage)).not.toBeInTheDocument();
+  });
+
+  it('shows no timestamps while processing', async () => {
+    const message = faker.lorem.sentence();
+    const messageDate = new Date('2026-12-17T10:11:12.345Z');
+    await renderComponent(<ProcessPopup />);
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(message, 'info', messageDate);
+
+    expect(screen.getByText(message)).toBeVisible();
+    expect(
+      screen.queryByText(dayjs(messageDate).format('HH:mm:ss.SSS')),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows only warnings without timestamps once processing completed', async () => {
+    const infoMessage = faker.lorem.sentence();
+    const warningMessage = faker.lorem.sentence();
+    const infoDate = new Date('2026-12-17T10:11:12.345Z');
+    const warningDate = new Date('2026-12-17T10:11:13.345Z');
+    await renderComponent(<ProcessPopup />);
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(infoMessage, 'info', infoDate);
+    simulateMessageFromBackend(warningMessage, 'warn', warningDate);
+    simulateBackendProcessingDone();
+
+    expect(screen.getByText(warningMessage)).toBeVisible();
+    expect(screen.queryByText(infoMessage)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(dayjs(warningDate).format('HH:mm:ss.SSS')),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the complete log with timestamps after selecting Show complete logs', async () => {
+    const infoMessage = faker.lorem.sentence();
+    const warningMessage = faker.lorem.sentence();
+    const infoDate = new Date('2026-12-17T10:11:12.345Z');
+    const warningDate = new Date('2026-12-17T10:11:13.345Z');
+    await renderComponent(<ProcessPopup />);
+
+    simulateBackendProcessingStarted();
+    simulateMessageFromBackend(infoMessage, 'info', infoDate);
+    simulateMessageFromBackend(warningMessage, 'warn', warningDate);
+    simulateBackendProcessingDone();
+
+    await userEvent.click(screen.getByTestId('show-complete-logs-button'));
+
+    expect(screen.getByText(infoMessage)).toBeVisible();
+    expect(screen.getByText(warningMessage)).toBeVisible();
+    expect(
+      screen.getByText(dayjs(infoDate).format('HH:mm:ss.SSS')),
+    ).toBeVisible();
+    expect(
+      screen.getByText(dayjs(warningDate).format('HH:mm:ss.SSS')),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: text.processPopup.showWarningsOnly }),
+    ).toBeVisible();
+
+    await userEvent.click(screen.getByTestId('show-complete-logs-button'));
+
+    expect(screen.queryByText(infoMessage)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(dayjs(infoDate).format('HH:mm:ss.SSS')),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: text.processPopup.showCompleteLogs }),
+    ).toBeVisible();
   });
 
   it('shows a warning that occurred under a reference dialog after it closes', async () => {

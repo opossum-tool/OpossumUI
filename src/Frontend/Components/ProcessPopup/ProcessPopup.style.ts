@@ -16,8 +16,10 @@ export const DialogContent = styled(MuiDialogContent)(({ theme }) => ({
   rowGap: theme.spacing(1),
 }));
 
-export const GridLogDisplay = styled(LogDisplay)(({ theme }) => ({
+export const GridLogDisplay = styled(LogDisplay)(({ theme, showDate }) => ({
   display: 'grid',
-  gridTemplateColumns: `${theme.spacing(GRID_ICON_COLUMN_IN_THEME_UNITS)} ${theme.spacing(GRID_TIMESTAMP_COLUMN_IN_THEME_UNITS)} 1fr`,
+  gridTemplateColumns: showDate
+    ? `${theme.spacing(GRID_ICON_COLUMN_IN_THEME_UNITS)} ${theme.spacing(GRID_TIMESTAMP_COLUMN_IN_THEME_UNITS)} 1fr`
+    : `${theme.spacing(GRID_ICON_COLUMN_IN_THEME_UNITS)} 1fr`,
   columnGap: theme.spacing(2),
 }));
