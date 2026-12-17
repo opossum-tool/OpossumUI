@@ -131,20 +131,22 @@ test('keeps the report view table layout stable while rows load', async ({
     `the report table rendered but no row did within ${samplingDurationMs}ms of sampling`,
   ).toBeGreaterThan(0);
 
-  const distinctGeometry = new Set(
-    samples.map((sample) =>
-      JSON.stringify([
-        sample.headerWidths.map((width) => Math.round(width)),
-        sample.headerXs.map((x) => Math.round(x)),
-        Math.round(sample.tableOffsetWidth),
-      ]),
+  const distinctGeometry = [
+    ...new Set(
+      samples.map((sample) =>
+        JSON.stringify([
+          sample.headerWidths.map((width) => Math.round(width)),
+          sample.headerXs.map((x) => Math.round(x)),
+          Math.round(sample.tableOffsetWidth),
+        ]),
+      ),
     ),
-  );
-  const geometryListing = [...distinctGeometry]
+  ];
+  const geometryListing = distinctGeometry
     .map((geometry) => `  ${geometry}`)
     .join('\n');
   expect(
-    [...distinctGeometry],
+    distinctGeometry,
     `the column geometry must not change while rows load:\n${geometryListing}`,
   ).toHaveLength(1);
 
