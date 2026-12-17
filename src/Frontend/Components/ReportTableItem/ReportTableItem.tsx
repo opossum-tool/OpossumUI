@@ -311,11 +311,12 @@ export function ReportTableItem({ packageInfo }: ReportTableItemProps) {
   }
 }
 
-// Renders an invisible, zero-height copy of the icons grid so consumers can
-// reserve the column width that loaded rows will occupy from the first paint,
-// without hardcoding a pixel width that could drift from the real grid. The
-// height mirrors a real row cell (row height minus the cell border) so the
-// grid wraps into the same number of columns as in loaded rows.
+// Renders an invisible, zero-height structural copy of a real icons cell.
+// Inside the header it occupies exactly the width that loaded rows will
+// occupy, so the column is reserved from the first paint without hardcoding
+// a pixel width. It is rebuilt from the same style objects as real cells:
+// changing the row height, borders, icon sizes or the wrapped grid therefore
+// applies to rows and sizer alike.
 export function ReportTableIconsColumnSizer() {
   const classes = getStyles(useTheme());
 
@@ -323,17 +324,22 @@ export function ReportTableIconsColumnSizer() {
     <MuiBox aria-hidden sx={{ height: 0, overflow: 'hidden' }}>
       <MuiBox
         sx={{
-          ...classes.iconTableData,
-          height: `calc(${REPORT_VIEW_ROW_HEIGHT}px - ${borderThin})`,
+          ...classes.tableCell,
+          ...classes.borders,
+          // The header cell already supplies the right border; the copy only
+          // reproduces the vertical box so the grid wraps like in real rows.
+          borderRight: 'none',
         }}
       >
-        {ICON_SLOT_KEYS.map((key) => (
-          <MuiBox
-            key={key}
-            aria-hidden
-            sx={{ ...classes.iconSlot, ...classes.emptyIconSlot }}
-          />
-        ))}
+        <MuiBox sx={classes.iconTableData}>
+          {ICON_SLOT_KEYS.map((key) => (
+            <MuiBox
+              key={key}
+              aria-hidden
+              sx={{ ...classes.iconSlot, ...classes.emptyIconSlot }}
+            />
+          ))}
+        </MuiBox>
       </MuiBox>
     </MuiBox>
   );
