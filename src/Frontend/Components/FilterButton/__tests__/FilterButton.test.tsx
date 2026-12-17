@@ -115,13 +115,12 @@ describe('FilterButton', () => {
     expect(trigger).not.toHaveFocus();
   });
 
-  it('closes the embedded suggestions with Escape and the menu with the second Escape', async () => {
+  it('closes the embedded suggestions with Escape while the input keeps focus', async () => {
     await renderFilterButtonWithEmbeddedAutocomplete();
     await userEvent.click(
       screen.getByRole('button', { name: 'filter button' }),
     );
 
-    const classificationItem = menuItemByOptionId('classification');
     const input = screen.getByRole('combobox', { name: 'classification' });
     await userEvent.click(input);
     expect(input).toHaveAttribute('aria-expanded', 'true');
@@ -129,8 +128,7 @@ describe('FilterButton', () => {
 
     await userEvent.keyboard('{Escape}');
     expect(input).toHaveAttribute('aria-expanded', 'false');
-    expect(classificationItem).toHaveFocus();
-    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(input).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
     await waitFor(() =>
@@ -208,6 +206,68 @@ describe('FilterButton', () => {
 
     await userEvent.keyboard('{ArrowDown}');
     expect(criticalityItem).toHaveFocus();
+  });
+
+  it('closes the menu with a single Escape pressed in the embedded input', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    await userEvent.click(input);
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('clears the selected embedded value with Backspace while the input keeps focus', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    await userEvent.click(input);
+    await userEvent.click(screen.getByRole('option', { name: '1' }));
+    expect(input).toHaveValue('1');
+
+    await userEvent.keyboard('{Backspace}');
+    expect(input).toHaveValue('');
+    expect(input).not.toHaveAttribute('readonly');
+  });
+
+  it('navigates from the embedded input with a selected value', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    await userEvent.click(input);
+    await userEvent.click(screen.getByRole('option', { name: '1' }));
+    expect(input).toHaveValue('1');
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(menuItemByOptionId('criticality')).toHaveFocus();
+  });
+
+  it('clears the selected embedded value with the clear button', async () => {
+    await renderFilterButtonWithEmbeddedAutocomplete();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'filter button' }),
+    );
+
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    await userEvent.click(input);
+    await userEvent.click(screen.getByRole('option', { name: '1' }));
+    expect(input).toHaveValue('1');
+
+    await userEvent.click(screen.getByLabelText('clear button'));
+    expect(input).toHaveValue('');
   });
 });
 

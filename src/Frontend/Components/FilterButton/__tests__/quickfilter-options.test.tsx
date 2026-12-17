@@ -184,6 +184,62 @@ describe('quickfilters in the filter menu', () => {
     ).toHaveFocus();
   });
 
+  it('navigates the quickfilter rows with the arrow keys', async () => {
+    const quickfilters = [
+      makeQuickfilter({ name: 'First' }),
+      makeQuickfilter({ name: 'Second' }),
+    ];
+    await renderQuickfilterButton([
+      setUserSetting({ savedQuickfilters: quickfilters }),
+    ]);
+
+    const panel = await openQuickfiltersPanel();
+    const firstRow = row(panel, 'First');
+    firstRow.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(row(panel, 'Second')).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(firstRow).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowUp}');
+    expect(row(panel, 'Second')).toHaveFocus();
+  });
+
+  it('skips disabled quickfilter rows when navigating with the arrow keys', async () => {
+    await initializeDbWithTestData({
+      config: { classifications: { 1: 'Low' } },
+    });
+    setDatabaseInitialized(true);
+    const quickfilters = [
+      makeQuickfilter({ name: 'First' }),
+      makeQuickfilter({
+        name: 'Disabled',
+        filters: {
+          filters: [],
+          search: '',
+          valueFilters: { classification: 7 },
+        },
+      }),
+      makeQuickfilter({ name: 'Third' }),
+    ];
+    await renderQuickfilterButton([
+      setUserSetting({ savedQuickfilters: quickfilters }),
+    ]);
+
+    const panel = await openQuickfiltersPanel();
+    const firstRow = row(panel, 'First');
+    firstRow.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(row(panel, 'Third')).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(firstRow).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowUp}');
+    expect(row(panel, 'Third')).toHaveFocus();
+  });
+
   it('lays out the quickfilter rows contiguously like the filter menu', async () => {
     const quickfilters = [
       makeQuickfilter({ name: 'First' }),

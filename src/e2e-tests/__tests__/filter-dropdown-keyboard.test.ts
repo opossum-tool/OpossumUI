@@ -101,9 +101,6 @@ test('opens value filter suggestions with Enter also after toggling another filt
   const classificationCombobox = window.getByRole('combobox', {
     name: 'classification',
   });
-  const classificationRow = window.locator(
-    '[role="menuitem"][data-option-id="classification"]',
-  );
 
   await attributionsFilterButton.click();
   const menu = window.getByRole('menu');
@@ -117,7 +114,7 @@ test('opens value filter suggestions with Enter also after toggling another filt
   await expect(window.getByRole('listbox')).toBeVisible();
 
   await window.keyboard.press('Escape');
-  await expect(classificationRow).toBeFocused();
+  await expect(classificationCombobox).toBeFocused();
   await expect(classificationCombobox).toHaveAttribute(
     'aria-expanded',
     'false',
@@ -224,4 +221,74 @@ test('opens suggestions for another filter after selecting a value and toggling 
   await expect(classificationCombobox).toBeFocused();
   await expect(classificationCombobox).toHaveAttribute('aria-expanded', 'true');
   await expect(window.getByRole('listbox')).toBeVisible();
+});
+
+test('closes the menu with a single Escape after selecting a value', async ({
+  window,
+}) => {
+  const attributionsFilterButton = window
+    .getByTestId('attributions-panel')
+    .getByRole('button', { name: 'filter button' });
+  const criticalityCombobox = window.getByRole('combobox', {
+    name: 'criticality',
+  });
+
+  await attributionsFilterButton.click();
+  await expect(window.getByRole('menu')).toBeVisible();
+
+  await navigateToRow(window, 'criticality');
+  await window.keyboard.press('Enter');
+  await expect(criticalityCombobox).toBeFocused();
+  await expect(criticalityCombobox).toHaveAttribute('aria-expanded', 'true');
+  await window.keyboard.press('ArrowDown');
+  await window.keyboard.press('Enter');
+  await expect(criticalityCombobox).not.toHaveValue('');
+
+  await window.keyboard.press('Escape');
+  await expect(window.getByRole('menu')).toBeHidden();
+});
+
+test('clears a selected value with Backspace and keeps the menu open', async ({
+  window,
+}) => {
+  const attributionsFilterButton = window
+    .getByTestId('attributions-panel')
+    .getByRole('button', { name: 'filter button' });
+  const criticalityCombobox = window.getByRole('combobox', {
+    name: 'criticality',
+  });
+
+  await attributionsFilterButton.click();
+  await expect(window.getByRole('menu')).toBeVisible();
+
+  await navigateToRow(window, 'criticality');
+  await window.keyboard.press('Enter');
+  await window.keyboard.press('ArrowDown');
+  await window.keyboard.press('Enter');
+  await expect(criticalityCombobox).not.toHaveValue('');
+
+  await window.keyboard.press('Backspace');
+  await expect(criticalityCombobox).toHaveValue('');
+  await expect(window.getByRole('menu')).toBeVisible();
+});
+
+test('clears a selected value with the clear button', async ({ window }) => {
+  const attributionsFilterButton = window
+    .getByTestId('attributions-panel')
+    .getByRole('button', { name: 'filter button' });
+  const criticalityCombobox = window.getByRole('combobox', {
+    name: 'criticality',
+  });
+
+  await attributionsFilterButton.click();
+  await expect(window.getByRole('menu')).toBeVisible();
+
+  await navigateToRow(window, 'criticality');
+  await window.keyboard.press('Enter');
+  await window.keyboard.press('ArrowDown');
+  await window.keyboard.press('Enter');
+  await expect(criticalityCombobox).not.toHaveValue('');
+
+  await window.getByRole('button', { name: 'clear button' }).click();
+  await expect(criticalityCombobox).toHaveValue('');
 });

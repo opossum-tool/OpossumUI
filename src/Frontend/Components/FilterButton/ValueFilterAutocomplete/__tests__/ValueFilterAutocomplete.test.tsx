@@ -70,4 +70,38 @@ describe('ValueFilterAutocomplete', () => {
     await userEvent.click(screen.getByRole('option', { name: '2' }));
     expect(onSelectionChange).toHaveBeenCalledWith('2');
   });
+
+  it.each(['{Backspace}', '{Delete}'])(
+    'clears the selection with %s',
+    async (key) => {
+      const onSelectionChange = vi.fn();
+      await renderComponent(
+        <SelectableFixture
+          initialSelection={'1'}
+          onSelectionChange={onSelectionChange}
+        />,
+      );
+
+      const input = screen.getByRole('combobox', { name: 'classification' });
+      await userEvent.click(input);
+      await userEvent.keyboard(key);
+
+      expect(onSelectionChange).toHaveBeenCalledWith(null);
+      expect(input).toHaveValue('');
+    },
+  );
+
+  it('does not clear an empty selection with Backspace', async () => {
+    const onSelectionChange = vi.fn();
+    await renderComponent(
+      <SelectableFixture onSelectionChange={onSelectionChange} />,
+    );
+
+    const input = screen.getByRole('combobox', { name: 'classification' });
+    await userEvent.click(input);
+    await userEvent.keyboard('{Backspace}');
+
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('');
+  });
 });

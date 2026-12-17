@@ -153,7 +153,29 @@ describe('SelectMenu', () => {
     expect(lastItem).toHaveFocus();
   });
 
-  it('returns to menu navigation when Escape is pressed in embedded content and closes the menu on the second Escape', async () => {
+  it('navigates out of the focused embedded input with ArrowDown', async () => {
+    const anchorEl = document.createElement('div');
+    const setAnchorEl = vi.fn();
+    const lastOption = createOption();
+    const contentOption = createEmbeddedOption();
+    await renderComponent(
+      <SelectMenu
+        anchorEl={anchorEl}
+        setAnchorEl={setAnchorEl}
+        options={[contentOption.option, lastOption]}
+      />,
+    );
+
+    const [contentItem, lastItem] = screen.getAllByRole('menuitem');
+    contentItem.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(contentOption.inputRef.current).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(lastItem).toHaveFocus();
+  });
+
+  it('closes the menu when Escape is pressed in embedded content', async () => {
     const anchorEl = document.createElement('div');
     const setAnchorEl = vi.fn();
     const contentOption = createEmbeddedOption();
@@ -171,10 +193,29 @@ describe('SelectMenu', () => {
     expect(contentOption.inputRef.current).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
-    expect(contentItem).toHaveFocus();
+    expect(setAnchorEl).toHaveBeenCalledWith(undefined);
+  });
+
+  it('keeps the menu open when embedded content reports open suggestions', async () => {
+    const anchorEl = document.createElement('div');
+    const setAnchorEl = vi.fn();
+    const contentOption = createEmbeddedOption();
+    await renderComponent(
+      <SelectMenu
+        anchorEl={anchorEl}
+        setAnchorEl={setAnchorEl}
+        options={[contentOption.option]}
+      />,
+    );
+    contentOption.inputRef.current?.setAttribute('aria-expanded', 'true');
+
+    const contentItem = screen.getByRole('menuitem');
+    contentItem.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(contentOption.inputRef.current).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
-    expect(setAnchorEl).toHaveBeenCalledWith(undefined);
+    expect(setAnchorEl).not.toHaveBeenCalledWith(undefined);
   });
 
   it('activates the option when embedded content reports an opened popup', async () => {

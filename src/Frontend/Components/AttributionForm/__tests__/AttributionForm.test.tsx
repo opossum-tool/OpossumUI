@@ -277,7 +277,9 @@ describe('AttributionForm', () => {
       ).toBeUndefined();
 
       await userEvent.click(screen.getByText(text.auditingOptions.add));
-      await userEvent.click(screen.getByText(text.auditingOptions.followUp));
+      await userEvent.click(
+        screen.getByRole('menuitem', { name: text.auditingOptions.followUp }),
+      );
       await userEvent.keyboard('{Escape}');
 
       expect(getTemporaryDisplayPackageInfo(store.getState()).followUp).toBe(

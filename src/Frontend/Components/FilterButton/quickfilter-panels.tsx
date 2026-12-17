@@ -32,6 +32,31 @@ function handleActivationKeyDown(
   }
 }
 
+function handleRowArrowNavigation(
+  event: KeyboardEvent,
+  rows: Array<HTMLElement>,
+  current: HTMLElement,
+): void {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+    return;
+  }
+  const from = rows.indexOf(current);
+  if (from === -1) {
+    return;
+  }
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  const count = rows.length;
+  for (let offset = 1; offset <= count; offset++) {
+    const next = rows[(((from + step * offset) % count) + count) % count];
+    if (next !== current && next.getAttribute('aria-disabled') !== 'true') {
+      event.preventDefault();
+      event.stopPropagation();
+      next.focus();
+      return;
+    }
+  }
+}
+
 function SaveQuickfilterPanel({
   onSave,
   onCancel,
@@ -133,6 +158,7 @@ export function QuickfiltersPanel<T extends SavedQuickfilter>({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renamingName, setRenamingName] = useState('');
   const renamingIdRef = useRef<string | null>(null);
+  const rowRef = useRef(new Map<string, HTMLElement>());
   const {
     rowElementsRef,
     effectiveDrag,
@@ -150,6 +176,17 @@ export function QuickfiltersPanel<T extends SavedQuickfilter>({
       initialFocusRef?.(element);
     },
     [initialFocusRef],
+  );
+  const getRowElements = useCallback(
+    (): Array<HTMLElement> =>
+      [
+        showSaveRow && !isEditing ? 'save-quickfilter' : undefined,
+        ...(!isEditing ? quickfilters.map(({ id }) => id) : []),
+      ]
+        .filter((id) => id !== undefined)
+        .map((id) => rowRef.current.get(id))
+        .filter((element): element is HTMLElement => !!element),
+    [isEditing, quickfilters, showSaveRow],
   );
 
   if (isSaving) {
@@ -250,7 +287,19 @@ export function QuickfiltersPanel<T extends SavedQuickfilter>({
         <Box
           role="button"
           tabIndex={0}
-          ref={focusSaveRowOnOpen ? setFocusTarget : undefined}
+          ref={(element: HTMLDivElement | null) => {
+            if (element) {
+              rowRef.current.set('save-quickfilter', element);
+              if (focusSaveRowOnOpen) {
+                setFocusTarget(element);
+              }
+            } else {
+              rowRef.current.delete('save-quickfilter');
+              if (focusSaveRowOnOpen) {
+                setFocusTarget(null);
+              }
+            }
+          }}
           aria-label={text.quickfilters.save}
           sx={styles.row}
           onClick={() => setIsSaving(true)}
@@ -260,6 +309,11 @@ export function QuickfiltersPanel<T extends SavedQuickfilter>({
               event.stopPropagation();
               onClose();
             } else {
+              handleRowArrowNavigation(
+                event,
+                getRowElements(),
+                event.currentTarget,
+              );
               handleActivationKeyDown(event, () => setIsSaving(true));
             }
           }}
@@ -421,6 +475,13 @@ export function QuickfiltersPanel<T extends SavedQuickfilter>({
                   title={inapplicableReason ?? conflictWarning ?? ''}
                 >
                   <Box
+                    ref={(element: HTMLDivElement | null) => {
+                      if (element) {
+                        rowRef.current.set(quickfilter.id, element);
+                      } else {
+                        rowRef.current.delete(quickfilter.id);
+                      }
+                    }}
                     role="button"
                     tabIndex={0}
                     aria-label={text.quickfilters.apply(quickfilter.name)}
@@ -439,6 +500,11 @@ export function QuickfiltersPanel<T extends SavedQuickfilter>({
                         event.stopPropagation();
                         onClose();
                       } else {
+                        handleRowArrowNavigation(
+                          event,
+                          getRowElements(),
+                          event.currentTarget,
+                        );
                         handleActivationKeyDown(event, apply);
                       }
                     }}
