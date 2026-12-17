@@ -323,7 +323,7 @@ export function ReportTableIconsColumnSizer() {
 
   return (
     <MuiBox aria-hidden sx={{ height: 0, overflow: 'hidden' }}>
-      <MuiBox sx={classes.iconTableData}>
+      <MuiBox aria-hidden sx={classes.iconTableData}>
         {ICON_SLOT_KEYS.map((key) => (
           <MuiBox
             key={key}
