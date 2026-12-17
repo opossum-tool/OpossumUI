@@ -113,7 +113,7 @@ function printTerminalSummary(
       console.error(`Baseline compatibility warning: ${warning}`);
     }
     for (const warning of comparison.informationalWarnings) {
-      console.log(`Baseline note: ${warning}`);
+      console.warn(`Baseline note: ${warning}`);
     }
     if (comparison.unmatchedCurrentScenarios.length > 0) {
       console.log(
