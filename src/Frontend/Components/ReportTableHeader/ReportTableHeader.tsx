@@ -8,6 +8,7 @@ import MuiTypography from '@mui/material/Typography';
 import type { SxProps } from '@mui/system';
 
 import { borderThin, OpossumColors } from '../../shared-styles';
+import { ReportTableIconsColumnSizer } from '../ReportTableItem/ReportTableItem';
 import { tableConfigs } from '../ReportView/TableConfig';
 import { TableFilterButton } from '../ReportView/TableFilterButton';
 
@@ -52,7 +53,12 @@ export function ReportTableHeader({ empty = false }: { empty?: boolean }) {
           key={`table-header-${config.attributionProperty}`}
         >
           {config.attributionProperty === 'id' ? (
-            <TableFilterButton empty={empty} />
+            <>
+              <TableFilterButton empty={empty} />
+              {/* Reserves the icons column width so the table layout does
+                  not shift once rows with icons are rendered. */}
+              <ReportTableIconsColumnSizer />
+            </>
           ) : typeof config.displayName === 'string' ? (
             <MuiTypography sx={classes.headerText}>
               {config.displayName}
