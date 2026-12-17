@@ -49,6 +49,7 @@ import {
   getUnexpectedSyncDialogCalls,
   installDefaultSyncDialogStubs,
 } from './dialog';
+import { dismissFinishedProcessPopupIfPresent } from './process-popup';
 
 const LOAD_TIMEOUT = 45000;
 
@@ -252,6 +253,9 @@ export const test = base.extend<
         state: 'visible',
         timeout: appLoadTimeout,
       });
+      // Loading a file with warnings keeps the finished popup open, which
+      // would block the tests behind its modal backdrop.
+      await dismissFinishedProcessPopupIfPresent(currentSession.window);
     }
 
     // Starting and closing app sessions works identically for the initially
