@@ -10,7 +10,9 @@ const FINISHED_POPUP_TIMEOUT_MS = 2000;
 
 function getFinishedPopup(window: Page) {
   return window.getByRole('dialog', {
-    name: text.processPopup.finishedTitle,
+    name: new RegExp(
+      `^(${text.processPopup.finishedTitle}|${text.processPopup.finishedWithWarningsTitle})$`,
+    ),
   });
 }
 

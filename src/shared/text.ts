@@ -277,6 +277,7 @@ export const text = {
   processPopup: {
     title: 'Processing…',
     finishedTitle: 'Processing finished with errors',
+    finishedWithWarningsTitle: 'Processing finished with warnings',
     close: 'Close',
     showFullLog: 'Show full log',
     hideFullLog: 'Hide full log',

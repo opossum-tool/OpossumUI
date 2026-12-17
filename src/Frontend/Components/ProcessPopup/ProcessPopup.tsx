@@ -21,6 +21,9 @@ export function ProcessPopup() {
   const hasWarningsOrErrors = processingStatusUpdatedEvents.some(
     (event) => event.level !== 'info',
   );
+  const hasErrors = processingStatusUpdatedEvents.some(
+    (event) => event.level === 'error',
+  );
   const [dismissed, setDismissed] = useState(false);
   const [showCompleteLogs, setShowCompleteLogs] = useState(false);
 
@@ -38,7 +41,9 @@ export function ProcessPopup() {
   );
   const title = processing
     ? text.processPopup.title
-    : text.processPopup.finishedTitle;
+    : hasErrors
+      ? text.processPopup.finishedTitle
+      : text.processPopup.finishedWithWarningsTitle;
 
   return (
     <Dialog

@@ -333,6 +333,9 @@ describe('ProcessPopup', () => {
 
     expect(
       screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(text.processPopup.finishedWithWarningsTitle),
     ).not.toBeVisible();
   });
 
@@ -345,12 +348,18 @@ describe('ProcessPopup', () => {
 
     expect(
       screen.queryByText(text.processPopup.finishedTitle),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(text.processPopup.finishedWithWarningsTitle),
     ).not.toBeVisible();
   });
 
-  it.each(['warn', 'error'] as const)(
+  it.each([
+    ['warn', text.processPopup.finishedWithWarningsTitle],
+    ['error', text.processPopup.finishedTitle],
+  ] as const)(
     'stays open after processing completed with a %s entry until dismissed',
-    async (level) => {
+    async (level, finishedTitle) => {
       const message = faker.lorem.sentence();
       await renderComponent(<ProcessPopup />);
 
@@ -358,14 +367,12 @@ describe('ProcessPopup', () => {
       simulateMessageFromBackend(message, level);
       simulateBackendProcessingDone();
 
-      expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
+      expect(screen.getByText(finishedTitle)).toBeVisible();
       expect(screen.getByText(message)).toBeVisible();
 
       await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
 
-      expect(
-        screen.queryByText(text.processPopup.finishedTitle),
-      ).not.toBeVisible();
+      expect(screen.queryByText(finishedTitle)).not.toBeVisible();
     },
   );
 
@@ -474,7 +481,7 @@ describe('ProcessPopup', () => {
 
     simulateBackendProcessingDone();
     expect(
-      screen.queryByText(text.processPopup.finishedTitle),
+      screen.queryByText(text.processPopup.finishedWithWarningsTitle),
     ).not.toBeInTheDocument();
 
     act(() => {
@@ -483,13 +490,15 @@ describe('ProcessPopup', () => {
       );
     });
 
-    expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
+    expect(
+      screen.getByText(text.processPopup.finishedWithWarningsTitle),
+    ).toBeVisible();
     expect(screen.getByText(message)).toBeVisible();
 
     await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
 
     expect(
-      screen.queryByText(text.processPopup.finishedTitle),
+      screen.queryByText(text.processPopup.finishedWithWarningsTitle),
     ).not.toBeVisible();
   });
 
@@ -529,18 +538,20 @@ describe('ProcessPopup', () => {
     );
 
     expect(
-      screen.queryByText(text.processPopup.finishedTitle),
+      screen.queryByText(text.processPopup.finishedWithWarningsTitle),
     ).not.toBeVisible();
 
     await userEvent.click(screen.getByText('close workflow dialog'));
 
-    expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
+    expect(
+      screen.getByText(text.processPopup.finishedWithWarningsTitle),
+    ).toBeVisible();
     expect(screen.getByText(message)).toBeVisible();
 
     await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
 
     expect(
-      screen.queryByText(text.processPopup.finishedTitle),
+      screen.queryByText(text.processPopup.finishedWithWarningsTitle),
     ).not.toBeVisible();
   });
 
@@ -550,17 +561,19 @@ describe('ProcessPopup', () => {
     simulateBackendProcessingStarted();
     simulateMessageFromBackend(faker.lorem.sentence(), 'warn');
     simulateBackendProcessingDone();
-    expect(screen.getByText(text.processPopup.finishedTitle)).toBeVisible();
+    expect(
+      screen.getByText(text.processPopup.finishedWithWarningsTitle),
+    ).toBeVisible();
     await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
     expect(
-      screen.queryByText(text.processPopup.finishedTitle),
+      screen.queryByText(text.processPopup.finishedWithWarningsTitle),
     ).not.toBeVisible();
 
     simulateBackendProcessingStarted();
     simulateBackendProcessingDone();
 
     expect(
-      screen.queryByText(text.processPopup.finishedTitle),
+      screen.queryByText(text.processPopup.finishedWithWarningsTitle),
     ).not.toBeVisible();
   });
 
