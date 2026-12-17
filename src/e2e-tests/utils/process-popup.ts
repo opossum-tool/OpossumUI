@@ -7,35 +7,45 @@ import { expect, type Page } from '@playwright/test';
 import { text } from '../../shared/text';
 
 const FINISHED_POPUP_TIMEOUT_MS = 2000;
-const EXIT_TRANSITION_SETTLE_MS = 400;
 
-/**
- * When processing finishes with warnings or errors, the progress popup stays
- * open until the user dismisses it. Waits briefly for that popup and closes
- * it. Returns without waiting when it is already gone because there were no
- * warnings or errors.
- */
-export async function dismissFinishedProcessPopupIfPresent(
-  window: Page,
-): Promise<void> {
-  const popup = window.getByRole('dialog', {
+function getFinishedPopup(window: Page) {
+  return window.getByRole('dialog', {
     name: text.processPopup.finishedTitle,
   });
-  try {
-    await popup.waitFor({
-      state: 'visible',
-      timeout: FINISHED_POPUP_TIMEOUT_MS,
-    });
-  } catch {
-    return;
-  }
-  // After a successful run the popup also flashes through its fade-out exit
-  // transition; only dismiss it when it is still visible after that would
-  // have finished.
-  await window.waitForTimeout(EXIT_TRANSITION_SETTLE_MS);
-  if (!(await popup.isVisible())) {
-    return;
-  }
+}
+
+function getProgressPopup(window: Page) {
+  return window.getByRole('dialog', { name: text.processPopup.title });
+}
+
+/**
+ * Waits for the finished popup that stays open after processing with
+ * warnings or errors and dismisses it. Only call this when the loaded file
+ * is known to produce warnings; a missing popup fails the test.
+ */
+export async function dismissFinishedProcessPopup(window: Page): Promise<void> {
+  const popup = getFinishedPopup(window);
+  await popup.waitFor({
+    state: 'visible',
+    timeout: FINISHED_POPUP_TIMEOUT_MS,
+  });
   await window.getByTestId('close-progress-dialog-button').click();
   await expect(popup).toBeHidden();
+}
+
+/**
+ * Asserts that processing finished without warnings or errors. Waits for
+ * the progress popup to close (including its fade-out exit transition) and
+ * then fails when the finished popup is open.
+ */
+export async function assertNoFinishedProcessPopup(
+  window: Page,
+): Promise<void> {
+  await getProgressPopup(window).waitFor({
+    state: 'hidden',
+    timeout: FINISHED_POPUP_TIMEOUT_MS,
+  });
+  await expect(getFinishedPopup(window)).toBeHidden({
+    timeout: FINISHED_POPUP_TIMEOUT_MS,
+  });
 }
