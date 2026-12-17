@@ -263,6 +263,7 @@ test('clears a selected value with Backspace and keeps the menu open', async ({
 
   await navigateToRow(window, 'criticality');
   await window.keyboard.press('Enter');
+  await expect(criticalityCombobox).toHaveAttribute('aria-expanded', 'true');
   await window.keyboard.press('ArrowDown');
   await window.keyboard.press('Enter');
   await expect(criticalityCombobox).not.toHaveValue('');
@@ -285,6 +286,7 @@ test('clears a selected value with the clear button', async ({ window }) => {
 
   await navigateToRow(window, 'criticality');
   await window.keyboard.press('Enter');
+  await expect(criticalityCombobox).toHaveAttribute('aria-expanded', 'true');
   await window.keyboard.press('ArrowDown');
   await window.keyboard.press('Enter');
   await expect(criticalityCombobox).not.toHaveValue('');
