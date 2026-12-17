@@ -115,14 +115,20 @@ test('keeps the report view table layout stable while rows load', async ({
   });
   await topBar.gotoReportView();
   await reportView.assert.isVisible();
-  const samples = (await sampling).filter(
-    (sample) => sample.headerWidths.length > 0,
+  const rawSamples = await sampling;
+  const samples = rawSamples.filter((sample) => sample.headerWidths.length > 0);
+  const frameCount = rawSamples.length;
+  const samplingDurationMs = Math.round(
+    rawSamples[frameCount - 1].t - rawSamples[0].t,
   );
 
-  expect(samples.length, 'sampled the table geometry').toBeGreaterThan(0);
+  expect(
+    samples.length,
+    `the report table never appeared while sampling ${frameCount} frames over ${samplingDurationMs}ms`,
+  ).toBeGreaterThan(0);
   expect(
     samples[samples.length - 1].rowWidths.length,
-    'rows must have rendered during sampling',
+    `the report table rendered but no row did within ${samplingDurationMs}ms of sampling`,
   ).toBeGreaterThan(0);
 
   const distinctGeometry = new Set(
