@@ -28,30 +28,64 @@ interface Sample {
   t: number;
 }
 
-// Samples the report table's column geometry on every frame until stopped.
-const collect = `
-  window.__reportSamples = [];
-  window.__collecting = true;
-  const tick = () => {
-    if (!window.__collecting) return;
-    try {
-      const scroller = document.querySelector('[aria-label="report view"]');
-      const table = scroller && scroller.querySelector('table');
-      const headerRow = table && table.querySelector('thead tr');
-      const firstRow = table && table.querySelector('tbody tr');
-      const cellRects = (cells) => (cells ? Array.from(cells).map((c) => c.getBoundingClientRect()) : []);
-      window.__reportSamples.push({
-        t: performance.now(),
-        headerWidths: cellRects(headerRow && headerRow.cells).map((r) => r.width),
-        headerXs: cellRects(headerRow && headerRow.cells).map((r) => r.x),
-        rowWidths: cellRects(firstRow && firstRow.cells).map((r) => r.width),
-        tableOffsetWidth: table ? table.offsetWidth : -1,
-      });
-    } catch (e) {}
+// Time the layout must stay settled after the first row rendered before
+// sampling stops.
+const SAMPLING_SETTLE_MS = 1500;
+// Safety net so a broken run yields samples and a clear assertion error
+// instead of the evaluate call hanging until the test timeout.
+const MAX_SAMPLING_MS = 15000;
+
+// Samples the report table's column geometry on every frame. Runs in the
+// page and resolves once rows have rendered and stayed settled for
+// `settleMs`, or after `maxMs` at the latest. Must be started before the
+// navigation so it captures the geometry changes during loading; the
+// returned promise is therefore not awaited until the navigation is done.
+const collectSamples = (options: { settleMs: number; maxMs: number }) => {
+  const { settleMs, maxMs } = options;
+  const samples: Array<Sample> = [];
+  const start = performance.now();
+
+  return new Promise<Array<Sample>>((resolve) => {
+    let firstRowSeenAt: number | undefined;
+
+    const cellRects = (row: Element | null) =>
+      row instanceof HTMLTableRowElement
+        ? Array.from(row.cells).map((cell) => cell.getBoundingClientRect())
+        : [];
+
+    const tick = () => {
+      try {
+        const scroller = document.querySelector('[aria-label="report view"]');
+        const table = scroller?.querySelector('table') ?? null;
+        const headerRow = table?.querySelector('thead tr') ?? null;
+        const firstRow = table?.querySelector('tbody tr') ?? null;
+        if (firstRow && firstRowSeenAt === undefined) {
+          firstRowSeenAt = performance.now();
+        }
+        samples.push({
+          t: performance.now(),
+          headerWidths: cellRects(headerRow).map((rect) => rect.width),
+          headerXs: cellRects(headerRow).map((rect) => rect.x),
+          rowWidths: cellRects(firstRow).map((rect) => rect.width),
+          tableOffsetWidth: table ? table.offsetWidth : -1,
+        });
+      } catch {
+        // Transient DOM states while the view mounts are expected; keep
+        // sampling on the next frame.
+      }
+      const settled =
+        firstRowSeenAt !== undefined &&
+        performance.now() - firstRowSeenAt >= settleMs;
+      if (settled || performance.now() - start >= maxMs) {
+        resolve(samples);
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+
     requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-`;
+  });
+};
 
 test.use({
   data: {
@@ -74,27 +108,16 @@ test('keeps the report view table layout stable while rows load', async ({
   topBar,
   reportView,
 }) => {
-  await window.evaluate(collect);
+  // Not awaited: sampling must already be running while the view loads.
+  const sampling = window.evaluate(collectSamples, {
+    settleMs: SAMPLING_SETTLE_MS,
+    maxMs: MAX_SAMPLING_MS,
+  });
   await topBar.gotoReportView();
   await reportView.assert.isVisible();
-  await window.waitForFunction(
-    () =>
-      document.querySelectorAll('[aria-label="report view"] tbody tr').length >
-      0,
+  const samples = (await sampling).filter(
+    (sample) => sample.headerWidths.length > 0,
   );
-  await window.waitForTimeout(1500);
-  await window.evaluate(() => {
-    (globalThis as unknown as { __collecting: boolean }).__collecting = false;
-  });
-
-  const samples: Array<Sample> = (
-    await window.evaluate(() => {
-      const collected = (
-        globalThis as unknown as { __reportSamples?: Array<Sample> }
-      ).__reportSamples;
-      return collected ?? [];
-    })
-  ).filter((sample) => sample.headerWidths.length > 0);
 
   expect(samples.length, 'sampled the table geometry').toBeGreaterThan(0);
   expect(
