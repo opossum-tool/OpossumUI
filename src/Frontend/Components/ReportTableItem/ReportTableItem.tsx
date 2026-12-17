@@ -91,9 +91,11 @@ function getStyles(theme: Theme) {
       boxSizing: 'border-box',
       height: '100%',
       display: 'grid',
-      gridAutoFlow: 'column',
-      gridTemplateRows: `repeat(auto-fill, ${iconOuterSize})`,
-      gridAutoColumns: iconOuterSize,
+      // The icon column is two columns wide by design, so its width is fixed
+      // and does not depend on how many slots wrap vertically. Slots fill
+      // row by row; with more slots than fit into the row height they would
+      // overflow instead of widening the column.
+      gridTemplateColumns: `repeat(2, ${iconOuterSize})`,
       width: 'max-content',
       alignContent: 'start',
       justifyContent: 'start',
@@ -311,35 +313,24 @@ export function ReportTableItem({ packageInfo }: ReportTableItemProps) {
   }
 }
 
-// Renders an invisible, zero-height structural copy of a real icons cell.
-// Inside the header it occupies exactly the width that loaded rows will
-// occupy, so the column is reserved from the first paint without hardcoding
-// a pixel width. It is rebuilt from the same style objects as real cells:
-// changing the row height, borders, icon sizes or the wrapped grid therefore
-// applies to rows and sizer alike.
+// Renders an invisible, zero-height copy of the icons grid. The grid's
+// explicit two-column layout makes its width independent of the row height,
+// so this copy reserves exactly the width that loaded rows will occupy
+// without duplicating any size math. Changes to the icon slots or their
+// sizing automatically apply to real rows and this reservation alike.
 export function ReportTableIconsColumnSizer() {
   const classes = getStyles(useTheme());
 
   return (
     <MuiBox aria-hidden sx={{ height: 0, overflow: 'hidden' }}>
-      <MuiBox
-        sx={{
-          ...classes.tableCell,
-          ...classes.borders,
-          // The header cell already supplies the right border; the copy only
-          // reproduces the vertical box so the grid wraps like in real rows.
-          borderRight: 'none',
-        }}
-      >
-        <MuiBox sx={classes.iconTableData}>
-          {ICON_SLOT_KEYS.map((key) => (
-            <MuiBox
-              key={key}
-              aria-hidden
-              sx={{ ...classes.iconSlot, ...classes.emptyIconSlot }}
-            />
-          ))}
-        </MuiBox>
+      <MuiBox sx={classes.iconTableData}>
+        {ICON_SLOT_KEYS.map((key) => (
+          <MuiBox
+            key={key}
+            aria-hidden
+            sx={{ ...classes.iconSlot, ...classes.emptyIconSlot }}
+          />
+        ))}
       </MuiBox>
     </MuiBox>
   );
