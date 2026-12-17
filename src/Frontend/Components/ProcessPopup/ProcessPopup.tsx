@@ -42,7 +42,7 @@ export function ProcessPopup() {
   const title = processing
     ? text.processPopup.title
     : hasErrors
-      ? text.processPopup.finishedTitle
+      ? text.processPopup.finishedWithErrorsTitle
       : text.processPopup.finishedWithWarningsTitle;
 
   return (

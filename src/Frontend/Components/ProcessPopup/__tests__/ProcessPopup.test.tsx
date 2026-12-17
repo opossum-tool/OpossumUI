@@ -332,7 +332,7 @@ describe('ProcessPopup', () => {
     simulateBackendProcessingDone();
 
     expect(
-      screen.queryByText(text.processPopup.finishedTitle),
+      screen.queryByText(text.processPopup.finishedWithErrorsTitle),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(text.processPopup.finishedWithWarningsTitle),
@@ -347,7 +347,7 @@ describe('ProcessPopup', () => {
     simulateBackendProcessingDone();
 
     expect(
-      screen.queryByText(text.processPopup.finishedTitle),
+      screen.queryByText(text.processPopup.finishedWithErrorsTitle),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(text.processPopup.finishedWithWarningsTitle),
@@ -356,10 +356,10 @@ describe('ProcessPopup', () => {
 
   it.each([
     ['warn', text.processPopup.finishedWithWarningsTitle],
-    ['error', text.processPopup.finishedTitle],
+    ['error', text.processPopup.finishedWithErrorsTitle],
   ] as const)(
     'stays open after processing completed with a %s entry until dismissed',
-    async (level, finishedTitle) => {
+    async (level, expectedFinishedTitle) => {
       const message = faker.lorem.sentence();
       await renderComponent(<ProcessPopup />);
 
@@ -367,12 +367,12 @@ describe('ProcessPopup', () => {
       simulateMessageFromBackend(message, level);
       simulateBackendProcessingDone();
 
-      expect(screen.getByText(finishedTitle)).toBeVisible();
+      expect(screen.getByText(expectedFinishedTitle)).toBeVisible();
       expect(screen.getByText(message)).toBeVisible();
 
       await userEvent.click(screen.getByTestId('close-progress-dialog-button'));
 
-      expect(screen.queryByText(finishedTitle)).not.toBeVisible();
+      expect(screen.queryByText(expectedFinishedTitle)).not.toBeVisible();
     },
   );
 
