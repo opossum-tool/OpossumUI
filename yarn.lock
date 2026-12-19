@@ -6286,9 +6286,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:6.56.0":
-  version: 6.56.0
-  resolution: "knip@npm:6.56.0"
+"knip@npm:6.56.2":
+  version: 6.56.2
+  resolution: "knip@npm:6.56.2"
   dependencies:
     formatly: "npm:^0.12.3"
     get-tsconfig: "npm:4.14.7"
@@ -6298,13 +6298,13 @@ __metadata:
     oxc-resolver: "npm:11.25.0"
     picomatch: "npm:^4.0.7"
     smol-toml: "npm:^1.9.1"
-    strip-json-comments: "npm:5.1.0"
+    strip-json-comments: "npm:5.0.3"
     unbash: "npm:^6.0.6"
     yaml: "npm:^2.9.1"
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10/44c0135969063da8f7f02bb66aac7da50627fdf46dc97481b51e3241be7f36ebd2ec665174d15ce0ab35c97dc9ff73d16b78fe6f92dc6c86ef2557a674f63eee
+  checksum: 10/5615a91228552e461ad4bb5b51e9fbe4b9fb57d5fad9271a4393abeebc066570c971a052ec98e1e914fd42d3ece9489f41b350e2ab6860a591c09e9aefc18d25
   languageName: node
   linkType: hard
 
@@ -7497,7 +7497,7 @@ __metadata:
     happy-dom: "npm:21.0.4"
     husky: "npm:9.1.7"
     js-yaml: "npm:5.5.1"
-    knip: "npm:6.56.0"
+    knip: "npm:6.56.2"
     kysely: "npm:0.29.9"
     kysely-codegen: "npm:0.20.0"
     lint-staged: "npm:17.7.0"
@@ -8959,10 +8959,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strip-json-comments@npm:5.1.0":
-  version: 5.1.0
-  resolution: "strip-json-comments@npm:5.1.0"
-  checksum: 10/a02e5f6ec015a34d9d177c68641ef68b7c7caa7fb516bc2443a488864cb8703dbb204e2e867d489d9080d9a937910c17110167469d280fe3cabaf031cac7e560
+"strip-json-comments@npm:5.0.3":
+  version: 5.0.3
+  resolution: "strip-json-comments@npm:5.0.3"
+  checksum: 10/3ccbf26f278220f785e4b71f8a719a6a063d72558cc63cb450924254af258a4f4c008b8c9b055373a680dc7bd525be9e543ad742c177f8a7667e0b726258e0e4
   languageName: node
   linkType: hard
 
