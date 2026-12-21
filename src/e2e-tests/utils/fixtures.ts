@@ -49,6 +49,10 @@ import {
   getUnexpectedSyncDialogCalls,
   installDefaultSyncDialogStubs,
 } from './dialog';
+import {
+  assertNoFinishedProcessPopup,
+  dismissFinishedProcessPopup,
+} from './process-popup';
 
 const LOAD_TIMEOUT = 45000;
 
@@ -159,6 +163,8 @@ export const test = base.extend<
     showStartupWhatsNew: boolean;
     /** Enable automatic project statistics after a successful file load. */
     showProjectStatistics: boolean;
+    /** Declare that loading the test file produces warnings or errors. */
+    loadsWithWarnings: boolean;
     /** Run this function at any point in a test to abort the test at that point and inspect the opossum file. */
     debug: () => void;
     modKey: string;
@@ -182,6 +188,7 @@ export const test = base.extend<
   measureStartup: [false, { option: true }],
   showStartupWhatsNew: [false, { option: true }],
   showProjectStatistics: [false, { option: true }],
+  loadsWithWarnings: false,
   openFromCLI: true,
   filePaths: async ({ data }, use, info) => {
     if (!data) {
@@ -208,6 +215,7 @@ export const test = base.extend<
       measureStartup,
       showStartupWhatsNew,
       showProjectStatistics,
+      loadsWithWarnings,
     },
     use,
     info,
@@ -252,6 +260,13 @@ export const test = base.extend<
         state: 'visible',
         timeout: appLoadTimeout,
       });
+      // A file loaded with warnings keeps the finished popup open, which
+      // would block the tests behind its modal backdrop.
+      if (loadsWithWarnings) {
+        await dismissFinishedProcessPopup(currentSession.window);
+      } else {
+        await assertNoFinishedProcessPopup(currentSession.window);
+      }
     }
 
     // Starting and closing app sessions works identically for the initially

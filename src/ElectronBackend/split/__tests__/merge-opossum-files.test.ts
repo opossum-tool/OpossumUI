@@ -473,6 +473,53 @@ describe('mergeOpossumArchives', () => {
     },
   );
 
+  it('reports failed split file deletions as a warning with the affected paths', async () => {
+    const sourcePath = await createArchive({
+      readonlyRules: [{ path: '/docs', readonly: true }],
+    });
+    const selectedPath = await createArchive({
+      readonlyRules: [
+        { path: '/', readonly: true },
+        { path: '/docs', readonly: false },
+      ],
+    });
+    const outputPath = faker.outputPath(`${faker.string.uuid()}.opossum`);
+    const progressMessages: Array<{
+      message: string;
+      method: 'info' | 'warn';
+    }> = [];
+
+    const unlinkSyncSpy = vi.spyOn(fs, 'unlinkSync').mockImplementation(() => {
+      throw new Error('permission denied');
+    });
+    try {
+      await mergeOpossumArchives(
+        {
+          inputPaths: [sourcePath, selectedPath],
+          outputPath,
+          ignoreReadonlyResourceOutputConflicts: false,
+          deleteSplitFilesAfterMerge: true,
+        },
+        {
+          info: (message) => progressMessages.push({ message, method: 'info' }),
+          warn: (message) => progressMessages.push({ message, method: 'warn' }),
+        },
+      );
+    } finally {
+      unlinkSyncSpy.mockRestore();
+    }
+
+    expect(fs.existsSync(outputPath)).toBe(true);
+    expect(
+      progressMessages
+        .filter(({ method }) => method === 'warn')
+        .map(({ message }) => message),
+    ).toEqual([
+      `${sourcePath}: This split file could not be deleted, although the .opossum files were merged successfully.`,
+      `${selectedPath}: This split file could not be deleted, although the .opossum files were merged successfully.`,
+    ]);
+  });
+
   it('keeps the split files when deletion is disabled', async () => {
     const sourcePath = await createArchive({
       readonlyRules: [{ path: '/docs', readonly: true }],

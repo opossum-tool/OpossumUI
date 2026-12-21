@@ -9,7 +9,7 @@ import { AllowedFrontendChannels } from '../../shared/ipc-channels';
 import type {
   ExportType,
   MergeOpossumFilesResult,
-  ProgressCallback,
+  ProgressReporter,
   SaveResult,
 } from '../../shared/shared-types';
 import type {
@@ -35,7 +35,7 @@ import type {
 interface PendingRequest {
   resolve: (value: unknown) => void;
   reject: (reason: unknown) => void;
-  onProgress?: ProgressCallback;
+  onProgress?: ProgressReporter;
 }
 
 // MessagePortMain (Electron main/utility process)
@@ -77,7 +77,11 @@ export class DbProcessClient {
       return;
     }
     if (msg.type === 'progress') {
-      p.onProgress?.(msg.message, msg.level);
+      p.onProgress?.info(msg.message);
+      return;
+    }
+    if (msg.type === 'progressWarning') {
+      p.onProgress?.warn(msg.message);
       return;
     }
     this.pending.delete(msg.id);
@@ -94,7 +98,7 @@ export class DbProcessClient {
 
   private request(
     msg: DbProcessPayload,
-    options?: { onProgress?: ProgressCallback },
+    options?: { onProgress?: ProgressReporter },
   ): Promise<unknown> {
     if (this.dead) {
       return Promise.reject(
@@ -155,7 +159,7 @@ export class DbProcessClient {
 
   loadFile(
     filePath: string,
-    onProgress?: ProgressCallback,
+    onProgress?: ProgressReporter,
   ): Promise<LoadFileIpcResult> {
     return this.request(
       { type: 'loadFile', filePath },
@@ -186,7 +190,7 @@ export class DbProcessClient {
 
   mergeOpossumFiles(
     params: MergeOpossumFilesParams,
-    onProgress?: ProgressCallback,
+    onProgress?: ProgressReporter,
   ): Promise<MergeOpossumFilesResult> {
     return this.request(
       {
@@ -199,7 +203,7 @@ export class DbProcessClient {
 
   mergeOpossumFilesFromPaths(
     params: MergeOpossumFilesFromPathsParams,
-    onProgress?: ProgressCallback,
+    onProgress?: ProgressReporter,
   ): Promise<MergeOpossumFilesResult> {
     return this.request(
       {

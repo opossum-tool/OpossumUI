@@ -30,6 +30,7 @@ const source = faker.opossum.source();
 const [manualAttributionId, manualPackageInfo] = faker.opossum.rawAttribution();
 
 test.use({
+  loadsWithWarnings: true,
   data: {
     inputData: faker.opossum.inputData({
       metadata,

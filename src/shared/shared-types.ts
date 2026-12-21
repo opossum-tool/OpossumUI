@@ -561,7 +561,7 @@ export type PanelWidthSetting = keyof PanelWidths;
 
 export type LicenseOption = { id: string; label: string };
 
-export type ProgressCallback = (
-  message: string,
-  level?: 'info' | 'warn',
-) => void;
+export type ProgressReporter = {
+  info: (message: string) => void;
+  warn: (message: string) => void;
+};
