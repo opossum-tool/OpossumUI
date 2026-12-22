@@ -72,6 +72,8 @@ type AutocompleteProps<
     forceTop?: boolean;
     hideTags?: boolean;
     autoFocus?: boolean;
+    /** Fires when the suggestions popup opens or closes. */
+    onPopupOpenChange?: (open: boolean) => void;
     /** Embedded suggestions stay open for the lifetime of the host editor. */
     inlineSuggestions?: boolean;
   };
@@ -102,6 +104,7 @@ export function Autocomplete<
   inputProps: customInputProps,
   inputReadOnly,
   multiple,
+  onPopupOpenChange,
   optionText,
   placeholder,
   readOnly,
@@ -187,6 +190,15 @@ export function Autocomplete<
   useEffect(() => {
     groupedOptionsRef.current = groupedOptions;
   }, [groupedOptions]);
+
+  const reportedPopupOpenRef = useRef(false);
+  useEffect(() => {
+    if (reportedPopupOpenRef.current === popupOpen) {
+      return;
+    }
+    reportedPopupOpenRef.current = popupOpen;
+    onPopupOpenChange?.(popupOpen);
+  }, [onPopupOpenChange, popupOpen]);
 
   const hasPopupIndicator = !disabled && !freeSolo && !hidePopupIndicator;
   const hasClearButton =

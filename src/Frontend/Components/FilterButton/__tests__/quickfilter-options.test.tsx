@@ -29,6 +29,33 @@ import { FilterButton } from '../FilterButton';
 import { useAttributionFilterOptions } from '../use-attribution-filter-options';
 
 describe('quickfilters in the filter menu', () => {
+  it('opens the criticality suggestions with Enter after another filter was toggled', async () => {
+    await renderQuickfilterButton([setUserSetting({ showCriticality: true })]);
+    await openFilterMenu();
+
+    const aiDeferred = screen.getByRole('menuitem', {
+      name: text.filters.aiDeferred,
+    });
+    aiDeferred.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(aiDeferred).toHaveFocus();
+
+    const items = screen.getAllByRole('menuitem');
+    const target = items.find(
+      (item) => item.getAttribute('data-option-id') === 'criticality',
+    );
+    const steps = items.indexOf(target!) - items.indexOf(aiDeferred);
+    for (let step = 0; step < steps; step++) {
+      await userEvent.keyboard('{ArrowDown}');
+    }
+    expect(target).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+    const input = screen.getByRole('combobox', { name: 'criticality' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('offers the quickfilters menu entry only when quickfilters exist or filters are active', async () => {
     const view = await renderQuickfilterButton();
     await openFilterMenu();
@@ -155,6 +182,62 @@ describe('quickfilters in the filter menu', () => {
     expect(
       within(panel).getByRole('button', { name: text.quickfilters.save }),
     ).toHaveFocus();
+  });
+
+  it('navigates the quickfilter rows with the arrow keys', async () => {
+    const quickfilters = [
+      makeQuickfilter({ name: 'First' }),
+      makeQuickfilter({ name: 'Second' }),
+    ];
+    await renderQuickfilterButton([
+      setUserSetting({ savedQuickfilters: quickfilters }),
+    ]);
+
+    const panel = await openQuickfiltersPanel();
+    const firstRow = row(panel, 'First');
+    firstRow.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(row(panel, 'Second')).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(firstRow).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowUp}');
+    expect(row(panel, 'Second')).toHaveFocus();
+  });
+
+  it('skips disabled quickfilter rows when navigating with the arrow keys', async () => {
+    await initializeDbWithTestData({
+      config: { classifications: { 1: 'Low' } },
+    });
+    setDatabaseInitialized(true);
+    const quickfilters = [
+      makeQuickfilter({ name: 'First' }),
+      makeQuickfilter({
+        name: 'Disabled',
+        filters: {
+          filters: [],
+          search: '',
+          valueFilters: { classification: 7 },
+        },
+      }),
+      makeQuickfilter({ name: 'Third' }),
+    ];
+    await renderQuickfilterButton([
+      setUserSetting({ savedQuickfilters: quickfilters }),
+    ]);
+
+    const panel = await openQuickfiltersPanel();
+    const firstRow = row(panel, 'First');
+    firstRow.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(row(panel, 'Third')).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowDown}');
+    expect(firstRow).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowUp}');
+    expect(row(panel, 'Third')).toHaveFocus();
   });
 
   it('lays out the quickfilter rows contiguously like the filter menu', async () => {

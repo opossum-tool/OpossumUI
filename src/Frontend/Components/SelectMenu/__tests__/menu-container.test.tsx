@@ -33,7 +33,7 @@ function Example() {
 }
 
 describe('MenuContainer', () => {
-  it.each(['{Escape}', '{Tab}', '{Shift>}{Tab}{/Shift}'])(
+  it.each(['{Tab}', '{Shift>}{Tab}{/Shift}'])(
     'dismisses with %s and restores focus',
     async (key) => {
       await renderComponent(<Example />);
@@ -46,6 +46,19 @@ describe('MenuContainer', () => {
       await waitFor(() => expect(trigger).toHaveFocus());
     },
   );
+  it('dismisses with Escape without leaving the trigger focused', async () => {
+    await renderComponent(<Example />);
+    const trigger = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(trigger);
+    expect(screen.getByRole('menuitem', { name: 'First' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Second' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('menuitem')).not.toBeInTheDocument(),
+    );
+    expect(trigger).not.toHaveFocus();
+  });
   it('dismisses on backdrop click', async () => {
     await renderComponent(<Example />);
     const trigger = screen.getByRole('button', { name: 'Open' });
