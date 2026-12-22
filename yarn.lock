@@ -6366,10 +6366,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"kysely@npm:0.29.9":
-  version: 0.29.9
-  resolution: "kysely@npm:0.29.9"
-  checksum: 10/e0d7de941e5f0cb2988626881973d8d0b3243d89ace4129e5f047225cc759eb2e5b867bc79ce3a2350e01612704c29b313d2dc4d6e8979abdca456c451708715
+"kysely@npm:0.29.10":
+  version: 0.29.10
+  resolution: "kysely@npm:0.29.10"
+  checksum: 10/8342f590aa2a7ba78c7450c21aa793cca61bd1dfab2438d60e1c799e3fe80130bf21c3059cdab5c66471adb2829893c390a1a370ee56681e8cf6a5ea7621284d
   languageName: node
   linkType: hard
 
@@ -7505,7 +7505,7 @@ __metadata:
     husky: "npm:9.1.7"
     js-yaml: "npm:5.6.0"
     knip: "npm:6.56.2"
-    kysely: "npm:0.29.9"
+    kysely: "npm:0.29.10"
     kysely-codegen: "npm:0.20.0"
     lint-staged: "npm:17.7.0"
     lodash-es: "npm:4.18.1"
